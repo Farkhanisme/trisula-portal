@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logoutAction } from "@/actions/auth";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 export type NavLink = {
   href: string;
@@ -41,6 +42,7 @@ export function AppNav({ links, user }: AppNavProps) {
         </nav>
 
         <div className="ml-auto flex items-center gap-3 text-sm">
+          <ThemeToggle />
           {user ? (
             <>
               <div className="text-right">

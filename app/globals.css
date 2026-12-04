@@ -1,22 +1,82 @@
 @import "tailwindcss";
 
-@theme {
-  --color-brand-50: #fffbeb;
-  --color-brand-200: #fde68a;
-  --color-brand-300: #fcd34d;
-  --color-brand-400: #fbbf24;
-  --color-brand-500: #f59e0b;
-  --color-ink-700: #334155;
-  --color-ink-800: #1e293b;
-  --color-ink-900: #0f172a;
-  --color-ink-950: #020617;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", monospace;
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --border: #e1e6ee;
+  --foreground: #0e1726;
+  --muted: #5b6b82;
+  --primary: #a86a08;
+  --primary-hover: #8f5a06;
+  --primary-foreground: #ffffff;
+  --primary-soft: #f7e9cb;
+  --ring: #a86a08;
+  --success: #0e8f63;
+  --success-soft: rgba(16, 160, 110, 0.12);
+  --warning: #b45309;
+  --warning-soft: rgba(217, 119, 6, 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.1);
+  color-scheme: light;
 }
 
-::selection {
-  background-color: var(--color-brand-400);
-  color: var(--color-ink-950);
+.dark {
+  --background: #0a1020;
+  --surface: #111a2e;
+  --surface-2: #182338;
+  --border: #27344e;
+  --foreground: #e9eef7;
+  --muted: #93a1b8;
+  --primary: #f0b429;
+  --primary-hover: #f7c548;
+  --primary-foreground: #231703;
+  --primary-soft: rgba(240, 180, 41, 0.14);
+  --ring: #f0b429;
+  --success: #5fd0a3;
+  --success-soft: rgba(16, 160, 110, 0.18);
+  --warning: #fbbf24;
+  --warning-soft: rgba(217, 119, 6, 0.18);
+  --danger: #f87171;
+  --danger-soft: rgba(220, 38, 38, 0.16);
+  --info: #60a5fa;
+  --info-soft: rgba(37, 99, 235, 0.18);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+}
+
+body { background-color: var(--background); color: var(--foreground); }
+::selection { background-color: var(--primary); color: var(--primary-foreground); }
+
+@layer base {
+  h1, h2, h3, h4 {
+    font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  }
 }
