@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { Alert, buttonClasses } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -78,70 +79,73 @@ export default async function ExportPage({ params, searchParams }: PageProps) {
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary underline-offset-4 hover:underline"
           href={`/org/event/${id}`}
         >
           ← Kembali ke event
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">Ekspor paket</h1>
-        <p className="text-slate-400">{event.name}</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Ekspor paket
+        </h1>
+        <p className="text-muted">{event.name}</p>
       </div>
 
       {first(query.error) ? (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+        <Alert tone="danger">
           Ekspor gagal. Pastikan ada registrasi terverifikasi dengan invoice
           lunas.
-        </p>
+        </Alert>
       ) : null}
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
-        <h2 className="text-lg font-semibold">Ringkasan</h2>
-        <ul className="space-y-1 text-sm text-slate-300">
+      <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-lg font-semibold text-foreground">Ringkasan</h2>
+        <ul className="space-y-1 text-sm text-muted">
           <li>
             Registrasi terverifikasi + lunas:{" "}
-            <span className="font-semibold text-emerald-200">
-              {eligibleCount}
-            </span>
+            <span className="font-semibold text-success">{eligibleCount}</span>
           </li>
           <li>
             Registrasi belum final:{" "}
-            <span className="font-semibold text-amber-200">
-              {pendingCount}
-            </span>
+            <span className="font-semibold text-warning">{pendingCount}</span>
           </li>
           <li>
             Invoice belum lunas:{" "}
-            <span className="font-semibold text-amber-200">{unpaidCount}</span>
+            <span className="font-semibold text-warning">{unpaidCount}</span>
           </li>
           <li>Versi ekspor terakhir: {event.last_export_version}</li>
         </ul>
 
         {pendingCount > 0 || unpaidCount > 0 ? (
-          <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+          <Alert tone="warning">
             Masih ada pendaftaran yang belum final atau invoice belum lunas.
             Paket hanya memuat registrasi terverifikasi dengan invoice lunas.
-          </p>
+          </Alert>
         ) : null}
 
         {eligibleCount === 0 || context.isSupport ? (
-          <span className="inline-block rounded-full bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-500">
+          <span
+            className={buttonClasses({
+              variant: "secondary",
+              className: "pointer-events-none opacity-60",
+            })}
+          >
             Unduh paket ZIP
           </span>
         ) : (
           <a
-            className="inline-block rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
+            className={buttonClasses()}
             href={`/api/events/${id}/export`}
           >
             Unduh paket ZIP
           </a>
         )}
         {context.isSupport ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Sesi dukungan baca-saja tidak dapat membuat ekspor.
           </p>
         ) : null}
         {eligibleCount === 0 || context.isSupport ? (
-          <p className="text-sm text-red-200">
+          <p className="text-sm text-danger">
             Belum ada registrasi terverifikasi dengan invoice lunas. Ekspor
             ditolak sampai minimal satu atlet memenuhi syarat.
           </p>

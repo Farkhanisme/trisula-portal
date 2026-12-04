@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { Button, EmptyState } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { listAuditLogs } from "@/lib/audit-query";
 import { getDb } from "@/lib/db/client";
@@ -14,6 +15,9 @@ type PageProps = {
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
+
+const fieldClass =
+  "rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export default async function EventAuditPage({
   params,
@@ -47,58 +51,62 @@ export default async function EventAuditPage({
     to: to || undefined,
   });
 
-  const inputClass =
-    "rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-400";
-
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary underline-offset-4 hover:underline"
           href={`/org/event/${id}`}
         >
           ← Kembali ke event
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">Audit event</h1>
-        <p className="text-slate-400">{event.name}</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Audit event
+        </h1>
+        <p className="text-muted">{event.name}</p>
       </div>
 
       <form
-        className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-800 bg-slate-900/40 p-4"
+        className="flex flex-wrap items-end gap-2 rounded-2xl border border-border bg-surface p-4"
         method="get"
       >
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Aktor (username)</span>
-          <input className={inputClass} defaultValue={actor} name="actor" />
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">
+            Aktor (username)
+          </span>
+          <input className={fieldClass} defaultValue={actor} name="actor" />
         </label>
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Aksi</span>
-          <input className={inputClass} defaultValue={action} name="action" />
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">Aksi</span>
+          <input className={fieldClass} defaultValue={action} name="action" />
         </label>
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Dari</span>
-          <input className={inputClass} defaultValue={from} name="from" type="date" />
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">Dari</span>
+          <input
+            className={fieldClass}
+            defaultValue={from}
+            name="from"
+            type="date"
+          />
         </label>
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Sampai</span>
-          <input className={inputClass} defaultValue={to} name="to" type="date" />
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">Sampai</span>
+          <input
+            className={fieldClass}
+            defaultValue={to}
+            name="to"
+            type="date"
+          />
         </label>
-        <button
-          className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
-          type="submit"
-        >
-          Terapkan
-        </button>
+        <Button type="submit">Terapkan</Button>
       </form>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-800 px-4 py-6 text-sm text-slate-400">
-          Tidak ada audit yang cocok.
-        </p>
+        <EmptyState>Tidak ada audit yang cocok.</EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-800">
+        <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900/80 text-slate-400">
+            <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Waktu</th>
                 <th className="px-4 py-3 font-medium">Aksi</th>
@@ -107,23 +115,23 @@ export default async function EventAuditPage({
                 <th className="px-4 py-3 font-medium">Meta</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="px-4 py-2 text-xs text-slate-400">
+                  <td className="px-4 py-2 text-xs text-muted">
                     {row.createdAt}
                   </td>
-                  <td className="px-4 py-2 font-mono text-xs text-slate-200">
+                  <td className="px-4 py-2 font-mono text-xs text-foreground">
                     {row.action}
                   </td>
-                  <td className="px-4 py-2 text-xs text-slate-300">
+                  <td className="px-4 py-2 text-xs text-muted">
                     {row.actorUsername ?? row.actorUserId ?? "-"}
                   </td>
-                  <td className="px-4 py-2 text-xs text-slate-400">
+                  <td className="px-4 py-2 text-xs text-muted">
                     {row.targetType ?? "-"}
                     {row.targetId ? `:${row.targetId}` : ""}
                   </td>
-                  <td className="max-w-xs truncate px-4 py-2 font-mono text-[11px] text-slate-500">
+                  <td className="max-w-xs truncate px-4 py-2 font-mono text-[11px] text-muted">
                     {row.metaJson ?? "-"}
                   </td>
                 </tr>

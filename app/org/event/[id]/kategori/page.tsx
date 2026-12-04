@@ -11,6 +11,7 @@ import {
   updateSeniCategoryAction,
   updateTandingClassAction,
 } from "@/actions/config";
+import { Alert, Badge, Button, buttonClasses } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -38,11 +39,8 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 const inputClass =
-  "w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-400 disabled:opacity-60";
-const buttonClass =
-  "rounded-full bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300";
-const subtleButtonClass =
-  "rounded-full border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:bg-slate-800";
+  "w-full rounded-[10px] border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+const subtleButtonClass = buttonClasses({ variant: "secondary", size: "sm" });
 
 export default async function EventConfigPage({
   params,
@@ -85,48 +83,42 @@ export default async function EventConfigPage({
     <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary underline-offset-4 hover:underline"
           href={`/org/event/${id}`}
         >
           ← Kembali ke event
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Kategori &amp; biaya
         </h1>
-        <p className="text-slate-400">{event.name}</p>
+        <p className="text-muted">{event.name}</p>
       </div>
 
       {message ? (
-        <p
-          className={`rounded-lg border px-3 py-2 text-sm ${
-            first(query.saved)
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-              : "border-red-500/30 bg-red-500/10 text-red-200"
-          }`}
-        >
-          {message}
-        </p>
+        <Alert tone={first(query.saved) ? "success" : "danger"}>{message}</Alert>
       ) : null}
 
       {readOnly ? (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+        <Alert tone="warning">
           Sesi dukungan baca-saja: perubahan konfigurasi dinonaktifkan.
-        </p>
+        </Alert>
       ) : null}
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
-        <h2 className="text-lg font-semibold">Mode seni</h2>
-        <p className="text-sm text-slate-400">
+      <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-lg font-semibold text-foreground">Mode seni</h2>
+        <p className="text-sm text-muted">
           Single: maksimal satu entri seni per atlet. Multiple: satu per
           kategori. Tidak bisa diubah setelah pengajuan pertama.
         </p>
         {readOnly ? (
-          <p className="text-sm text-slate-300">{event.seni_mode}</p>
+          <p className="text-sm text-muted">{event.seni_mode}</p>
         ) : (
           <form action={setSeniModeAction} className="flex items-end gap-2">
             <input name="event_id" type="hidden" value={id} />
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">seni_mode</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                seni_mode
+              </span>
               <select
                 className={inputClass}
                 defaultValue={event.seni_mode}
@@ -136,22 +128,22 @@ export default async function EventConfigPage({
                 <option value="multiple">multiple</option>
               </select>
             </label>
-            <button className={buttonClass} type="submit">
+            <Button size="sm" type="submit">
               Simpan mode
-            </button>
+            </Button>
           </form>
         )}
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
-        <h2 className="text-lg font-semibold">Kategori usia</h2>
+      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-lg font-semibold text-foreground">Kategori usia</h2>
         <div className="space-y-2">
           {ageCategories.length === 0 ? (
-            <p className="text-sm text-slate-400">Belum ada kategori usia.</p>
+            <p className="text-sm text-muted">Belum ada kategori usia.</p>
           ) : (
             ageCategories.map((category) => (
               <div
-                className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3"
+                className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-surface-2 p-3"
                 key={category.id}
               >
                 <form
@@ -160,8 +152,10 @@ export default async function EventConfigPage({
                 >
                   <input name="event_id" type="hidden" value={id} />
                   <input name="category_id" type="hidden" value={category.id} />
-                  <label className="space-y-1 text-xs text-slate-300">
-                    <span className="block font-medium">Nama</span>
+                  <label className="space-y-1 text-xs text-muted">
+                    <span className="block font-medium text-foreground">
+                      Nama
+                    </span>
                     <input
                       className={inputClass}
                       defaultValue={category.name}
@@ -169,8 +163,10 @@ export default async function EventConfigPage({
                       name="name"
                     />
                   </label>
-                  <label className="w-24 space-y-1 text-xs text-slate-300">
-                    <span className="block font-medium">Urutan</span>
+                  <label className="w-24 space-y-1 text-xs text-muted">
+                    <span className="block font-medium text-foreground">
+                      Urutan
+                    </span>
                     <input
                       className={inputClass}
                       defaultValue={category.order_index}
@@ -185,15 +181,9 @@ export default async function EventConfigPage({
                     </button>
                   ) : null}
                 </form>
-                <span
-                  className={`rounded-full border px-2 py-1 text-xs ${
-                    category.is_active === 1
-                      ? "border-emerald-500/30 text-emerald-200"
-                      : "border-slate-700 text-slate-500"
-                  }`}
-                >
+                <Badge tone={category.is_active === 1 ? "success" : "neutral"}>
                   {category.is_active === 1 ? "aktif" : "nonaktif"}
-                </span>
+                </Badge>
                 {!readOnly && category.is_active === 1 ? (
                   <form action={deactivateAgeCategoryAction}>
                     <input name="event_id" type="hidden" value={id} />
@@ -211,40 +201,42 @@ export default async function EventConfigPage({
         {!readOnly ? (
           <form
             action={createAgeCategoryAction}
-            className="flex flex-wrap items-end gap-2 border-t border-slate-800 pt-4"
+            className="flex flex-wrap items-end gap-2 border-t border-border pt-4"
           >
             <input name="event_id" type="hidden" value={id} />
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Nama kategori baru</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Nama kategori baru
+              </span>
               <input className={inputClass} name="name" required />
             </label>
-            <label className="w-24 space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Urutan</span>
+            <label className="w-24 space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">Urutan</span>
               <input className={inputClass} name="order_index" type="number" />
             </label>
-            <button className={buttonClass} type="submit">
+            <Button size="sm" type="submit">
               Tambah kategori
-            </button>
+            </Button>
           </form>
         ) : null}
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
-        <h2 className="text-lg font-semibold">Kelas tanding</h2>
+      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-lg font-semibold text-foreground">Kelas tanding</h2>
         {tandingClasses.length === 0 ? (
-          <p className="text-sm text-slate-400">Belum ada kelas tanding.</p>
+          <p className="text-sm text-muted">Belum ada kelas tanding.</p>
         ) : (
           <div className="space-y-2">
             {tandingClasses.map((row) => (
               <form
                 action={updateTandingClassAction}
-                className="grid items-end gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3 sm:grid-cols-6"
+                className="grid items-end gap-2 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-6"
                 key={row.id}
               >
                 <input name="event_id" type="hidden" value={id} />
                 <input name="class_id" type="hidden" value={row.id} />
-                <label className="space-y-1 text-xs text-slate-300 sm:col-span-2">
-                  <span className="block font-medium">
+                <label className="space-y-1 text-xs text-muted sm:col-span-2">
+                  <span className="block font-medium text-foreground">
                     {categoryName.get(row.age_category_id) ?? "Kategori"} ·{" "}
                     {row.jenkel}
                   </span>
@@ -255,8 +247,10 @@ export default async function EventConfigPage({
                     name="name"
                   />
                 </label>
-                <label className="space-y-1 text-xs text-slate-300">
-                  <span className="block font-medium">Fee override</span>
+                <label className="space-y-1 text-xs text-muted">
+                  <span className="block font-medium text-foreground">
+                    Fee override
+                  </span>
                   <input
                     className={inputClass}
                     defaultValue={row.fee_override ?? ""}
@@ -265,8 +259,8 @@ export default async function EventConfigPage({
                     type="number"
                   />
                 </label>
-                <label className="space-y-1 text-xs text-slate-300">
-                  <span className="block font-medium">Kuota</span>
+                <label className="space-y-1 text-xs text-muted">
+                  <span className="block font-medium text-foreground">Kuota</span>
                   <input
                     className={inputClass}
                     defaultValue={row.quota ?? ""}
@@ -275,8 +269,10 @@ export default async function EventConfigPage({
                     type="number"
                   />
                 </label>
-                <label className="space-y-1 text-xs text-slate-300">
-                  <span className="block font-medium">Status</span>
+                <label className="space-y-1 text-xs text-muted">
+                  <span className="block font-medium text-foreground">
+                    Status
+                  </span>
                   <select
                     className={inputClass}
                     defaultValue={String(row.is_active)}
@@ -300,11 +296,13 @@ export default async function EventConfigPage({
         {!readOnly ? (
           <form
             action={createTandingClassAction}
-            className="grid items-end gap-2 border-t border-slate-800 pt-4 sm:grid-cols-6"
+            className="grid items-end gap-2 border-t border-border pt-4 sm:grid-cols-6"
           >
             <input name="event_id" type="hidden" value={id} />
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Kategori usia</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Kategori usia
+              </span>
               <select className={inputClass} name="age_category_id" required>
                 {activeCategories.map((category) => (
                   <option key={category.id} value={category.id}>
@@ -313,48 +311,52 @@ export default async function EventConfigPage({
                 ))}
               </select>
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Jenkel</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">Jenkel</span>
               <select className={inputClass} name="jenkel">
                 <option value="Putra">Putra</option>
                 <option value="Putri">Putri</option>
               </select>
             </label>
-            <label className="space-y-1 text-xs text-slate-300 sm:col-span-2">
-              <span className="block font-medium">Nama kelas</span>
+            <label className="space-y-1 text-xs text-muted sm:col-span-2">
+              <span className="block font-medium text-foreground">
+                Nama kelas
+              </span>
               <input className={inputClass} name="name" required />
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Fee override</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Fee override
+              </span>
               <input className={inputClass} name="fee_override" type="number" />
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Kuota</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">Kuota</span>
               <input className={inputClass} name="quota" type="number" />
             </label>
-            <button className={buttonClass} type="submit">
+            <Button size="sm" type="submit">
               Tambah kelas
-            </button>
+            </Button>
           </form>
         ) : null}
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
-        <h2 className="text-lg font-semibold">Kategori seni</h2>
+      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-lg font-semibold text-foreground">Kategori seni</h2>
         {seniCategories.length === 0 ? (
-          <p className="text-sm text-slate-400">Belum ada kategori seni.</p>
+          <p className="text-sm text-muted">Belum ada kategori seni.</p>
         ) : (
           <div className="space-y-2">
             {seniCategories.map((row) => (
               <form
                 action={updateSeniCategoryAction}
-                className="grid items-end gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3 sm:grid-cols-6"
+                className="grid items-end gap-2 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-6"
                 key={row.id}
               >
                 <input name="event_id" type="hidden" value={id} />
                 <input name="category_id" type="hidden" value={row.id} />
-                <label className="space-y-1 text-xs text-slate-300 sm:col-span-2">
-                  <span className="block font-medium">
+                <label className="space-y-1 text-xs text-muted sm:col-span-2">
+                  <span className="block font-medium text-foreground">
                     {categoryName.get(row.age_category_id) ?? "Kategori"} ·{" "}
                     {row.jenkel} · {row.kategori_seni}
                   </span>
@@ -365,8 +367,10 @@ export default async function EventConfigPage({
                     name="name"
                   />
                 </label>
-                <label className="space-y-1 text-xs text-slate-300">
-                  <span className="block font-medium">Fee override</span>
+                <label className="space-y-1 text-xs text-muted">
+                  <span className="block font-medium text-foreground">
+                    Fee override
+                  </span>
                   <input
                     className={inputClass}
                     defaultValue={row.fee_override ?? ""}
@@ -375,8 +379,8 @@ export default async function EventConfigPage({
                     type="number"
                   />
                 </label>
-                <label className="space-y-1 text-xs text-slate-300">
-                  <span className="block font-medium">Kuota</span>
+                <label className="space-y-1 text-xs text-muted">
+                  <span className="block font-medium text-foreground">Kuota</span>
                   <input
                     className={inputClass}
                     defaultValue={row.quota ?? ""}
@@ -385,8 +389,10 @@ export default async function EventConfigPage({
                     type="number"
                   />
                 </label>
-                <label className="space-y-1 text-xs text-slate-300">
-                  <span className="block font-medium">Status</span>
+                <label className="space-y-1 text-xs text-muted">
+                  <span className="block font-medium text-foreground">
+                    Status
+                  </span>
                   <select
                     className={inputClass}
                     defaultValue={String(row.is_active)}
@@ -410,11 +416,13 @@ export default async function EventConfigPage({
         {!readOnly ? (
           <form
             action={createSeniCategoryAction}
-            className="grid items-end gap-2 border-t border-slate-800 pt-4 sm:grid-cols-6"
+            className="grid items-end gap-2 border-t border-border pt-4 sm:grid-cols-6"
           >
             <input name="event_id" type="hidden" value={id} />
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Kategori usia</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Kategori usia
+              </span>
               <select className={inputClass} name="age_category_id" required>
                 {activeCategories.map((category) => (
                   <option key={category.id} value={category.id}>
@@ -423,19 +431,23 @@ export default async function EventConfigPage({
                 ))}
               </select>
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Jenkel</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">Jenkel</span>
               <select className={inputClass} name="jenkel">
                 <option value="Putra">Putra</option>
                 <option value="Putri">Putri</option>
               </select>
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Nama tampilan</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Nama tampilan
+              </span>
               <input className={inputClass} name="name" required />
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Kategori seni</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Kategori seni
+              </span>
               <input
                 className={inputClass}
                 defaultValue="TUNGGAL"
@@ -443,8 +455,10 @@ export default async function EventConfigPage({
                 required
               />
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Team size</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Team size
+              </span>
               <input
                 className={inputClass}
                 defaultValue={1}
@@ -452,17 +466,19 @@ export default async function EventConfigPage({
                 type="number"
               />
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Fee override</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Fee override
+              </span>
               <input className={inputClass} name="fee_override" type="number" />
             </label>
-            <label className="space-y-1 text-xs text-slate-300">
-              <span className="block font-medium">Kuota</span>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">Kuota</span>
               <input className={inputClass} name="quota" type="number" />
             </label>
-            <button className={buttonClass} type="submit">
+            <Button size="sm" type="submit">
               Tambah kategori seni
-            </button>
+            </Button>
           </form>
         ) : null}
       </section>

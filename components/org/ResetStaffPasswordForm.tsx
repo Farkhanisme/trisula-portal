@@ -5,6 +5,7 @@ import {
   resetStaffPasswordAction,
   type ResetStaffPasswordState,
 } from "@/actions/staff";
+import { Alert, buttonClasses } from "@/components/ui";
 
 export function ResetStaffPasswordForm({ userId }: { userId: string }) {
   const [state, action, pending] = useActionState<
@@ -17,7 +18,7 @@ export function ResetStaffPasswordForm({ userId }: { userId: string }) {
       <form action={action}>
         <input name="user_id" type="hidden" value={userId} />
         <button
-          className="rounded-full border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500 disabled:opacity-60"
+          className={buttonClasses({ variant: "secondary", size: "sm" })}
           disabled={pending}
           type="submit"
         >
@@ -26,16 +27,14 @@ export function ResetStaffPasswordForm({ userId }: { userId: string }) {
       </form>
 
       {state?.temporaryPassword ? (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+        <Alert tone="warning">
           Password sementara:{" "}
           <code className="font-mono text-sm">{state.temporaryPassword}</code>.
           Tampil sekali; staf wajib menggantinya saat login.
-        </p>
+        </Alert>
       ) : null}
 
-      {state?.error ? (
-        <p className="text-xs text-red-300">{state.error}</p>
-      ) : null}
+      {state?.error ? <p className="text-xs text-danger">{state.error}</p> : null}
     </div>
   );
 }

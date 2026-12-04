@@ -1,4 +1,5 @@
 import { correctEntryAction } from "@/actions/verification";
+import { buttonClasses } from "@/components/ui";
 
 type CorrectEntryProps = {
   eventId: string;
@@ -20,8 +21,8 @@ export function CorrectEntry({
   }
 
   return (
-    <details className="mt-2 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-      <summary className="cursor-pointer text-xs font-medium text-amber-300">
+    <details className="mt-2 rounded-xl border border-border bg-surface-2 p-3">
+      <summary className="cursor-pointer text-xs font-medium text-primary">
         Koreksi kategori
       </summary>
       <form
@@ -31,10 +32,12 @@ export function CorrectEntry({
         <input name="event_id" type="hidden" value={eventId} />
         <input name="submission_id" type="hidden" value={submissionId} />
         <input name="entry_id" type="hidden" value={entryId} />
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Kategori baru</span>
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">
+            Kategori baru
+          </span>
           <select
-            className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-400"
+            className="rounded-[10px] border border-border bg-surface px-2 py-1.5 text-xs text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             defaultValue={currentId ?? ""}
             name="new_category_id"
           >
@@ -46,7 +49,10 @@ export function CorrectEntry({
           </select>
         </label>
         <button
-          className="rounded-full border border-amber-400/50 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/10"
+          className={buttonClasses({
+            variant: "secondary",
+            size: "sm",
+          })}
           type="submit"
         >
           Koreksi
