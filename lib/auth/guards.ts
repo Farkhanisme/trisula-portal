@@ -2,7 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, type Db } from "../db/client";
-import { events, organizer_members } from "../db/schema";
+import { events, organizer_members, organizers } from "../db/schema";
+import { canAccessOrganizer } from "../organizer-admin";
 import {
   SESSION_COOKIE,
   getSessionUser,
@@ -138,13 +139,22 @@ export async function requireOrganizerMember(
 
   if (eventId) {
     const [event] = await database
-      .select({ organizer_id: events.organizer_id })
+      .select({
+        organizer_id: events.organizer_id,
+        organizer_status: organizers.status,
+      })
       .from(events)
+      .innerJoin(organizers, eq(events.organizer_id, organizers.id))
       .where(eq(events.id, eventId))
       .limit(1);
 
     if (!event) {
       throw new ForbiddenError("Event tidak ditemukan");
+    }
+
+    const isSupport = auth.supportAccess?.organizerId === event.organizer_id;
+    if (!canAccessOrganizer(event.organizer_status, isSupport)) {
+      throw new ForbiddenError("Organizer sedang ditangguhkan");
     }
 
     const [membership] = await database
@@ -167,7 +177,7 @@ export async function requireOrganizerMember(
       };
     }
 
-    if (auth.supportAccess?.organizerId === event.organizer_id) {
+    if (isSupport) {
       return {
         ...auth,
         organizerId: event.organizer_id,
@@ -186,6 +196,16 @@ export async function requireOrganizerMember(
     .limit(1);
 
   if (membership) {
+    const [organizer] = await database
+      .select({ status: organizers.status })
+      .from(organizers)
+      .where(eq(organizers.id, membership.organizer_id))
+      .limit(1);
+
+    if (!organizer || !canAccessOrganizer(organizer.status, false)) {
+      throw new ForbiddenError("Organizer sedang ditangguhkan");
+    }
+
     return {
       ...auth,
       organizerId: membership.organizer_id,
