@@ -16,12 +16,8 @@ import {
 } from "../lib/auth/session";
 import { requireUser, PASSWORD_CHANGE_PATH } from "../lib/auth/guards";
 import { getDb } from "../lib/db/client";
-import {
-  audit_logs,
-  organizer_members,
-  organizers,
-  users,
-} from "../lib/db/schema";
+import { audit_logs, users } from "../lib/db/schema";
+import { createOrganizerAccount } from "../lib/validation/organizer";
 import { checkLoginRateLimit, recordLoginFailure } from "../lib/rate-limit";
 
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,29}$/;
@@ -47,19 +43,6 @@ async function requestIp(): Promise<string> {
   } catch {
     return "127.0.0.1";
   }
-}
-
-function slugify(value: string): string {
-  const base = value
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, "")
-    .trim()
-    .replace(/[\s_]+/g, "-")
-    .replace(/-+/g, "-")
-    .slice(0, 60);
-
-  return base || "penyelenggara";
 }
 
 function fail(path: string, code: string): never {
@@ -205,42 +188,15 @@ export async function registerOrganizerAction(
     fail("/daftar-penyelenggara", "username-terpakai");
   }
 
-  const now = new Date().toISOString();
-  const userId = ulid();
-  const organizerId = ulid();
-
   try {
-    await db.batch([
-      db.insert(users).values({
-        id: userId,
-        username,
-        password_hash: await hashPassword(password),
-        display_name: displayName,
-        contact_phone: phone || null,
-        is_platform_admin: 0,
-        must_change_password: 0,
-        status: "active",
-        created_at: now,
-        updated_at: now,
-      }),
-      db.insert(organizers).values({
-        id: organizerId,
-        name: organizerName,
-        slug: `${slugify(organizerName)}-${ulid().slice(-6).toLowerCase()}`,
-        contact_name: displayName,
-        contact_phone: phone || null,
-        status: "pending",
-        created_at: now,
-        updated_at: now,
-      }),
-      db.insert(organizer_members).values({
-        id: ulid(),
-        organizer_id: organizerId,
-        user_id: userId,
-        role: "owner",
-        created_at: now,
-      }),
-    ]);
+    await createOrganizerAccount({
+      username,
+      password,
+      displayName,
+      phone: phone || null,
+      organizerName,
+      db,
+    });
   } catch {
     fail("/daftar-penyelenggara", "gagal");
   }
