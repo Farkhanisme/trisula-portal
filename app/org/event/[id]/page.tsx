@@ -330,6 +330,12 @@ export default async function EventDetailPage({
           >
             Verifikasi pendaftaran
           </Link>
+          <Link
+            className="rounded-full border border-emerald-400/50 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
+            href={`/org/event/${event.id}/ekspor`}
+          >
+            Ekspor paket
+          </Link>
         </div>
       </section>
     </main>

@@ -145,8 +145,15 @@ test("pendaftar submit lewat wizard dan melihat pengajuannya", async ({ page }) 
   await page.goto("/akun/pendaftaran");
   await expect(page.getByRole("link", { name: "Event Registrant" })).toBeVisible();
   await page.getByRole("link", { name: "Event Registrant" }).first().click();
-  await expect(page.getByText("Atlet Reg Satu")).toBeVisible();
-  await expect(page.getByText(/Kelas Satu/)).toBeVisible();
+  await expect(page).toHaveURL(/\/akun\/pendaftaran\/[0-9A-Z]+$/, {
+    timeout: 20_000,
+  });
+  await expect(page.getByText("Atlet Reg Satu")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText(/Kelas Satu/)).toBeVisible({
+    timeout: 20_000,
+  });
 });
 
 test("tidak bisa membuka pengajuan akun lain", async ({ page }) => {

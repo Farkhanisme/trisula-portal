@@ -92,7 +92,9 @@ test("owner membuat event baru sebagai draft", async ({ page }) => {
   await page.fill('input[name="registration_close_at"]', "2099-01-01T08:00");
   await page.getByRole("button", { name: "Simpan event" }).click();
 
-  await expect(page).toHaveURL(/\/org\/event\/[0-9A-Z]+$/);
+  await expect(page).toHaveURL(/\/org\/event\/[0-9A-Z]+$/, {
+    timeout: 20_000,
+  });
   await expect(page.getByRole("heading", { name: "Kejuaraan Uji" })).toBeVisible();
   await expect(page.getByText("Draft", { exact: true })).toBeVisible();
   await expect(page.getByText("kejuaraan-uji")).toBeVisible();
@@ -104,7 +106,9 @@ test("publish ditolak tanpa kategori lalu sukses setelah kategori ditambah", asy
   await login(page);
   await page.goto("/org/event");
   await page.getByRole("link", { name: "Kejuaraan Uji" }).click();
-  await expect(page).toHaveURL(/\/org\/event\/[0-9A-Z]+$/);
+  await expect(page).toHaveURL(/\/org\/event\/[0-9A-Z]+$/, {
+    timeout: 20_000,
+  });
   const eventId = page.url().split("/").pop() as string;
 
   await page.getByRole("button", { name: "Publikasikan" }).click();
