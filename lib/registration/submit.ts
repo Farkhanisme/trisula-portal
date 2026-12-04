@@ -1,0 +1,966 @@
+import type { BatchItem } from "drizzle-orm/batch";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { ulid } from "ulid";
+import { getDb, type Db } from "../db/client";
+import {
+  athlete_profiles,
+  audit_logs,
+  event_age_categories,
+  event_athlete_claims,
+  event_seni_categories,
+  event_tanding_classes,
+  events,
+  invoices,
+  organizers,
+  registration_entries,
+  registration_entry_members,
+  registrations,
+  submissions,
+} from "../db/schema";
+import {
+  evaluateSelection,
+  type EligibilityError,
+  type ProposalEntry,
+} from "./eligibility";
+
+export class RegistrationValidationError extends Error {
+  errors: EligibilityError[];
+
+  constructor(errors: EligibilityError[]) {
+    super(errors.map((error) => error.message).join("; "));
+    this.name = "RegistrationValidationError";
+    this.errors = errors;
+  }
+}
+
+export class RegistrationQuotaError extends Error {
+  constructor(message = "Kuota kategori sudah penuh") {
+    super(message);
+    this.name = "RegistrationQuotaError";
+  }
+}
+
+export class RegistrationClaimError extends Error {
+  constructor(message = "NIK sudah terdaftar pada kategori ini") {
+    super(message);
+    this.name = "RegistrationClaimError";
+  }
+}
+
+export class RegistrationWindowError extends Error {
+  constructor(message = "Pendaftaran tidak dibuka atau sudah ditutup") {
+    super(message);
+    this.name = "RegistrationWindowError";
+  }
+}
+
+export class RegistrationNotFoundError extends Error {
+  constructor(message = "Pengajuan tidak ditemukan") {
+    super(message);
+    this.name = "RegistrationNotFoundError";
+  }
+}
+
+export class RegistrationRetryError extends Error {
+  constructor(message = "Nomor invoice gagal dibuat, coba lagi") {
+    super(message);
+    this.name = "RegistrationRetryError";
+  }
+}
+
+export type SelectionEntry =
+  | { discipline: "tanding"; classId: string }
+  | { discipline: "seni"; seniCategoryId: string; participantIds: string[] };
+
+export type AthleteSelection = {
+  athleteId: string;
+  kontingen?: string | null;
+  pelatih?: string | null;
+  noPelatih?: string | null;
+  entries: SelectionEntry[];
+};
+
+export type DraftInput = {
+  userId: string;
+  eventId: string;
+  submissionId?: string;
+  athletes: AthleteSelection[];
+  now?: Date;
+  db?: Db;
+};
+
+export type SubmitInput = DraftInput;
+
+export type SubmitResult = {
+  submissionId: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  amount: number;
+};
+
+type AthleteRow = typeof athlete_profiles.$inferSelect;
+type EventRow = typeof events.$inferSelect;
+
+type PlannedEntry = {
+  entryId: string;
+  discipline: "tanding" | "seni";
+  classId: string | null;
+  seniCategoryId: string | null;
+  feeAmount: number;
+  snapshotCategoryName: string;
+  snapshotAgeCategory: string;
+  snapshotJenkel: string;
+  participants: Array<{ profile: AthleteRow; position: number }>;
+  claimScope: string;
+};
+
+type PlannedRegistration = {
+  registrationId: string;
+  athlete: AthleteRow;
+  selection: AthleteSelection;
+  entries: PlannedEntry[];
+};
+
+type LoadedConfig = {
+  event: EventRow;
+  organizerStatus: string;
+  athleteById: Map<string, AthleteRow>;
+  classById: Map<string, typeof event_tanding_classes.$inferSelect>;
+  seniById: Map<string, typeof event_seni_categories.$inferSelect>;
+  ageCategoryName: Map<string, string>;
+};
+
+function messageChain(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+
+  while (current instanceof Error) {
+    parts.push(current.message);
+    current = (current as { cause?: unknown }).cause;
+  }
+
+  return parts.join(" | ");
+}
+
+async function loadConfig(
+  userId: string,
+  eventId: string,
+  db: Db,
+): Promise<LoadedConfig> {
+  const [row] = await db
+    .select({ event: events, organizerStatus: organizers.status })
+    .from(events)
+    .innerJoin(organizers, eq(events.organizer_id, organizers.id))
+    .where(eq(events.id, eventId))
+    .limit(1);
+
+  if (!row) {
+    throw new RegistrationNotFoundError("Event tidak ditemukan");
+  }
+
+  const [classes, seni, ageCategories, athletes] = await Promise.all([
+    db
+      .select()
+      .from(event_tanding_classes)
+      .where(eq(event_tanding_classes.event_id, eventId)),
+    db
+      .select()
+      .from(event_seni_categories)
+      .where(eq(event_seni_categories.event_id, eventId)),
+    db
+      .select()
+      .from(event_age_categories)
+      .where(eq(event_age_categories.event_id, eventId)),
+    db
+      .select()
+      .from(athlete_profiles)
+      .where(eq(athlete_profiles.user_id, userId)),
+  ]);
+
+  return {
+    event: row.event,
+    organizerStatus: row.organizerStatus,
+    athleteById: new Map(athletes.map((athlete) => [athlete.id, athlete])),
+    classById: new Map(classes.map((sportClass) => [sportClass.id, sportClass])),
+    seniById: new Map(seni.map((category) => [category.id, category])),
+    ageCategoryName: new Map(
+      ageCategories.map((category) => [category.id, category.name]),
+    ),
+  };
+}
+
+function assertEventOpen(
+  config: LoadedConfig,
+  now: Date,
+  requireWindow: boolean,
+): void {
+  if (config.event.status !== "published") {
+    throw new RegistrationWindowError("Event belum dibuka untuk pendaftaran");
+  }
+  if (config.organizerStatus !== "approved") {
+    throw new RegistrationWindowError("Organizer belum disetujui");
+  }
+  if (!requireWindow) {
+    return;
+  }
+
+  const open = config.event.registration_open_at;
+  const close = config.event.registration_close_at;
+  if (!open || !close) {
+    throw new RegistrationWindowError("Jendela pendaftaran belum diatur");
+  }
+
+  const time = now.getTime();
+  if (time < Date.parse(open)) {
+    throw new RegistrationWindowError("Pendaftaran belum dibuka");
+  }
+  if (time > Date.parse(close)) {
+    throw new RegistrationWindowError("Pendaftaran sudah ditutup");
+  }
+}
+
+function proposals(athletes: AthleteSelection[]): ProposalEntry[] {
+  const result: ProposalEntry[] = [];
+
+  for (const selection of athletes) {
+    for (const entry of selection.entries) {
+      if (entry.discipline === "tanding") {
+        result.push({
+          discipline: "tanding",
+          athleteId: selection.athleteId,
+          classId: entry.classId,
+        });
+      } else {
+        result.push({
+          discipline: "seni",
+          athleteId: selection.athleteId,
+          seniCategoryId: entry.seniCategoryId,
+          participantIds: entry.participantIds,
+        });
+      }
+    }
+  }
+
+  return result;
+}
+
+function validateAthletes(
+  config: LoadedConfig,
+  athletes: AthleteSelection[],
+): void {
+  const seen = new Set<string>();
+
+  for (const selection of athletes) {
+    if (seen.has(selection.athleteId)) {
+      throw new RegistrationValidationError([
+        {
+          code: "ATLET_DUPLIKAT",
+          message: "Atlet yang sama tidak boleh muncul dua kali",
+        },
+      ]);
+    }
+    seen.add(selection.athleteId);
+
+    if (!config.athleteById.has(selection.athleteId)) {
+      throw new RegistrationValidationError([
+        {
+          code: "ATLET_TIDAK_DITEMUKAN",
+          message: "Atlet bukan milik akun ini",
+        },
+      ]);
+    }
+
+    for (const entry of selection.entries) {
+      if (entry.discipline !== "seni") continue;
+      if (!entry.participantIds.includes(selection.athleteId)) {
+        throw new RegistrationValidationError([
+          {
+            code: "ANGGOTA_TIM",
+            message: "Atlet utama harus menjadi anggota tim",
+          },
+        ]);
+      }
+      for (const participantId of entry.participantIds) {
+        if (!config.athleteById.has(participantId)) {
+          throw new RegistrationValidationError([
+            {
+              code: "ANGGOTA_TIM",
+              message: "Anggota tim bukan milik akun ini",
+            },
+          ]);
+        }
+      }
+    }
+  }
+}
+
+function planEntries(
+  config: LoadedConfig,
+  athletes: AthleteSelection[],
+): PlannedRegistration[] {
+  return athletes.map((selection) => {
+    const athlete = config.athleteById.get(selection.athleteId);
+    if (!athlete) {
+      throw new RegistrationValidationError([
+        { code: "ATLET_TIDAK_DITEMUKAN", message: "Atlet tidak ditemukan" },
+      ]);
+    }
+
+    const entries: PlannedEntry[] = selection.entries.map((entry) => {
+      if (entry.discipline === "tanding") {
+        const sportClass = config.classById.get(entry.classId);
+        if (!sportClass) {
+          throw new RegistrationValidationError([
+            { code: "KELAS_TIDAK_DITEMUKAN", message: "Kelas tidak ditemukan" },
+          ]);
+        }
+        return {
+          entryId: ulid(),
+          discipline: "tanding",
+          classId: sportClass.id,
+          seniCategoryId: null,
+          feeAmount: sportClass.fee_override ?? config.event.fee_per_entry,
+          snapshotCategoryName: sportClass.name,
+          snapshotAgeCategory:
+            config.ageCategoryName.get(sportClass.age_category_id) ?? "",
+          snapshotJenkel: sportClass.jenkel,
+          participants: [{ profile: athlete, position: 1 }],
+          claimScope: `tanding:${sportClass.id}`,
+        };
+      }
+
+      const category = config.seniById.get(entry.seniCategoryId);
+      if (!category) {
+        throw new RegistrationValidationError([
+          {
+            code: "KATEGORI_TIDAK_DITEMUKAN",
+            message: "Kategori seni tidak ditemukan",
+          },
+        ]);
+      }
+
+      return {
+        entryId: ulid(),
+        discipline: "seni",
+        classId: null,
+        seniCategoryId: category.id,
+        feeAmount: category.fee_override ?? config.event.fee_per_entry,
+        snapshotCategoryName: category.name,
+        snapshotAgeCategory:
+          config.ageCategoryName.get(category.age_category_id) ?? "",
+        snapshotJenkel: category.jenkel,
+        participants: entry.participantIds.map((participantId, index) => {
+          const profile = config.athleteById.get(participantId);
+          if (!profile) {
+            throw new RegistrationValidationError([
+              {
+                code: "ANGGOTA_TIM",
+                message: "Anggota tim tidak ditemukan",
+              },
+            ]);
+          }
+          return { profile, position: index + 1 };
+        }),
+        claimScope: `seni:${category.id}`,
+      };
+    });
+
+    return {
+      registrationId: ulid(),
+      athlete,
+      selection,
+      entries,
+    };
+  });
+}
+
+function assertQuota(
+  config: LoadedConfig,
+  plan: PlannedRegistration[],
+): void {
+  const classIds = new Set<string>();
+  const seniIds = new Set<string>();
+
+  for (const registration of plan) {
+    for (const entry of registration.entries) {
+      if (entry.classId) classIds.add(entry.classId);
+      if (entry.seniCategoryId) seniIds.add(entry.seniCategoryId);
+    }
+  }
+
+  for (const id of classIds) {
+    const sportClass = config.classById.get(id);
+    if (
+      sportClass &&
+      sportClass.quota !== null &&
+      sportClass.used_count >= sportClass.quota
+    ) {
+      throw new RegistrationQuotaError();
+    }
+  }
+
+  for (const id of seniIds) {
+    const category = config.seniById.get(id);
+    if (
+      category &&
+      category.quota !== null &&
+      category.used_count >= category.quota
+    ) {
+      throw new RegistrationQuotaError();
+    }
+  }
+}
+
+async function assertClaimsAvailable(
+  config: LoadedConfig,
+  plan: PlannedRegistration[],
+  db: Db,
+): Promise<EligibilityError[]> {
+  const proposed: Array<{ nik: string; scopeKey: string; athleteId: string }> =
+    [];
+
+  for (const registration of plan) {
+    for (const entry of registration.entries) {
+      for (const participant of entry.participants) {
+        proposed.push({
+          nik: participant.profile.nik,
+          scopeKey: entry.claimScope,
+          athleteId: participant.profile.id,
+        });
+      }
+    }
+  }
+
+  if (proposed.length === 0) {
+    return [];
+  }
+
+  const niks = [...new Set(proposed.map((item) => item.nik))];
+  const existing = await db
+    .select({
+      nik: event_athlete_claims.nik,
+      scope_key: event_athlete_claims.scope_key,
+    })
+    .from(event_athlete_claims)
+    .where(
+      and(
+        eq(event_athlete_claims.event_id, config.event.id),
+        inArray(event_athlete_claims.nik, niks),
+      ),
+    );
+
+  const taken = new Set(
+    existing.map((claim) => `${claim.nik}:${claim.scope_key}`),
+  );
+
+  return proposed
+    .filter((item) => taken.has(`${item.nik}:${item.scopeKey}`))
+    .map((item) => ({
+      code: "KLAIM_NIK_TERPAKAI",
+      message: `NIK ${item.nik} sudah terdaftar pada kategori ini`,
+    }));
+}
+
+function submissionStatements(
+  db: Db,
+  input: DraftInput,
+  submissionId: string,
+  nowIso: string,
+  status: "draft" | "submitted",
+): { statements: BatchItem<"sqlite">[]; updateIndex: number } {
+  const statements: BatchItem<"sqlite">[] = [];
+  let updateIndex = -1;
+
+  if (input.submissionId) {
+    statements.push(
+      db
+        .delete(registration_entry_members)
+        .where(
+          sql`entry_id IN (SELECT id FROM registration_entries WHERE registration_id IN (SELECT id FROM registrations WHERE submission_id = ${submissionId}))`,
+        ),
+      db
+        .delete(registration_entries)
+        .where(
+          sql`registration_id IN (SELECT id FROM registrations WHERE submission_id = ${submissionId})`,
+        ),
+      db.delete(registrations).where(eq(registrations.submission_id, submissionId)),
+    );
+
+    updateIndex = statements.length;
+    statements.push(
+      db
+        .update(submissions)
+        .set({
+          status,
+          submitted_at: status === "submitted" ? nowIso : null,
+          version: sql`${submissions.version} + 1`,
+          updated_at: nowIso,
+        })
+        .where(eq(submissions.id, submissionId)),
+    );
+  } else {
+    statements.push(
+      db.insert(submissions).values({
+        id: submissionId,
+        event_id: input.eventId,
+        user_id: input.userId,
+        status,
+        submitted_at: status === "submitted" ? nowIso : null,
+        version: 1,
+        created_at: nowIso,
+        updated_at: nowIso,
+      }),
+    );
+  }
+
+  return { statements, updateIndex };
+}
+
+function assertEligibility(
+  config: LoadedConfig,
+  athletes: AthleteSelection[],
+  claimErrors: EligibilityError[],
+): void {
+  const result = evaluateSelection({
+    event: { id: config.event.id },
+    seniMode: config.event.seni_mode === "multiple" ? "multiple" : "single",
+    entries: proposals(athletes),
+    athletes: [...config.athleteById.values()].map((athlete) => ({
+      id: athlete.id,
+      jenkel: athlete.jenkel,
+    })),
+    classes: [...config.classById.values()].map((sportClass) => ({
+      id: sportClass.id,
+      jenkel: sportClass.jenkel,
+      isActive: sportClass.is_active === 1,
+    })),
+    seniCategories: [...config.seniById.values()].map((category) => ({
+      id: category.id,
+      jenkel: category.jenkel,
+      isActive: category.is_active === 1,
+      teamSize: category.team_size,
+    })),
+    claims: claimErrors.map((error) => ({
+      athleteId: "",
+      scopeKey: "",
+      message: error.message,
+    })),
+  });
+
+  if (!result.ok) {
+    if (
+      claimErrors.length > 0 ||
+      result.errors.some((error) => error.code === "KLAIM_NIK_TERPAKAI")
+    ) {
+      throw new RegistrationClaimError(claimErrors[0]?.message);
+    }
+    throw new RegistrationValidationError(result.errors);
+  }
+}
+
+export async function saveDraft(input: DraftInput): Promise<{
+  submissionId: string;
+  amount: number;
+}> {
+  const db = input.db ?? getDb();
+  const now = input.now ?? new Date();
+  const nowIso = now.toISOString();
+
+  const config = await loadConfig(input.userId, input.eventId, db);
+  assertEventOpen(config, now, false);
+  validateAthletes(config, input.athletes);
+
+  const plan = planEntries(config, input.athletes);
+  const submissionId = input.submissionId ?? ulid();
+
+  if (input.submissionId) {
+    const [existing] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, submissionId))
+      .limit(1);
+
+    if (
+      !existing ||
+      existing.user_id !== input.userId ||
+      existing.event_id !== input.eventId ||
+      existing.status !== "draft"
+    ) {
+      throw new RegistrationNotFoundError("Draft tidak ditemukan");
+    }
+  }
+
+  const { statements } = submissionStatements(
+    db,
+    input,
+    submissionId,
+    nowIso,
+    "draft",
+  );
+
+  for (const registration of plan) {
+    statements.push(
+      db.insert(registrations).values({
+        id: registration.registrationId,
+        submission_id: submissionId,
+        event_id: input.eventId,
+        athlete_profile_id: registration.athlete.id,
+        snapshot_nama: registration.athlete.nama,
+        snapshot_nik: registration.athlete.nik,
+        snapshot_jenkel: registration.athlete.jenkel,
+        snapshot_ttl: registration.athlete.ttl,
+        snapshot_sekolah: registration.athlete.sekolah,
+        snapshot_kontingen: registration.selection.kontingen ?? null,
+        snapshot_pelatih: registration.selection.pelatih ?? null,
+        snapshot_no_pelatih: registration.selection.noPelatih ?? null,
+        status: "draft",
+        created_at: nowIso,
+        updated_at: nowIso,
+      }),
+    );
+
+    for (const entry of registration.entries) {
+      statements.push(
+        db.insert(registration_entries).values({
+          id: entry.entryId,
+          registration_id: registration.registrationId,
+          discipline: entry.discipline,
+          tanding_class_id: entry.classId,
+          seni_category_id: entry.seniCategoryId,
+          snapshot_category_name: entry.snapshotCategoryName,
+          snapshot_age_category: entry.snapshotAgeCategory,
+          snapshot_jenkel: entry.snapshotJenkel,
+          fee_amount: entry.feeAmount,
+          created_at: nowIso,
+          updated_at: nowIso,
+        }),
+      );
+
+      for (const participant of entry.participants) {
+        statements.push(
+          db.insert(registration_entry_members).values({
+            id: ulid(),
+            entry_id: entry.entryId,
+            athlete_profile_id: participant.profile.id,
+            position: participant.position,
+            snapshot_nama: participant.profile.nama,
+            snapshot_nik: participant.profile.nik,
+          }),
+        );
+      }
+    }
+  }
+
+  await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+
+  const amount = plan.reduce(
+    (total, registration) =>
+      total +
+      registration.entries.reduce((sum, entry) => sum + entry.feeAmount, 0),
+    0,
+  );
+
+  return { submissionId, amount };
+}
+
+export async function submitRegistration(
+  input: SubmitInput,
+): Promise<SubmitResult> {
+  const db = input.db ?? getDb();
+  const now = input.now ?? new Date();
+  const nowIso = now.toISOString();
+
+  const config = await loadConfig(input.userId, input.eventId, db);
+  assertEventOpen(config, now, true);
+  validateAthletes(config, input.athletes);
+
+  const plan = planEntries(config, input.athletes);
+  assertQuota(config, plan);
+
+  const claimErrors = await assertClaimsAvailable(config, plan, db);
+  assertEligibility(config, input.athletes, claimErrors);
+
+  const submissionId = input.submissionId ?? ulid();
+
+  if (input.submissionId) {
+    const [existing] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, submissionId))
+      .limit(1);
+
+    if (
+      !existing ||
+      existing.user_id !== input.userId ||
+      existing.event_id !== input.eventId ||
+      existing.status !== "draft"
+    ) {
+      throw new RegistrationNotFoundError("Draft tidak ditemukan");
+    }
+  }
+
+  const { statements } = submissionStatements(
+    db,
+    input,
+    submissionId,
+    nowIso,
+    "submitted",
+  );
+
+  for (const registration of plan) {
+    statements.push(
+      db.insert(registrations).values({
+        id: registration.registrationId,
+        submission_id: submissionId,
+        event_id: input.eventId,
+        athlete_profile_id: registration.athlete.id,
+        snapshot_nama: registration.athlete.nama,
+        snapshot_nik: registration.athlete.nik,
+        snapshot_jenkel: registration.athlete.jenkel,
+        snapshot_ttl: registration.athlete.ttl,
+        snapshot_sekolah: registration.athlete.sekolah,
+        snapshot_kontingen: registration.selection.kontingen ?? null,
+        snapshot_pelatih: registration.selection.pelatih ?? null,
+        snapshot_no_pelatih: registration.selection.noPelatih ?? null,
+        status: "submitted",
+        created_at: nowIso,
+        updated_at: nowIso,
+      }),
+    );
+
+    for (const entry of registration.entries) {
+      statements.push(
+        db.insert(registration_entries).values({
+          id: entry.entryId,
+          registration_id: registration.registrationId,
+          discipline: entry.discipline,
+          tanding_class_id: entry.classId,
+          seni_category_id: entry.seniCategoryId,
+          snapshot_category_name: entry.snapshotCategoryName,
+          snapshot_age_category: entry.snapshotAgeCategory,
+          snapshot_jenkel: entry.snapshotJenkel,
+          fee_amount: entry.feeAmount,
+          created_at: nowIso,
+          updated_at: nowIso,
+        }),
+      );
+
+      for (const participant of entry.participants) {
+        statements.push(
+          db.insert(registration_entry_members).values({
+            id: ulid(),
+            entry_id: entry.entryId,
+            athlete_profile_id: participant.profile.id,
+            position: participant.position,
+            snapshot_nama: participant.profile.nama,
+            snapshot_nik: participant.profile.nik,
+          }),
+        );
+
+        statements.push(
+          db.insert(event_athlete_claims).values({
+            id: ulid(),
+            event_id: input.eventId,
+            nik: participant.profile.nik,
+            scope_key: entry.claimScope,
+            registration_entry_id: entry.entryId,
+            created_at: nowIso,
+          }),
+        );
+      }
+    }
+  }
+
+  const classIds = new Set<string>();
+  const seniIds = new Set<string>();
+  for (const registration of plan) {
+    for (const entry of registration.entries) {
+      if (entry.classId) classIds.add(entry.classId);
+      if (entry.seniCategoryId) seniIds.add(entry.seniCategoryId);
+    }
+  }
+
+  for (const id of classIds) {
+    statements.push(
+      db
+        .update(event_tanding_classes)
+        .set({
+          used_count: sql`${event_tanding_classes.used_count} + 1`,
+          updated_at: nowIso,
+        })
+        .where(eq(event_tanding_classes.id, id)),
+    );
+  }
+  for (const id of seniIds) {
+    statements.push(
+      db
+        .update(event_seni_categories)
+        .set({
+          used_count: sql`${event_seni_categories.used_count} + 1`,
+          updated_at: nowIso,
+        })
+        .where(eq(event_seni_categories.id, id)),
+    );
+  }
+
+  const amount = plan.reduce(
+    (total, registration) =>
+      total +
+      registration.entries.reduce((sum, entry) => sum + entry.feeAmount, 0),
+    0,
+  );
+
+  const firstFreeze = config.event.config_frozen_at === null;
+  const eventUpdateIndex = statements.length;
+  statements.push(
+    db
+      .update(events)
+      .set({
+        invoice_seq: sql`${events.invoice_seq} + 1`,
+        ...(firstFreeze ? { config_frozen_at: nowIso } : {}),
+        updated_at: nowIso,
+      })
+      .where(eq(events.id, input.eventId)),
+  );
+
+  const invoiceId = ulid();
+  const invoiceInsertIndex = statements.length;
+  statements.push(
+    db.insert(invoices).select(
+      db
+        .select({
+          id: sql<string>`${invoiceId}`.as("inv_id"),
+          submission_id: sql<string>`${submissionId}`.as("inv_submission"),
+          number: sql<string>`'INV/' || ${events.slug} || '/' || ${events.invoice_seq}`.as(
+            "inv_number",
+          ),
+          amount: sql<number>`${amount}`.as("inv_amount"),
+          method: sql<string | null>`NULL`.as("inv_method"),
+          status: sql<string>`'unpaid'`.as("inv_status"),
+          proof_file_id: sql<string | null>`NULL`.as("inv_proof"),
+          rejection_reason: sql<string | null>`NULL`.as("inv_rejection"),
+          paid_at: sql<string | null>`NULL`.as("inv_paid"),
+          verified_by: sql<string | null>`NULL`.as("inv_verified_by"),
+          verified_at: sql<string | null>`NULL`.as("inv_verified_at"),
+          version: sql<number>`1`.as("inv_version"),
+          created_at: sql<string>`${nowIso}`.as("inv_created"),
+          updated_at: sql<string>`${nowIso}`.as("inv_updated"),
+        })
+        .from(events)
+        .where(eq(events.id, input.eventId)),
+    ),
+  );
+
+  const entryCount = plan.reduce(
+    (total, registration) => total + registration.entries.length,
+    0,
+  );
+
+  if (firstFreeze) {
+    statements.push(
+      db.insert(audit_logs).values({
+        id: ulid(),
+        actor_user_id: input.userId,
+        actor_role: "registrant",
+        organizer_id: config.event.organizer_id,
+        event_id: input.eventId,
+        action: "event.freeze_config",
+        target_type: "event",
+        target_id: input.eventId,
+        created_at: nowIso,
+      }),
+    );
+  }
+
+  statements.push(
+    db.insert(audit_logs).values({
+      id: ulid(),
+      actor_user_id: input.userId,
+      actor_role: "registrant",
+      organizer_id: config.event.organizer_id,
+      event_id: input.eventId,
+      action: "registration.submit",
+      target_type: "submission",
+      target_id: submissionId,
+      meta_json: JSON.stringify({
+        athletes: plan.length,
+        entries: entryCount,
+        amount,
+      }),
+      created_at: nowIso,
+    }),
+  );
+
+  let results: Array<{ rowsAffected?: number }>;
+  try {
+    results = (await db.batch(
+      statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]],
+    )) as Array<{ rowsAffected?: number }>;
+  } catch (error) {
+    const message = messageChain(error);
+    if (message.includes("QUOTA_FULL")) {
+      throw new RegistrationQuotaError();
+    }
+    if (message.includes("UNIQUE constraint failed: event_athlete_claims")) {
+      throw new RegistrationClaimError();
+    }
+    if (message.includes("UNIQUE constraint failed: invoices.number")) {
+      throw new RegistrationRetryError();
+    }
+    throw error;
+  }
+
+  if (
+    results[eventUpdateIndex]?.rowsAffected !== 1 ||
+    results[invoiceInsertIndex]?.rowsAffected !== 1
+  ) {
+    throw new RegistrationRetryError();
+  }
+
+  const [invoice] = await db
+    .select({ number: invoices.number })
+    .from(invoices)
+    .where(eq(invoices.submission_id, submissionId))
+    .limit(1);
+
+  if (!invoice) {
+    throw new RegistrationRetryError();
+  }
+
+  return {
+    submissionId,
+    invoiceId,
+    invoiceNumber: invoice.number,
+    amount,
+  };
+}
+
+export async function recomputeSubmissionStatus(
+  submissionId: string,
+  db: Db = getDb(),
+): Promise<string> {
+  const rows = await db
+    .select({ status: registrations.status })
+    .from(registrations)
+    .where(eq(registrations.submission_id, submissionId));
+
+  let status: string;
+  if (rows.length === 0) {
+    status = "draft";
+  } else if (rows.every((row) => row.status === "cancelled")) {
+    status = "cancelled";
+  } else if (rows.some((row) => row.status === "rejected")) {
+    status = "rejected";
+  } else if (rows.every((row) => row.status === "verified")) {
+    status = "completed";
+  } else {
+    status = "submitted";
+  }
+
+  await db
+    .update(submissions)
+    .set({ status, updated_at: new Date().toISOString() })
+    .where(eq(submissions.id, submissionId));
+
+  return status;
+}
