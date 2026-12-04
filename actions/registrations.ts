@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "../lib/auth/guards";
+import { requireOrganizerMutation, requireUser } from "../lib/auth/guards";
 import { getDb } from "../lib/db/client";
 import { events } from "../lib/db/schema";
 import {
@@ -20,6 +20,7 @@ import {
   SubmissionCancelError,
   SubmissionCancelForbiddenError,
   cancelSubmission,
+  organizerCancelSubmission,
 } from "../lib/registration/cancel";
 
 export type RegistrationActionState = { error?: string } | null;
@@ -133,4 +134,38 @@ export async function cancelSubmissionAction(
   revalidatePath("/akun/pendaftaran");
   revalidatePath(path);
   redirect(`${path}?cancelled=1`);
+}
+
+
+export async function organizerCancelSubmissionAction(
+  formData: FormData,
+): Promise<void> {
+  const eventId = field(formData, "event_id");
+  const submissionId = field(formData, "submission_id");
+  const reason = field(formData, "reason");
+  const context = await requireOrganizerMutation(eventId);
+  const detailPath = `/org/event/${eventId}/verifikasi/${submissionId}`;
+
+  if (!eventId || !submissionId) {
+    redirect("/org/event");
+  }
+
+  try {
+    await organizerCancelSubmission(submissionId, reason, {
+      actorUserId: context.user.id,
+      isPlatformAdmin: context.user.is_platform_admin === 1,
+    });
+  } catch (error) {
+    if (error instanceof SubmissionCancelForbiddenError) {
+      redirect(`${detailPath}?error=akses`);
+    }
+    if (error instanceof SubmissionCancelError) {
+      redirect(`${detailPath}?error=batal`);
+    }
+    redirect(`${detailPath}?error=gagal`);
+  }
+
+  revalidatePath(`/org/event/${eventId}/verifikasi`);
+  revalidatePath(detailPath);
+  redirect(`/org/event/${eventId}/verifikasi?cancelled=1`);
 }

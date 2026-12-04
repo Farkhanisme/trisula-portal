@@ -1,0 +1,224 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { organizerCancelSubmissionAction } from "@/actions/registrations";
+import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
+import { getVerificationDetail } from "@/lib/registration/verification-queries";
+
+const SUBMISSION_STATUS: Record<string, string> = {
+  draft: "Draft",
+  submitted: "Diajukan",
+  verified: "Terverifikasi",
+  rejected: "Ditolak",
+  completed: "Selesai",
+  cancelled: "Dibatalkan",
+};
+
+const INVOICE_STATUS: Record<string, string> = {
+  unpaid: "Belum dibayar",
+  awaiting_verification: "Menunggu verifikasi",
+  paid: "Lunas",
+  rejected: "Ditolak",
+  cancelled: "Dibatalkan",
+};
+
+const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
+  cancelled: { tone: "ok", text: "Pengajuan berhasil dibatalkan." },
+  batal: {
+    tone: "error",
+    text: "Pengajuan tidak bisa dibatalkan pada status ini.",
+  },
+  akses: {
+    tone: "error",
+    text: "Anda tidak berhak membatalkan pengajuan ini.",
+  },
+  gagal: { tone: "error", text: "Pembatalan gagal. Coba lagi." },
+};
+
+type PageProps = {
+  params: Promise<{ id: string; submissionId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function VerificationDetailPage({
+  params,
+  searchParams,
+}: PageProps) {
+  const { id, submissionId } = await params;
+  let context;
+  try {
+    context = await requireOrganizerMember(
+      id,
+      `/org/event/${id}/verifikasi/${submissionId}`,
+    );
+  } catch (error) {
+    if (error instanceof ForbiddenError) notFound();
+    throw error;
+  }
+  const query = await searchParams;
+
+  const detail = await getVerificationDetail(id, submissionId);
+  if (!detail) {
+    notFound();
+  }
+
+  const messageKey = first(query.cancelled) ? "cancelled" : first(query.error);
+  const message = messageKey ? MESSAGES[messageKey] : undefined;
+  const canCancel = detail.submission.status !== "cancelled";
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+      <div className="space-y-2">
+        <Link
+          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          href={`/org/event/${id}/verifikasi`}
+        >
+          ← Kembali ke antrean
+        </Link>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Detail pengajuan
+        </h1>
+        <p className="text-slate-400">{detail.event.name}</p>
+      </div>
+
+      {message ? (
+        <p
+          className={`rounded-lg border px-3 py-2 text-sm ${
+            message.tone === "ok"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+              : "border-red-500/30 bg-red-500/10 text-red-200"
+          }`}
+        >
+          {message.text}
+        </p>
+      ) : null}
+
+      {detail.event.last_export_version > 0 ? (
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+          Event ini sudah pernah diekspor. Pembatalan tidak menghapus atlet dari
+          aplikasi skor; organizer harus menyesuaikan di aplikasi skor secara
+          manual.
+        </p>
+      ) : null}
+
+      <section className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:grid-cols-2">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-slate-500">
+            Status pengajuan
+          </p>
+          <p className="text-lg font-semibold text-slate-100">
+            {SUBMISSION_STATUS[detail.submission.status] ??
+              detail.submission.status}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wide text-slate-500">
+            Invoice
+          </p>
+          <p className="text-lg font-semibold text-slate-100">
+            {detail.invoice
+              ? `${detail.invoice.number} · ${
+                  INVOICE_STATUS[detail.invoice.status] ?? detail.invoice.status
+                }`
+              : "—"}
+          </p>
+          {detail.invoice ? (
+            <p className="text-sm text-slate-400">
+              Rp {detail.invoice.amount.toLocaleString("id-ID")}
+            </p>
+          ) : null}
+        </div>
+        {detail.invoice?.proof_file_id ? (
+          <a
+            className="text-sm text-amber-300 underline-offset-4 hover:underline"
+            href={`/api/files/${detail.invoice.proof_file_id}`}
+          >
+            Lihat bukti bayar
+          </a>
+        ) : null}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Atlet &amp; kategori</h2>
+        {detail.registrations.map(({ registration, entries }) => (
+          <div
+            className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4"
+            key={registration.id}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-slate-100">
+                {registration.snapshot_nama}
+              </p>
+              <span className="text-xs text-slate-400">
+                {registration.status}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              NIK {registration.snapshot_nik} · {registration.snapshot_jenkel}
+              {registration.snapshot_kontingen
+                ? ` · ${registration.snapshot_kontingen}`
+                : ""}
+            </p>
+            <ul className="mt-2 space-y-1 text-sm text-slate-300">
+              {entries.map(({ entry, members }) => (
+                <li key={entry.id}>
+                  {entry.discipline === "tanding" ? "Tanding" : "Seni"}:{" "}
+                  {entry.snapshot_age_category} ·{" "}
+                  {entry.snapshot_category_name} · Rp{" "}
+                  {entry.fee_amount.toLocaleString("id-ID")}
+                  {members.length > 1 ? ` · ${members.length} atlet` : ""}
+                </li>
+              ))}
+              {entries.length === 0 ? (
+                <li className="text-red-300">Belum ada kategori.</li>
+              ) : null}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      {canCancel ? (
+        <section className="space-y-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
+          <h2 className="text-lg font-semibold text-red-200">
+            Batalkan pengajuan
+          </h2>
+          <p className="text-sm text-red-200/80">
+            Semua registrasi menjadi cancelled, klaim/kuota dilepas, dan invoice
+            dibatalkan. Refund ditangani manual.
+            {context.isSupport ? " Sesi dukungan tidak boleh membatalkan." : ""}
+          </p>
+          {context.isSupport ? null : (
+            <form
+              action={organizerCancelSubmissionAction}
+              className="flex flex-wrap items-end gap-2"
+            >
+              <input name="event_id" type="hidden" value={id} />
+              <input
+                name="submission_id"
+                type="hidden"
+                value={detail.submission.id}
+              />
+              <label className="space-y-1 text-xs text-red-200">
+                <span className="block font-medium">Alasan pembatalan</span>
+                <input
+                  className="w-72 rounded-lg border border-red-500/30 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-red-400"
+                  name="reason"
+                  required
+                />
+              </label>
+              <button
+                className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
+                type="submit"
+              >
+                Batalkan pengajuan
+              </button>
+            </form>
+          )}
+        </section>
+      ) : null}
+    </main>
+  );
+}

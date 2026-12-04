@@ -317,12 +317,20 @@ export default async function EventDetailPage({
             Kelola kategori usia, kelas tanding, kategori seni, dan mode seni.
           </p>
         </div>
-        <Link
-          className="rounded-full border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/10"
-          href={`/org/event/${event.id}/kategori`}
-        >
-          Buka konfigurasi
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            className="rounded-full border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/10"
+            href={`/org/event/${event.id}/kategori`}
+          >
+            Buka konfigurasi
+          </Link>
+          <Link
+            className="rounded-full border border-sky-400/50 px-4 py-2 text-sm font-semibold text-sky-200 transition hover:bg-sky-400/10"
+            href={`/org/event/${event.id}/verifikasi`}
+          >
+            Verifikasi pendaftaran
+          </Link>
+        </div>
       </section>
     </main>
   );
