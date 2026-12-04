@@ -63,7 +63,7 @@ test("ganti password menghapus sesi lain", async ({ browser, page }) => {
   await page.fill('input[name="old_password"]', "rahasia123");
   await page.fill('input[name="new_password"]', "rahasia456");
   await page.fill('input[name="confirm_password"]', "rahasia456");
-  await page.click('button[type="submit"]');
+  await page.getByRole("button", { name: "Simpan password baru" }).click();
 
   await expect(page).toHaveURL(/\/akun\?password=berhasil$/);
   await expect(page.getByText("Password berhasil diganti.")).toBeVisible();
@@ -104,7 +104,7 @@ test.describe("admin hasil seed", () => {
     await page.fill('input[name="old_password"]', ADMIN_PASSWORD);
     await page.fill('input[name="new_password"]', newPassword);
     await page.fill('input[name="confirm_password"]', newPassword);
-    await page.click('button[type="submit"]');
+    await page.getByRole("button", { name: "Simpan password baru" }).click();
 
     await expect(page).toHaveURL(/\/akun\?password=berhasil$/);
     await expect(page.getByText("Halo, Platform Admin")).toBeVisible();

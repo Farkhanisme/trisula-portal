@@ -23,7 +23,7 @@ export default async function GantiPasswordPage({ searchParams }: PageProps) {
   const mustChange = auth.user.must_change_password === 1;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 px-6 py-16">
+    <main className="mx-auto max-w-xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <p className="text-sm font-medium uppercase tracking-[0.3em] text-amber-400">
           Akun

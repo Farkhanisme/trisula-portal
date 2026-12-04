@@ -16,7 +16,7 @@ export default async function AkunPage({ searchParams }: PageProps) {
   const changed = first(params.password) === "berhasil";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 px-6 py-16">
+    <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <p className="text-sm font-medium uppercase tracking-[0.3em] text-amber-400">
           Akun
