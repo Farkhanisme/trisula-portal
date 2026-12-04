@@ -296,12 +296,19 @@ export default async function EventDetailPage({
         ) : null}
       </form>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
-        <h2 className="text-lg font-semibold">Kategori &amp; biaya</h2>
-        <p className="mt-1 text-sm text-slate-400">
-          Kelola kategori usia, kelas tanding, dan kategori seni pada tahap
-          berikutnya.
-        </p>
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+        <div>
+          <h2 className="text-lg font-semibold">Kategori &amp; biaya</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Kelola kategori usia, kelas tanding, kategori seni, dan mode seni.
+          </p>
+        </div>
+        <Link
+          className="rounded-full border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/10"
+          href={`/org/event/${event.id}/kategori`}
+        >
+          Buka konfigurasi
+        </Link>
       </section>
     </main>
   );
