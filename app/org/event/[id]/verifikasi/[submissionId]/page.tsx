@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { organizerCancelSubmissionAction } from "@/actions/registrations";
 import {
+  rejectInvoiceAction,
   rejectRegistrationAction,
+  verifyInvoiceAction,
   verifyRegistrationAction,
 } from "@/actions/verification";
+import { ProofViewer } from "@/components/invoice/ProofViewer";
 import { CorrectEntry } from "@/components/verification/CorrectEntry";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -37,6 +40,14 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
   cancelled: { tone: "ok", text: "Pengajuan berhasil dibatalkan." },
   verified: { tone: "ok", text: "Registrasi berhasil diverifikasi." },
   corrected: { tone: "ok", text: "Kategori entry berhasil dikoreksi." },
+  paid: { tone: "ok", text: "Pembayaran diverifikasi dan ditandai lunas." },
+  invoice_rejected: { tone: "ok", text: "Bukti pembayaran ditolak." },
+  invoice_validasi: { tone: "error", text: "Alasan penolakan wajib diisi." },
+  invoice_status: {
+    tone: "error",
+    text: "Invoice tidak dalam status menunggu verifikasi.",
+  },
+  invoice_gagal: { tone: "error", text: "Verifikasi pembayaran gagal." },
   correct: { tone: "error", text: "Koreksi gagal: kategori tujuan tidak valid atau penuh." },
   rejected: { tone: "ok", text: "Registrasi berhasil ditolak." },
   status: {
@@ -114,7 +125,11 @@ export default async function VerificationDetailPage({
       label: `${ageName.get(row.age_category_id) ?? ""} · ${row.name} (${row.jenkel}, ${row.kategori_seni})`,
     }));
 
-  const messageKey = first(query.corrected)
+  const messageKey = first(query.paid)
+    ? "paid"
+    : first(query.invoice_rejected)
+    ? "invoice_rejected"
+    : first(query.corrected)
     ? "corrected"
     : first(query.cancelled)
     ? "cancelled"
@@ -197,6 +212,72 @@ export default async function VerificationDetailPage({
           </a>
         ) : null}
       </section>
+
+      {detail.invoice?.proof_file_id ? (
+        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+          <ProofViewer
+            fileId={detail.invoice.proof_file_id}
+            mime={null}
+          />
+          {detail.invoice.rejection_reason ? (
+            <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+              Alasan ditolak: {detail.invoice.rejection_reason}
+            </p>
+          ) : null}
+          {detail.invoice.status === "awaiting_verification" &&
+          !context.isSupport ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <form action={verifyInvoiceAction}>
+                <input name="event_id" type="hidden" value={id} />
+                <input
+                  name="submission_id"
+                  type="hidden"
+                  value={detail.submission.id}
+                />
+                <input
+                  name="invoice_id"
+                  type="hidden"
+                  value={detail.invoice.id}
+                />
+                <button
+                  className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+                  type="submit"
+                >
+                  Verifikasi pembayaran
+                </button>
+              </form>
+              <form
+                action={rejectInvoiceAction}
+                className="flex flex-wrap items-end gap-2"
+              >
+                <input name="event_id" type="hidden" value={id} />
+                <input
+                  name="submission_id"
+                  type="hidden"
+                  value={detail.submission.id}
+                />
+                <input
+                  name="invoice_id"
+                  type="hidden"
+                  value={detail.invoice.id}
+                />
+                <input
+                  className="w-56 rounded-lg border border-red-500/30 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-red-400"
+                  name="reason"
+                  placeholder="Alasan tolak bukti"
+                  required
+                />
+                <button
+                  className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
+                  type="submit"
+                >
+                  Tolak bukti
+                </button>
+              </form>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Atlet &amp; kategori</h2>

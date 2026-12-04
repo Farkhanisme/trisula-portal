@@ -368,3 +368,96 @@ export async function getInvoiceDetail(
   await requireOwner(detail, userId);
   return detail;
 }
+export async function verifyInvoice(
+  invoiceId: string,
+  options: { actorUserId: string; isPlatformAdmin?: boolean; db?: Db },
+): Promise<typeof invoices.$inferSelect> {
+  const db = options.db ?? getDb();
+  const detail = await loadInvoice(invoiceId, db);
+  await requireOrganizerActor(detail.event.organizer_id, options.actorUserId, db);
+
+  if (detail.invoice.status !== "awaiting_verification") {
+    throw new InvoiceStateError(
+      "Hanya bukti yang menunggu verifikasi yang bisa disetujui",
+    );
+  }
+
+  const now = new Date().toISOString();
+  const [row] = await db
+    .update(invoices)
+    .set({
+      status: "paid",
+      paid_at: now,
+      verified_by: options.actorUserId,
+      verified_at: now,
+      rejection_reason: null,
+      version: sql`${invoices.version} + 1`,
+      updated_at: now,
+    })
+    .where(eq(invoices.id, invoiceId))
+    .returning();
+
+  await db.insert(audit_logs).values({
+    id: ulid(),
+    actor_user_id: options.actorUserId,
+    actor_role: "organizer",
+    organizer_id: detail.event.organizer_id,
+    event_id: detail.event.id,
+    action: "invoice.verify",
+    target_type: "invoice",
+    target_id: invoiceId,
+    created_at: now,
+  });
+
+  return row;
+}
+
+export async function rejectInvoice(
+  invoiceId: string,
+  reason: string,
+  options: { actorUserId: string; isPlatformAdmin?: boolean; db?: Db },
+): Promise<typeof invoices.$inferSelect> {
+  const trimmed = reason.trim();
+  if (!trimmed) {
+    throw new InvoiceValidationError("Alasan penolakan wajib diisi");
+  }
+
+  const db = options.db ?? getDb();
+  const detail = await loadInvoice(invoiceId, db);
+  await requireOrganizerActor(detail.event.organizer_id, options.actorUserId, db);
+
+  if (detail.invoice.status !== "awaiting_verification") {
+    throw new InvoiceStateError(
+      "Hanya bukti yang menunggu verifikasi yang bisa ditolak",
+    );
+  }
+
+  const now = new Date().toISOString();
+  const [row] = await db
+    .update(invoices)
+    .set({
+      status: "rejected",
+      rejection_reason: trimmed,
+      verified_by: options.actorUserId,
+      verified_at: now,
+      version: sql`${invoices.version} + 1`,
+      updated_at: now,
+    })
+    .where(eq(invoices.id, invoiceId))
+    .returning();
+
+  await db.insert(audit_logs).values({
+    id: ulid(),
+    actor_user_id: options.actorUserId,
+    actor_role: "organizer",
+    organizer_id: detail.event.organizer_id,
+    event_id: detail.event.id,
+    action: "invoice.reject",
+    target_type: "invoice",
+    target_id: invoiceId,
+    meta_json: JSON.stringify({ reason: trimmed }),
+    created_at: now,
+  });
+
+  return row;
+}
