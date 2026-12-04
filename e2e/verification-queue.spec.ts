@@ -204,3 +204,65 @@ test("organizer membatalkan submission paid dan menulis audit", async ({
   expect(invoice.status).toBe("cancelled");
   expect(String(audit.meta_json)).toContain("Atlet mengundurkan diri");
 });
+test("organizer menandai pembayaran tunai ditolak lalu lunas", async ({ page }) => {
+  const client = await openDb();
+  await client.execute({
+    sql: `UPDATE invoices SET method = 'cash', status = 'unpaid',
+          proof_file_id = NULL, paid_at = NULL, rejection_reason = NULL
+          WHERE id = ?`,
+    args: [SUB_B.invoice],
+  });
+  await client.close();
+
+  await login(page, OWNER_B.username);
+  await page.goto(`/org/event/${EVENT_B.id}/verifikasi/${SUB_B.id}`);
+
+  const rejectForm = page.locator("form").filter({
+    has: page.getByRole("button", { name: "Tolak tunai" }),
+  });
+  await rejectForm.locator('input[name="reason"]').fill("Belum setor");
+  await rejectForm.getByRole("button", { name: "Tolak tunai" }).click();
+  await expect(page).toHaveURL(/cash=rejected$/, { timeout: 20_000 });
+
+  const afterReject = await openDb();
+  const [rejected] = (
+    await afterReject.execute({
+      sql: "SELECT status, rejection_reason FROM invoices WHERE id = ?",
+      args: [SUB_B.invoice],
+    })
+  ).rows;
+  const rejectAudit = (
+    await afterReject.execute({
+      sql: "SELECT count(*) AS total FROM audit_logs WHERE action = 'invoice.reject' AND target_id = ?",
+      args: [SUB_B.invoice],
+    })
+  ).rows;
+  await afterReject.close();
+  expect(rejected.status).toBe("rejected");
+  expect(rejected.rejection_reason).toBe("Belum setor");
+  expect(Number(rejectAudit[0].total)).toBe(1);
+
+  const paidForm = page.locator("form").filter({
+    has: page.getByRole("button", { name: "Tandai lunas" }),
+  });
+  await paidForm.getByRole("button", { name: "Tandai lunas" }).click();
+  await expect(page).toHaveURL(/cash=paid$/, { timeout: 20_000 });
+
+  const afterPaid = await openDb();
+  const [paid] = (
+    await afterPaid.execute({
+      sql: "SELECT status, paid_at FROM invoices WHERE id = ?",
+      args: [SUB_B.invoice],
+    })
+  ).rows;
+  const verifyAudit = (
+    await afterPaid.execute({
+      sql: "SELECT count(*) AS total FROM audit_logs WHERE action = 'invoice.verify' AND target_id = ?",
+      args: [SUB_B.invoice],
+    })
+  ).rows;
+  await afterPaid.close();
+  expect(paid.status).toBe("paid");
+  expect(paid.paid_at).not.toBeNull();
+  expect(Number(verifyAudit[0].total)).toBe(1);
+});

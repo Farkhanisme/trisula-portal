@@ -8,6 +8,7 @@ import {
   verifyInvoiceAction,
   verifyRegistrationAction,
 } from "@/actions/verification";
+import { markCashPaidAction, markCashRejectedAction } from "@/actions/invoices";
 import { ProofViewer } from "@/components/invoice/ProofViewer";
 import { CorrectEntry } from "@/components/verification/CorrectEntry";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
@@ -48,6 +49,8 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
     text: "Invoice tidak dalam status menunggu verifikasi.",
   },
   invoice_gagal: { tone: "error", text: "Verifikasi pembayaran gagal." },
+  cash_paid: { tone: "ok", text: "Pembayaran tunai ditandai lunas." },
+  cash_rejected: { tone: "ok", text: "Pembayaran tunai ditolak." },
   correct: { tone: "error", text: "Koreksi gagal: kategori tujuan tidak valid atau penuh." },
   rejected: { tone: "ok", text: "Registrasi berhasil ditolak." },
   status: {
@@ -125,7 +128,9 @@ export default async function VerificationDetailPage({
       label: `${ageName.get(row.age_category_id) ?? ""} · ${row.name} (${row.jenkel}, ${row.kategori_seni})`,
     }));
 
-  const messageKey = first(query.paid)
+  const messageKey = first(query.cash)
+    ? `cash_${first(query.cash)}`
+    : first(query.paid)
     ? "paid"
     : first(query.invoice_rejected)
     ? "invoice_rejected"
@@ -212,6 +217,64 @@ export default async function VerificationDetailPage({
           </a>
         ) : null}
       </section>
+
+      {detail.invoice &&
+      detail.invoice.method === "cash" &&
+      (detail.invoice.status === "unpaid" ||
+        detail.invoice.status === "rejected") &&
+      !context.isSupport ? (
+        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+          <h2 className="text-lg font-semibold">Pembayaran tunai</h2>
+          <p className="text-sm text-slate-400">
+            Tandai lunas bila uang sudah diterima panitia, atau tolak dengan
+            alasan bila belum.
+          </p>
+          {detail.invoice.rejection_reason ? (
+            <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+              Alasan ditolak: {detail.invoice.rejection_reason}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-end gap-2">
+            <form action={markCashPaidAction}>
+              <input name="invoice_id" type="hidden" value={detail.invoice.id} />
+              <input
+                name="redirect_to"
+                type="hidden"
+                value={`/org/event/${id}/verifikasi/${detail.submission.id}`}
+              />
+              <button
+                className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+                type="submit"
+              >
+                Tandai lunas
+              </button>
+            </form>
+            <form
+              action={markCashRejectedAction}
+              className="flex flex-wrap items-end gap-2"
+            >
+              <input name="invoice_id" type="hidden" value={detail.invoice.id} />
+              <input
+                name="redirect_to"
+                type="hidden"
+                value={`/org/event/${id}/verifikasi/${detail.submission.id}`}
+              />
+              <input
+                className="w-56 rounded-lg border border-red-500/30 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-red-400"
+                name="reason"
+                placeholder="Alasan tolak tunai"
+                required
+              />
+              <button
+                className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
+                type="submit"
+              >
+                Tolak tunai
+              </button>
+            </form>
+          </div>
+        </section>
+      ) : null}
 
       {detail.invoice?.proof_file_id ? (
         <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
