@@ -11,6 +11,7 @@ import {
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { events } from "@/lib/db/schema";
+import { LogoUpload } from "@/components/event/LogoUpload";
 
 const STATUS_LABEL: Record<string, string> = {
   draft: "Draft",
@@ -26,11 +27,18 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
   closed: { tone: "ok", text: "Pendaftaran event ditutup." },
   finished: { tone: "ok", text: "Event ditandai selesai." },
   archived: { tone: "ok", text: "Event diarsipkan." },
+  logo: { tone: "ok", text: "Logo event berhasil diperbarui." },
   slug: { tone: "error", text: "Slug event sudah dipakai." },
   transisi: { tone: "error", text: "Transisi status tidak diizinkan." },
   publish: {
     tone: "error",
-    text: "Event belum memenuhi syarat publikasi (kategori, biaya, atau jendela pendaftaran).",
+    text: "Event belum memenuhi syarat publikasi (kategori, biaya, jendela pendaftaran, atau logo).",
+  },
+  logo_file: { tone: "error", text: "Pilih file logo terlebih dahulu." },
+  logo_ukuran: { tone: "error", text: "Logo maksimal 2 MB." },
+  logo_mime: {
+    tone: "error",
+    text: "Logo harus berupa JPEG, PNG, atau WebP.",
   },
   akses: { tone: "error", text: "Anda tidak berhak mengelola event ini." },
   gagal: { tone: "error", text: "Aksi event gagal. Coba lagi." },
@@ -57,7 +65,7 @@ export default async function EventDetailPage({
   const context = await requireOrganizerMember(id, `/org/event/${id}`);
   const query = await searchParams;
 
-  const messageKey = ["updated", "published", "closed", "finished", "archived"]
+  const messageKey = ["updated", "published", "closed", "finished", "archived", "logo"]
     .find((key) => first(query[key]))
     ?? first(query.error);
   const message = messageKey ? MESSAGES[messageKey] : undefined;
@@ -152,6 +160,12 @@ export default async function EventDetailPage({
           ) : null}
         </div>
       ) : null}
+
+      <LogoUpload
+        disabled={context.isSupport || event.status === "archived"}
+        eventId={event.id}
+        logoFileId={event.logo_file_id}
+      />
 
       <form
         action={updateEventAction}

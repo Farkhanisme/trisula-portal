@@ -7,8 +7,16 @@ import {
   event_seni_categories,
   event_tanding_classes,
   events,
+  files,
   organizer_members,
 } from "../db/schema";
+
+export const EVENT_LOGO_MAX_BYTES = 2 * 1024 * 1024;
+export const EVENT_LOGO_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
 
 export const PUBLIC_EVENT_STATUSES = new Set([
   "published",
@@ -48,6 +56,13 @@ export class EventSlugTakenError extends Error {
   constructor(message = "Slug event sudah dipakai") {
     super(message);
     this.name = "EventSlugTakenError";
+  }
+}
+
+export class EventLogoError extends Error {
+  constructor(message = "Logo event tidak valid (maks 2 MB, JPEG/PNG/WebP)") {
+    super(message);
+    this.name = "EventLogoError";
   }
 }
 
@@ -362,6 +377,22 @@ export async function publishEvent(
   assertRegistrationWindow(event);
   if (await slugTaken(event.slug, db, eventId)) {
     throw new EventSlugTakenError();
+  }
+
+  if (event.logo_file_id) {
+    const [logo] = await db
+      .select({ mime: files.mime, size: files.size_bytes })
+      .from(files)
+      .where(eq(files.id, event.logo_file_id))
+      .limit(1);
+
+    if (
+      !logo ||
+      logo.size > EVENT_LOGO_MAX_BYTES ||
+      !EVENT_LOGO_MIME_TYPES.has(logo.mime)
+    ) {
+      throw new EventLogoError();
+    }
   }
 
   const now = new Date().toISOString();

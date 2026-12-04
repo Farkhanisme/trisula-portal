@@ -6,6 +6,7 @@ import { requireOrganizerMutation } from "../lib/auth/guards";
 import { assertOrganizerApproved } from "../lib/validation/organizer";
 import {
   EventForbiddenError,
+  EventLogoError,
   EventNotFoundError,
   EventPublishError,
   EventSlugTakenError,
@@ -46,6 +47,9 @@ function mapError(error: unknown, path: string): never {
   }
   if (error instanceof EventPublishError) {
     fail(path, "publish");
+  }
+  if (error instanceof EventLogoError) {
+    fail(path, "logo_mime");
   }
   if (error instanceof EventForbiddenError || error instanceof EventNotFoundError) {
     fail(path, "akses");

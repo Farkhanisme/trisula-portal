@@ -7,12 +7,14 @@ import {
   event_age_categories,
   event_tanding_classes,
   events,
+  files,
   organizer_members,
   organizers,
   users,
 } from "../../lib/db/schema";
 import {
   EventForbiddenError,
+  EventLogoError,
   EventPublishError,
   EventTransitionError,
   archiveEvent,
@@ -262,6 +264,40 @@ describe("event", () => {
     await expect(
       publishEvent(created.eventId, { actorUserId: "owner", db }),
     ).rejects.toThrow(EventTransitionError);
+  });
+
+  test("publish ditolak bila logo melebihi 2 MB", async () => {
+    const created = await create();
+    await setupPublishable(created.eventId);
+
+    await db.insert(files).values({
+      id: "f-big",
+      event_id: created.eventId,
+      kind: "event_logo",
+      telegram_chat_id: "1",
+      telegram_message_id: "1",
+      telegram_file_id: "file",
+      mime: "image/png",
+      size_bytes: 3 * 1024 * 1024,
+      sha256: "sha",
+      created_at: NOW,
+    });
+    await db
+      .update(events)
+      .set({ logo_file_id: "f-big" })
+      .where(eq(events.id, created.eventId));
+
+    await expect(
+      publishEvent(created.eventId, { actorUserId: "owner", db }),
+    ).rejects.toThrow(EventLogoError);
+
+    await db
+      .update(events)
+      .set({ logo_file_id: null })
+      .where(eq(events.id, created.eventId));
+
+    await publishEvent(created.eventId, { actorUserId: "owner", db });
+    expect((await event(created.eventId)).status).toBe("published");
   });
 
   test("bukan anggota organizer tidak bisa membuat atau mengubah event", async () => {
