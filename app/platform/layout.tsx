@@ -13,6 +13,7 @@ export default async function PlatformLayout({
   const links: NavLink[] = [
     { href: "/platform", label: "Ringkasan" },
     { href: "/platform/penyelenggara", label: "Penyelenggara" },
+    { href: "/platform/audit", label: "Audit" },
     { href: "/akun", label: "Akun" },
   ];
 

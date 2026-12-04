@@ -119,3 +119,18 @@ export async function downloadFromTelegram(
 
   return new Uint8Array(await response.arrayBuffer());
 }
+
+/**
+ * Delete a message the bot sent. Telegram only allows this within a limited
+ * time window; callers must not retry indefinitely.
+ */
+export async function deleteTelegramMessage(
+  chatId: string,
+  messageId: string,
+): Promise<void> {
+  await callTelegram<boolean>("deleteMessage", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, message_id: Number(messageId) }),
+  });
+}

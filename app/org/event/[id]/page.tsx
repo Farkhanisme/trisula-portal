@@ -336,6 +336,12 @@ export default async function EventDetailPage({
           >
             Ekspor paket
           </Link>
+          <Link
+            className="rounded-full border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-300 transition hover:bg-slate-800"
+            href={`/org/event/${event.id}/audit`}
+          >
+            Audit
+          </Link>
         </div>
       </section>
     </main>
