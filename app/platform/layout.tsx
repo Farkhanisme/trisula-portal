@@ -1,5 +1,6 @@
 import { AppNav, type NavLink } from "@/components/nav/AppNav";
 import type { ReactNode } from "react";
+import { roleLabel } from "@/components/nav/roles";
 import { requirePlatformAdmin, type AuthContext } from "@/lib/auth/guards";
 
 export default async function PlatformLayout({
@@ -22,7 +23,7 @@ export default async function PlatformLayout({
         user={{
           displayName: auth.user.display_name,
           username: auth.user.username,
-          roleLabel: "Platform Admin",
+          roleLabel: roleLabel(auth),
         }}
       />
       <main>{children}</main>

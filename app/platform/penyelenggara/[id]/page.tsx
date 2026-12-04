@@ -41,6 +41,7 @@ export default async function OrganizerDetailPage({
 
   const { organizer, members, events } = detail;
   const error = first(query.error);
+  const supportGranted = first(query.dukungan) === "aktif";
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
@@ -65,6 +66,19 @@ export default async function OrganizerDetailPage({
       {error === "alasan" ? (
         <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
           Alasan penangguhan wajib diisi.
+        </p>
+      ) : null}
+
+      {error === "dukungan" ? (
+        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+          Alasan akses dukungan wajib diisi.
+        </p>
+      ) : null}
+
+      {supportGranted ? (
+        <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+          Akses dukungan baca-saja aktif selama 30 menit. Semua mutasi diblokir
+          selama sesi ini.
         </p>
       ) : null}
 
@@ -122,6 +136,36 @@ export default async function OrganizerDetailPage({
           </form>
         ) : null}
       </div>
+
+      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-4">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">Akses dukungan</h2>
+          <p className="text-sm text-slate-400">
+            Masuk sebagai platform admin dengan akses baca-saja ke organizer ini
+            selama 30 menit. Alasan wajib diisi dan dicatat pada audit log.
+          </p>
+        </div>
+        <form
+          action={`/platform/penyelenggara/${organizer.id}/dukungan`}
+          className="flex flex-wrap items-end gap-2"
+          method="post"
+        >
+          <label className="space-y-1 text-xs text-slate-300">
+            <span className="block font-medium">Alasan akses</span>
+            <input
+              className="w-80 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-400"
+              name="reason"
+              required
+            />
+          </label>
+          <button
+            className="rounded-full border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/10"
+            type="submit"
+          >
+            Buka akses dukungan
+          </button>
+        </form>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Akun organizer</h2>
