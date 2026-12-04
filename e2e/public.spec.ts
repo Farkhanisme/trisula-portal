@@ -1,6 +1,7 @@
 import { createClient } from "@libsql/client";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
+import { hashPassword } from "../lib/auth/password";
 
 const NOW = "2026-12-04T00:00:00.000Z";
 const dbFile = `file:${path.join(process.cwd(), "e2e.db")}`;
@@ -21,14 +22,22 @@ const PENDING = {
   slug: "publik-pending",
   name: "Event Organizer Pending",
 };
+const CLOSED = {
+  id: "pub-closed",
+  slug: "publik-ditutup",
+  name: "Event Pendaftaran Ditutup",
+};
+const REGISTRANT = { id: "pub-registrant", username: "pub.registrant" };
+const REGISTRANT_PASSWORD = "pubdaftar123";
 
 async function seedPublic() {
   const client = createClient({ url: dbFile });
 
   await client.execute("DELETE FROM registrations WHERE event_id LIKE 'pub-%'");
   await client.execute("DELETE FROM submissions WHERE event_id LIKE 'pub-%'");
-  await client.execute("DELETE FROM athlete_profiles WHERE id = 'pub-athlete'");
-  await client.execute("DELETE FROM users WHERE id = 'pub-athlete-user'");
+  await client.execute("DELETE FROM sessions WHERE user_id = ?", [REGISTRANT.id]);
+  await client.execute("DELETE FROM athlete_profiles WHERE id IN ('pub-athlete', 'pub-reg-ath')");
+  await client.execute("DELETE FROM users WHERE id IN ('pub-athlete-user', ?)", [REGISTRANT.id]);
   await client.execute("DELETE FROM event_tanding_classes WHERE event_id LIKE 'pub-%'");
   await client.execute("DELETE FROM event_seni_categories WHERE event_id LIKE 'pub-%'");
   await client.execute("DELETE FROM event_age_categories WHERE event_id LIKE 'pub-%'");
@@ -72,6 +81,12 @@ async function seedPublic() {
       VALUES (?, 'pub-pending-org', ?, ?, 'published', 150000, ?, ?)`,
     args: [PENDING.id, PENDING.slug, PENDING.name, NOW, NOW],
   });
+  await client.execute({
+    sql: `INSERT INTO events
+      (id, organizer_id, slug, name, status, fee_per_entry, created_at, updated_at)
+      VALUES (?, 'pub-org', ?, ?, 'registration_closed', 150000, ?, ?)`,
+    args: [CLOSED.id, CLOSED.slug, CLOSED.name, NOW, NOW],
+  });
 
   await client.execute({
     sql: `INSERT INTO event_age_categories (id, event_id, name, order_index, created_at, updated_at)
@@ -105,6 +120,26 @@ async function seedPublic() {
       VALUES ('pub-athlete', 'pub-athlete-user', '9998887776665554', 'Atlet Rahasia',
        'Putra', 'Bandung, 01-01-2010', ?, ?)`,
     args: [NOW, NOW],
+  });
+
+  await client.execute({
+    sql: `INSERT INTO users
+      (id, username, password_hash, display_name, is_platform_admin,
+       must_change_password, status, created_at, updated_at)
+      VALUES (?, ?, ?, 'Pendaftar Publik', 0, 0, 'active', ?, ?)`,
+    args: [
+      REGISTRANT.id,
+      REGISTRANT.username,
+      await hashPassword(REGISTRANT_PASSWORD),
+      NOW,
+      NOW,
+    ],
+  });
+  await client.execute({
+    sql: `INSERT INTO athlete_profiles (id, user_id, nik, nama, jenkel, ttl, created_at, updated_at)
+      VALUES ('pub-reg-ath', ?, '4545454545454545', 'Atlet Publik', 'Putra',
+       'Bandung, 05-05-2010', ?, ?)`,
+    args: [REGISTRANT.id, NOW, NOW],
   });
   await client.execute({
     sql: `INSERT INTO submissions (id, event_id, user_id, status, submitted_at, created_at, updated_at)
@@ -168,6 +203,52 @@ test("event arsip dan organizer pending tidak tampil", async ({ request }) => {
   expect(body).not.toContain(DRAFT.name);
   expect(body).not.toContain(ARCHIVED.name);
   expect(body).not.toContain(PENDING.name);
+});
+
+async function login(page: Page) {
+  await page.goto("/masuk");
+  await page.fill('input[name="username"]', REGISTRANT.username);
+  await page.fill('input[name="password"]', REGISTRANT_PASSWORD);
+  await page.click('button[type="submit"]');
+  await expect(page).toHaveURL(/\/akun$/, { timeout: 20_000 });
+}
+
+test("pengunjung anonim tetap melihat tombol masuk dan daftar", async ({ page }) => {
+  await page.goto(`/event/${PUBLISHED.slug}`);
+  await expect(
+    page.getByRole("link", { name: "Masuk untuk mendaftar" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Daftar sekarang" })).toHaveCount(0);
+});
+
+test("registran login melihat tombol Daftar sekarang dan masuk ke wizard", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto(`/event/${PUBLISHED.slug}`);
+
+  const daftar = page.getByRole("link", { name: "Daftar sekarang" });
+  await expect(daftar).toBeVisible();
+  await daftar.click();
+
+  await expect(page).toHaveURL(new RegExp(`/event/${PUBLISHED.slug}/daftar$`), {
+    timeout: 20_000,
+  });
+  await expect(
+    page.getByRole("heading", { name: "Pilih atlet" }),
+  ).toBeVisible({ timeout: 20_000 });
+});
+
+test("event yang pendaftarannya ditutup tidak menampilkan tombol daftar", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto(`/event/${CLOSED.slug}`);
+
+  await expect(
+    page.getByText("Pendaftaran ditutup untuk event ini."),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("link", { name: "Daftar sekarang" })).toHaveCount(0);
 });
 
 test("sitemap dan robots dapat diakses", async ({ request }) => {

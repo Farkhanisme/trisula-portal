@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { getAuthContext } from "@/lib/auth/guards";
 import { getPublicEventBySlug, getPublicQuota } from "@/lib/public-events";
 import type { QuotaRow } from "@/lib/public-events";
 
@@ -108,6 +109,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
   }
 
   const quota = await getPublicQuota(event.id);
+  const auth = await getAuthContext();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -192,24 +194,54 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
         <h2 className="text-lg font-semibold text-amber-100">
           Siap mendaftar?
         </h2>
-        <p className="mt-1 text-sm text-amber-100/80">
-          Masuk atau buat akun untuk mendaftarkan atlet. Pastikan profil atlet
-          dan kategori sudah sesuai.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link
-            className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
-            href="/masuk"
-          >
-            Masuk untuk mendaftar
-          </Link>
-          <Link
-            className="rounded-full border border-amber-400/40 px-4 py-2 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10"
-            href="/daftar"
-          >
-            Buat akun
-          </Link>
-        </div>
+
+        {!auth ? (
+          <>
+            <p className="mt-1 text-sm text-amber-100/80">
+              Masuk atau buat akun untuk mendaftarkan atlet. Pastikan profil
+              atlet dan kategori sudah sesuai.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
+                href="/masuk"
+              >
+                Masuk untuk mendaftar
+              </Link>
+              <Link
+                className="rounded-full border border-amber-400/40 px-4 py-2 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10"
+                href="/daftar"
+              >
+                Buat akun
+              </Link>
+            </div>
+          </>
+        ) : event.status === "published" ? (
+          <>
+            <p className="mt-1 text-sm text-amber-100/80">
+              Pilih atlet dan kategori, lalu ajukan pendaftaran. Pastikan profil
+              atlet sudah lengkap.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
+                href={`/event/${event.slug}/daftar`}
+              >
+                Daftar sekarang
+              </Link>
+              <Link
+                className="rounded-full border border-amber-400/40 px-4 py-2 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10"
+                href="/akun/atlet"
+              >
+                Profil atlet
+              </Link>
+            </div>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-amber-100/80">
+            Pendaftaran ditutup untuk event ini.
+          </p>
+        )}
       </section>
     </main>
   );

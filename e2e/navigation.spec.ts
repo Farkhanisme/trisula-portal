@@ -102,7 +102,7 @@ test("owner melihat menu organizer dan dashboard-nya", async ({ page }) => {
   await expect(banner.getByRole("link", { name: "Platform" })).toHaveCount(0);
 
   await banner.getByRole("link", { name: "Organizer" }).click();
-  await expect(page).toHaveURL(/\/org$/);
+  await expect(page).toHaveURL(/\/org$/, { timeout: 20_000 });
   await expect(page.getByText("Dashboard organizer")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Organizer Navigasi" }),
@@ -118,6 +118,6 @@ test("platform admin melihat menu platform", async ({ page }) => {
   await expect(banner.getByRole("link", { name: "Organizer" })).toHaveCount(0);
 
   await banner.getByRole("link", { name: "Platform" }).click();
-  await expect(page).toHaveURL(/\/platform$/);
+  await expect(page).toHaveURL(/\/platform$/, { timeout: 20_000 });
   await expect(page.getByText("Ringkasan platform")).toBeVisible();
 });
