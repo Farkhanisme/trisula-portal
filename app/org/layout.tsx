@@ -34,7 +34,10 @@ export default async function OrgLayout({
     .where(eq(organizers.id, context.organizerId))
     .limit(1);
 
-  const links: NavLink[] = [{ href: "/org", label: "Dashboard" }];
+  const links: NavLink[] = [
+    { href: "/org", label: "Dashboard" },
+    { href: "/org/event", label: "Event" },
+  ];
   if (!context.isSupport && context.membership?.role === "owner") {
     links.push({ href: "/org/profil", label: "Profil" });
     links.push({ href: "/org/staf", label: "Staf" });

@@ -69,11 +69,11 @@ export default async function OrgDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Link
           className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-amber-400/60"
-          href="/org"
+          href="/org/event"
         >
           <p className="text-sm font-semibold text-slate-100">Event</p>
           <p className="mt-1 text-sm text-slate-400">
-            Modul event akan tersedia pada tahap berikutnya.
+            Buat event, atur kategori, dan publikasikan.
           </p>
         </Link>
         <Link
