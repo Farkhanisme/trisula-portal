@@ -1,0 +1,95 @@
+"use server";
+
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireOrganizerMutation } from "../lib/auth/guards";
+import {
+  RegistrationForbiddenError,
+  RegistrationStateError,
+  rejectRegistration,
+  verifyRegistration,
+} from "../lib/registration/release";
+
+function field(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+async function requestIp(): Promise<string | null> {
+  try {
+    const requestHeaders = await headers();
+    const forwarded = requestHeaders.get("x-forwarded-for");
+    if (forwarded) {
+      return forwarded.split(",")[0].trim();
+    }
+    return requestHeaders.get("x-real-ip");
+  } catch {
+    return null;
+  }
+}
+
+function fail(path: string, code: string): never {
+  redirect(`${path}?error=${code}`);
+}
+
+export async function verifyRegistrationAction(
+  formData: FormData,
+): Promise<void> {
+  const eventId = field(formData, "event_id");
+  const registrationId = field(formData, "registration_id");
+  const submissionId = field(formData, "submission_id");
+  const path = `/org/event/${eventId}/verifikasi/${submissionId}`;
+  const context = await requireOrganizerMutation(eventId);
+
+  if (!registrationId) {
+    redirect(path);
+  }
+
+  try {
+    await verifyRegistration(registrationId, {
+      actorUserId: context.user.id,
+      isPlatformAdmin: context.user.is_platform_admin === 1,
+      ip: await requestIp(),
+    });
+  } catch (error) {
+    if (error instanceof RegistrationStateError) fail(path, "status");
+    if (error instanceof RegistrationForbiddenError) fail(path, "akses");
+    fail(path, "gagal");
+  }
+
+  revalidatePath(path);
+  revalidatePath(`/org/event/${eventId}/verifikasi`);
+  redirect(`${path}?verified=1`);
+}
+
+export async function rejectRegistrationAction(
+  formData: FormData,
+): Promise<void> {
+  const eventId = field(formData, "event_id");
+  const registrationId = field(formData, "registration_id");
+  const submissionId = field(formData, "submission_id");
+  const reason = field(formData, "reason");
+  const path = `/org/event/${eventId}/verifikasi/${submissionId}`;
+  const context = await requireOrganizerMutation(eventId);
+
+  if (!registrationId) {
+    redirect(path);
+  }
+
+  try {
+    await rejectRegistration(registrationId, reason, {
+      actorUserId: context.user.id,
+      isPlatformAdmin: context.user.is_platform_admin === 1,
+      ip: await requestIp(),
+    });
+  } catch (error) {
+    if (error instanceof RegistrationStateError) fail(path, "status");
+    if (error instanceof RegistrationForbiddenError) fail(path, "akses");
+    fail(path, "gagal");
+  }
+
+  revalidatePath(path);
+  revalidatePath(`/org/event/${eventId}/verifikasi`);
+  redirect(`${path}?rejected=1`);
+}

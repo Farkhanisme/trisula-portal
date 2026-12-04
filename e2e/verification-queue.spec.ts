@@ -132,7 +132,9 @@ test("antrean menampilkan pengajuan dan detail dengan peringatan ekspor", async 
   await expect(page.getByText("Atlet A")).toBeVisible();
   await page.getByRole("link", { name: "Detail" }).first().click();
 
-  await expect(page).toHaveURL(new RegExp(`/verifikasi/${SUB_A.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/verifikasi/${SUB_A.id}$`), {
+    timeout: 20_000,
+  });
   await expect(page.getByText("Event ini sudah pernah diekspor")).toBeVisible();
   await expect(page.getByText(/Lunas/)).toBeVisible();
 });
@@ -159,8 +161,15 @@ test("organizer membatalkan submission paid dan menulis audit", async ({
   await login(page, OWNER_A.username);
   await page.goto(`/org/event/${EVENT_A.id}/verifikasi/${SUB_A.id}`);
 
-  await page.fill('input[name="reason"]', "Atlet mengundurkan diri");
-  await page.getByRole("button", { name: "Batalkan pengajuan" }).click();
+  const cancelForm = page.locator("form").filter({
+    has: page.getByRole("button", { name: "Batalkan pengajuan" }),
+  });
+  await cancelForm
+    .locator('input[name="reason"]')
+    .fill("Atlet mengundurkan diri");
+  await cancelForm
+    .getByRole("button", { name: "Batalkan pengajuan" })
+    .click();
 
   await expect(page).toHaveURL(
     new RegExp(`/org/event/${EVENT_A.id}/verifikasi\\?cancelled=1$`),

@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { organizerCancelSubmissionAction } from "@/actions/registrations";
+import {
+  rejectRegistrationAction,
+  verifyRegistrationAction,
+} from "@/actions/verification";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { getVerificationDetail } from "@/lib/registration/verification-queries";
 
@@ -23,6 +27,12 @@ const INVOICE_STATUS: Record<string, string> = {
 
 const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
   cancelled: { tone: "ok", text: "Pengajuan berhasil dibatalkan." },
+  verified: { tone: "ok", text: "Registrasi berhasil diverifikasi." },
+  rejected: { tone: "ok", text: "Registrasi berhasil ditolak." },
+  status: {
+    tone: "error",
+    text: "Status registrasi tidak mengizinkan aksi ini.",
+  },
   batal: {
     tone: "error",
     text: "Pengajuan tidak bisa dibatalkan pada status ini.",
@@ -65,7 +75,13 @@ export default async function VerificationDetailPage({
     notFound();
   }
 
-  const messageKey = first(query.cancelled) ? "cancelled" : first(query.error);
+  const messageKey = first(query.cancelled)
+    ? "cancelled"
+    : first(query.verified)
+      ? "verified"
+      : first(query.rejected)
+        ? "rejected"
+        : first(query.error);
   const message = messageKey ? MESSAGES[messageKey] : undefined;
   const canCancel = detail.submission.status !== "cancelled";
 
@@ -162,6 +178,57 @@ export default async function VerificationDetailPage({
                 ? ` · ${registration.snapshot_kontingen}`
                 : ""}
             </p>
+            {registration.status === "submitted" && !context.isSupport ? (
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <form action={verifyRegistrationAction}>
+                  <input name="event_id" type="hidden" value={id} />
+                  <input
+                    name="submission_id"
+                    type="hidden"
+                    value={detail.submission.id}
+                  />
+                  <input
+                    name="registration_id"
+                    type="hidden"
+                    value={registration.id}
+                  />
+                  <button
+                    className="rounded-full bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                    type="submit"
+                  >
+                    Verifikasi
+                  </button>
+                </form>
+                <form
+                  action={rejectRegistrationAction}
+                  className="flex flex-wrap items-end gap-2"
+                >
+                  <input name="event_id" type="hidden" value={id} />
+                  <input
+                    name="submission_id"
+                    type="hidden"
+                    value={detail.submission.id}
+                  />
+                  <input
+                    name="registration_id"
+                    type="hidden"
+                    value={registration.id}
+                  />
+                  <input
+                    className="w-56 rounded-lg border border-red-500/30 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-red-400"
+                    name="reason"
+                    placeholder="Alasan penolakan"
+                    required
+                  />
+                  <button
+                    className="rounded-full border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-200 transition hover:bg-red-500/10"
+                    type="submit"
+                  >
+                    Tolak
+                  </button>
+                </form>
+              </div>
+            ) : null}
             <ul className="mt-2 space-y-1 text-sm text-slate-300">
               {entries.map(({ entry, members }) => (
                 <li key={entry.id}>

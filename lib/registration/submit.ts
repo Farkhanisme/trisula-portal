@@ -947,28 +947,55 @@ export async function recomputeSubmissionStatus(
   submissionId: string,
   db: Db = getDb(),
 ): Promise<string> {
+  const [submission] = await db
+    .select()
+    .from(submissions)
+    .where(eq(submissions.id, submissionId))
+    .limit(1);
+
+  if (!submission) {
+    throw new RegistrationNotFoundError("Pengajuan tidak ditemukan");
+  }
+
+  // `cancelled` is terminal: recompute never changes it back.
+  if (submission.status === "cancelled") {
+    return "cancelled";
+  }
+
   const rows = await db
     .select({ status: registrations.status })
     .from(registrations)
     .where(eq(registrations.submission_id, submissionId));
 
+  const statuses = rows.map((row) => row.status);
+  const all = (value: string) => statuses.every((status) => status === value);
+
   let status: string;
-  if (rows.length === 0) {
+  if (statuses.length === 0) {
     status = "draft";
-  } else if (rows.every((row) => row.status === "cancelled")) {
+  } else if (all("cancelled")) {
     status = "cancelled";
-  } else if (rows.some((row) => row.status === "rejected")) {
+  } else if (all("rejected")) {
     status = "rejected";
-  } else if (rows.every((row) => row.status === "verified")) {
+  } else if (
+    statuses.includes("verified") &&
+    statuses.every(
+      (value) => value === "verified" || value === "rejected",
+    )
+  ) {
     status = "completed";
+  } else if (all("draft")) {
+    status = "draft";
   } else {
     status = "submitted";
   }
 
-  await db
-    .update(submissions)
-    .set({ status, updated_at: new Date().toISOString() })
-    .where(eq(submissions.id, submissionId));
+  if (status !== submission.status) {
+    await db
+      .update(submissions)
+      .set({ status, updated_at: new Date().toISOString() })
+      .where(eq(submissions.id, submissionId));
+  }
 
   return status;
 }
