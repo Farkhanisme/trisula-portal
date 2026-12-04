@@ -1,15 +1,18 @@
+import type { BatchItem } from "drizzle-orm/batch";
 import { and, eq, sql } from "drizzle-orm";
 import { ulid } from "ulid";
 import { getDb, type Db } from "../db/client";
 import {
   audit_logs,
   events,
+  files,
   invoices,
   organizer_members,
   rate_limits,
   submissions,
 } from "../db/schema";
-import { saveFile, type FileRow, type SaveFileInput } from "../files";
+import { sha256Hex } from "../files";
+import { uploadToTelegram } from "../telegram";
 
 export const MAX_PROOF_BYTES = 4 * 1024 * 1024;
 export const PROOF_MIME_TYPES = new Set([
@@ -202,14 +205,30 @@ export type UploadProofFile = {
   mime: string;
 };
 
+export type ProofUploadRef = {
+  messageId: string;
+  fileId: string;
+  fileUniqueId?: string | null;
+  chatId?: string;
+};
+
+export type UploadProofOptions = {
+  userId: string;
+  db?: Db;
+  upload?: (input: {
+    bytes: Uint8Array;
+    filename: string;
+    mime: string;
+  }) => Promise<ProofUploadRef>;
+  runBatch?: (
+    statements: BatchItem<"sqlite">[],
+  ) => Promise<Array<{ rowsAffected?: number }>>;
+};
+
 export async function uploadProof(
   invoiceId: string,
   file: UploadProofFile,
-  options: {
-    userId: string;
-    db?: Db;
-    saveFile?: (input: SaveFileInput) => Promise<FileRow>;
-  },
+  options: UploadProofOptions,
 ): Promise<typeof invoices.$inferSelect> {
   const db = options.db ?? getDb();
   const detail = await loadInvoice(invoiceId, db);
@@ -229,30 +248,70 @@ export async function uploadProof(
     throw new ProofRateLimitError();
   }
 
-  const persist = options.saveFile ?? saveFile;
-  const stored = await persist({
+  const upload =
+    options.upload ??
+    (async (input) => {
+      const ref = await uploadToTelegram(input);
+      return {
+        messageId: ref.messageId,
+        fileId: ref.fileId,
+        fileUniqueId: ref.fileUniqueId,
+        chatId: ref.chatId,
+      };
+    });
+
+  const ref = await upload({
     bytes: file.bytes,
     filename: file.filename,
     mime: file.mime,
-    kind: "payment_proof",
-    uploaderUserId: options.userId,
-    organizerId: detail.event.organizer_id,
-    eventId: detail.event.id,
-    db,
   });
 
+  const now = new Date().toISOString();
+  const fileId = ulid();
+  const chatId =
+    ref.chatId ?? process.env.TELEGRAM_CHAT_ID ?? "unknown";
+
+  const statements: BatchItem<"sqlite">[] = [
+    db.insert(files).values({
+      id: fileId,
+      uploader_user_id: options.userId,
+      organizer_id: detail.event.organizer_id,
+      event_id: detail.event.id,
+      kind: "payment_proof",
+      telegram_chat_id: chatId,
+      telegram_message_id: ref.messageId,
+      telegram_file_id: ref.fileId,
+      telegram_file_unique_id: ref.fileUniqueId ?? null,
+      mime: file.mime,
+      size_bytes: file.bytes.byteLength,
+      sha256: sha256Hex(file.bytes),
+      created_at: now,
+    }),
+    db
+      .update(invoices)
+      .set({
+        method: "transfer",
+        status: "awaiting_verification",
+        proof_file_id: fileId,
+        rejection_reason: null,
+        version: sql`${invoices.version} + 1`,
+        updated_at: now,
+      })
+      .where(eq(invoices.id, invoiceId)),
+  ];
+
+  const runBatch =
+    options.runBatch ??
+    ((items: BatchItem<"sqlite">[]) =>
+      db.batch(items as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]));
+
+  await runBatch(statements);
+
   const [row] = await db
-    .update(invoices)
-    .set({
-      method: "transfer",
-      status: "awaiting_verification",
-      proof_file_id: stored.id,
-      rejection_reason: null,
-      version: sql`${invoices.version} + 1`,
-      updated_at: new Date().toISOString(),
-    })
+    .select()
+    .from(invoices)
     .where(eq(invoices.id, invoiceId))
-    .returning();
+    .limit(1);
 
   return row;
 }

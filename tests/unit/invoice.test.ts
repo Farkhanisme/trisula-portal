@@ -5,6 +5,7 @@ import { migrate } from "../../lib/db/migrate";
 import {
   audit_logs,
   events,
+  files,
   invoices,
   organizer_members,
   organizers,
@@ -12,7 +13,6 @@ import {
   submissions,
   users,
 } from "../../lib/db/schema";
-import type { FileRow } from "../../lib/files";
 import {
   InvoiceForbiddenError,
   InvoiceStateError,
@@ -113,22 +113,18 @@ async function invoice() {
   return row;
 }
 
-function fakeFile(id = "f1"): FileRow {
-  return {
-    id,
-    uploader_user_id: "u1",
-    organizer_id: null,
-    event_id: null,
-    kind: "payment_proof",
-    telegram_chat_id: "1",
-    telegram_message_id: "2",
-    telegram_file_id: "file",
-    telegram_file_unique_id: "unique",
-    mime: "application/pdf",
-    size_bytes: 10,
-    sha256: "sha",
-    created_at: NOW,
-  };
+function fakeUpload(fileId = "file"): () => Promise<{
+  messageId: string;
+  fileId: string;
+  fileUniqueId: string;
+  chatId: string;
+}> {
+  return async () => ({
+    messageId: "2",
+    fileId,
+    fileUniqueId: "unique",
+    chatId: "1",
+  });
 }
 
 async function audits(action: string) {
@@ -159,7 +155,7 @@ describe("invoice dan bukti bayar", () => {
       uploadProof(
         "i1",
         { bytes: new Uint8Array(10), filename: "bukti.pdf", mime: "application/pdf" },
-        { userId: "u1", db, saveFile: async () => fakeFile() },
+        { userId: "u1", db, upload: fakeUpload() },
       ),
     ).rejects.toThrow(InvoiceStateError);
 
@@ -181,13 +177,17 @@ describe("invoice dan bukti bayar", () => {
     await uploadProof(
       "i1",
       { bytes: new Uint8Array(10), filename: "bukti.pdf", mime: "application/pdf" },
-      { userId: "u1", db, saveFile: async () => fakeFile("f2") },
+      { userId: "u1", db, upload: fakeUpload("file-f2") },
     );
 
     const row = await invoice();
     expect(row.status).toBe("awaiting_verification");
-    expect(row.proof_file_id).toBe("f2");
+    expect(row.proof_file_id).toBeTruthy();
     expect(row.version).toBe(2);
+    const stored = await db.select().from(files);
+    expect(stored).toHaveLength(1);
+    expect(stored[0].telegram_file_id).toBe("file-f2");
+    expect(row.proof_file_id).toBe(stored[0].id);
   });
 
   test("transfer mengubah status ke awaiting_verification", async () => {
@@ -196,7 +196,7 @@ describe("invoice dan bukti bayar", () => {
     await uploadProof(
       "i1",
       { bytes: new Uint8Array(10), filename: "bukti.pdf", mime: "application/pdf" },
-      { userId: "u1", db, saveFile: async () => fakeFile("f3") },
+      { userId: "u1", db, upload: fakeUpload("file-f3") },
     );
 
     const row = await invoice();
@@ -214,7 +214,7 @@ describe("invoice dan bukti bayar", () => {
         {
           userId: "u1",
           db,
-          saveFile: async () => {
+          upload: async () => {
             throw new Error("Telegram down");
           },
         },
@@ -228,9 +228,14 @@ describe("invoice dan bukti bayar", () => {
 
   test("bukti lebih dari 4 MB atau MIME salah ditolak sebelum upload", async () => {
     let called = false;
-    const save = async () => {
+    const upload = async () => {
       called = true;
-      return fakeFile();
+      return {
+        messageId: "2",
+        fileId: "file",
+        fileUniqueId: "unique",
+        chatId: "1",
+      };
     };
 
     await expect(
@@ -241,7 +246,7 @@ describe("invoice dan bukti bayar", () => {
           filename: "besar.pdf",
           mime: "application/pdf",
         },
-        { userId: "u1", db, saveFile: save },
+        { userId: "u1", db, upload },
       ),
     ).rejects.toThrow(InvoiceValidationError);
 
@@ -249,7 +254,7 @@ describe("invoice dan bukti bayar", () => {
       uploadProof(
         "i1",
         { bytes: new Uint8Array(10), filename: "x.txt", mime: "text/plain" },
-        { userId: "u1", db, saveFile: save },
+        { userId: "u1", db, upload },
       ),
     ).rejects.toThrow(InvoiceValidationError);
 
@@ -301,5 +306,47 @@ describe("invoice dan bukti bayar", () => {
     await expect(
       selectPaymentMethod("i1", "cash", { userId: "u3", db }),
     ).rejects.toThrow(InvoiceForbiddenError);
+  });
+
+  test("unggah menulis baris files dan invoice dalam satu batch", async () => {
+    await uploadProof(
+      "i1",
+      { bytes: new Uint8Array(10), filename: "bukti.pdf", mime: "application/pdf" },
+      { userId: "u1", db, upload: fakeUpload("tg-1") },
+    );
+
+    const stored = await db.select().from(files);
+    expect(stored).toHaveLength(1);
+    expect(stored[0].kind).toBe("payment_proof");
+    expect(stored[0].telegram_file_id).toBe("tg-1");
+    expect(stored[0].telegram_chat_id).toBe("1");
+
+    const row = await invoice();
+    expect(row.proof_file_id).toBe(stored[0].id);
+    expect(row.status).toBe("awaiting_verification");
+  });
+
+  test("kegagalan batch tidak meninggalkan baris files", async () => {
+    await selectPaymentMethod("i1", "transfer", { userId: "u1", db });
+
+    await expect(
+      uploadProof(
+        "i1",
+        { bytes: new Uint8Array(10), filename: "bukti.pdf", mime: "application/pdf" },
+        {
+          userId: "u1",
+          db,
+          upload: fakeUpload(),
+          runBatch: async () => {
+            throw new Error("batch down");
+          },
+        },
+      ),
+    ).rejects.toThrow("batch down");
+
+    expect(await db.select().from(files)).toHaveLength(0);
+    const row = await invoice();
+    expect(row.status).toBe("unpaid");
+    expect(row.proof_file_id).toBeNull();
   });
 });
