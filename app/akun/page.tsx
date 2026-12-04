@@ -1,5 +1,11 @@
 import Link from "next/link";
 import { logoutAction } from "@/actions/auth";
+import {
+  Alert,
+  buttonClasses,
+  EmptyState,
+  PageHeader,
+} from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { listUserSubmissions } from "@/lib/registration/queries";
 
@@ -38,56 +44,51 @@ export default async function AkunPage({ searchParams }: PageProps) {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
-      <div className="space-y-2">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-amber-400">
-          Akun
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Halo, {auth.user.display_name}
-        </h1>
-        <p className="text-slate-400">
-          Anda masuk sebagai{" "}
-          <span className="font-mono">{auth.user.username}</span>.
-        </p>
-      </div>
+      <PageHeader
+        description={
+          <>
+            Anda masuk sebagai{" "}
+            <span className="font-mono">{auth.user.username}</span>.
+          </>
+        }
+        eyebrow="Akun"
+        title={<>Halo, {auth.user.display_name}</>}
+      />
 
       {changed ? (
-        <p
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200"
-          role="status"
-        >
+        <Alert role="status" tone="success">
           Password berhasil diganti.
-        </p>
+        </Alert>
       ) : null}
 
       {registered ? (
-        <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+        <Alert tone="success">
           Pendaftaran berhasil diajukan. Silakan lanjutkan pembayaran.
-        </p>
+        </Alert>
       ) : null}
 
       <div className="flex flex-wrap gap-2">
         <Link
-          className="rounded-full border border-slate-700 px-4 py-2 text-sm font-semibold transition hover:border-slate-500"
+          className={buttonClasses({ variant: "secondary" })}
           href="/akun/atlet"
         >
           Profil atlet
         </Link>
         <Link
-          className="rounded-full border border-slate-700 px-4 py-2 text-sm font-semibold transition hover:border-slate-500"
+          className={buttonClasses({ variant: "secondary" })}
           href="/akun/pendaftaran"
         >
           Pendaftaran saya
         </Link>
         <Link
-          className="rounded-full border border-slate-700 px-4 py-2 text-sm font-semibold transition hover:border-slate-500"
+          className={buttonClasses({ variant: "secondary" })}
           href="/akun/password"
         >
           Ganti password
         </Link>
         <form action={logoutAction}>
           <button
-            className="rounded-full bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-slate-700"
+            className={buttonClasses({ variant: "secondary" })}
             type="submit"
           >
             Keluar
@@ -99,7 +100,7 @@ export default async function AkunPage({ searchParams }: PageProps) {
         <div className="flex items-end justify-between">
           <h2 className="text-lg font-semibold">Pendaftaran terbaru</h2>
           <Link
-            className="text-sm text-amber-300 underline-offset-4 hover:underline"
+            className="text-sm text-primary underline-offset-4 hover:underline"
             href="/akun/pendaftaran"
           >
             Lihat semua
@@ -107,21 +108,21 @@ export default async function AkunPage({ searchParams }: PageProps) {
         </div>
 
         {submissions.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-800 px-4 py-6 text-sm text-slate-400">
+          <EmptyState>
             Belum ada pendaftaran. Pilih event publik untuk mulai mendaftar.
-          </p>
+          </EmptyState>
         ) : (
           <div className="space-y-2">
             {submissions.map((row) => (
               <Link
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-sm transition hover:border-amber-400/50"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm transition hover:border-primary/50"
                 href={`/akun/pendaftaran/${row.id}`}
                 key={row.id}
               >
-                <span className="font-medium text-slate-100">
+                <span className="font-medium text-foreground">
                   {row.eventName}
                 </span>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-muted">
                   {SUBMISSION_STATUS[row.status] ?? row.status}
                   {row.invoiceStatus
                     ? ` · ${INVOICE_STATUS[row.invoiceStatus] ?? row.invoiceStatus}`

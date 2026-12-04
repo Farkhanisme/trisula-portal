@@ -121,15 +121,15 @@ export default async function EditSubmissionPage({ params }: PageProps) {
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary underline-offset-4 hover:underline"
           href={`/akun/pendaftaran/${id}`}
         >
           ← Kembali ke pengajuan
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Edit pengajuan
         </h1>
-        <p className="text-slate-400">{detail.event.name}</p>
+        <p className="text-muted">{detail.event.name}</p>
       </div>
 
       <Wizard

@@ -27,7 +27,7 @@ export default async function AkunLayout({
   const hasOrganizer = Boolean(membership);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-background text-foreground">
       <AppNav
         links={accountLinks(auth, hasOrganizer || Boolean(auth.supportAccess))}
         user={{

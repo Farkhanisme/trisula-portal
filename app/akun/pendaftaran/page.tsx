@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { listUserSubmissions } from "@/lib/registration/queries";
 
@@ -25,33 +26,27 @@ export default async function MyRegistrationsPage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
-      <div className="space-y-2">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-amber-400">
-          Akun
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Pendaftaran saya
-        </h1>
-        <p className="text-slate-400">
-          Pantau status pengajuan, invoice, dan pembayaran.
-        </p>
-      </div>
+      <PageHeader
+        description="Pantau status pengajuan, invoice, dan pembayaran."
+        eyebrow="Akun"
+        title="Pendaftaran saya"
+      />
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-800 px-4 py-6 text-sm text-slate-400">
+        <EmptyState>
           Belum ada pendaftaran.{" "}
           <Link
-            className="text-amber-300 underline-offset-4 hover:underline"
+            className="text-primary underline-offset-4 hover:underline"
             href="/event"
           >
             Lihat event publik
           </Link>
           .
-        </p>
+        </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-800">
+        <div className="overflow-hidden rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900/80 text-slate-400">
+            <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Event</th>
                 <th className="px-4 py-3 font-medium">Pengajuan</th>
@@ -59,21 +54,21 @@ export default async function MyRegistrationsPage() {
                 <th className="px-4 py-3 font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-3">
                     <Link
-                      className="font-medium text-slate-100 underline-offset-4 hover:text-amber-300 hover:underline"
+                      className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
                       href={`/akun/pendaftaran/${row.id}`}
                     >
                       {row.eventName}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 text-slate-300">
+                  <td className="px-4 py-3 text-muted">
                     {SUBMISSION_STATUS[row.status] ?? row.status}
                   </td>
-                  <td className="px-4 py-3 text-slate-300">
+                  <td className="px-4 py-3 text-muted">
                     {row.invoiceStatus
                       ? `${INVOICE_STATUS[row.invoiceStatus] ?? row.invoiceStatus}${
                           row.invoiceAmount != null
@@ -85,13 +80,13 @@ export default async function MyRegistrationsPage() {
                   <td className="px-4 py-3">
                     {row.invoiceId ? (
                       <Link
-                        className="text-xs text-amber-300 underline-offset-4 hover:underline"
+                        className="text-xs text-primary underline-offset-4 hover:underline"
                         href={`/akun/tagihan/${row.invoiceId}`}
                       >
                         Lihat tagihan
                       </Link>
                     ) : (
-                      <span className="text-xs text-slate-500">—</span>
+                      <span className="text-xs text-muted">—</span>
                     )}
                   </td>
                 </tr>

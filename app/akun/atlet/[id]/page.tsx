@@ -2,6 +2,15 @@ import Link from "next/link";
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { deleteAthleteAction, updateAthleteAction } from "@/actions/athletes";
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  Input,
+  Select,
+  buttonClasses,
+} from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { athlete_profiles } from "@/lib/db/schema";
@@ -55,112 +64,97 @@ export default async function AthleteDetailPage({
     : first(query.error);
   const message = messageKey ? MESSAGES[messageKey] : undefined;
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-400";
-  const labelClass = "space-y-1 text-xs text-slate-300";
-
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary underline-offset-4 hover:underline"
           href="/akun/atlet"
         >
           ← Kembali ke daftar atlet
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {athlete.nama}
         </h1>
       </div>
 
       {message ? (
-        <p
-          className={`rounded-lg border px-3 py-2 text-sm ${
-            message.tone === "ok"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-              : "border-red-500/30 bg-red-500/10 text-red-200"
-          }`}
-        >
+        <Alert tone={message.tone === "ok" ? "success" : "danger"}>
           {message.text}
-        </p>
+        </Alert>
       ) : null}
 
-      <form
-        action={updateAthleteAction}
-        className="grid gap-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:grid-cols-2"
-      >
-        <input name="athlete_id" type="hidden" value={athlete.id} />
-        <label className={labelClass + " sm:col-span-2"}>
-          <span className="block font-medium">Nama lengkap</span>
-          <input
-            className={inputClass}
-            defaultValue={athlete.nama}
-            name="nama"
-            required
-          />
-        </label>
-        <label className={labelClass}>
-          <span className="block font-medium">NIK (16 digit)</span>
-          <input
-            className={inputClass}
-            defaultValue={athlete.nik}
-            inputMode="numeric"
-            maxLength={16}
-            minLength={16}
-            name="nik"
-            pattern="\d{16}"
-            required
-          />
-        </label>
-        <label className={labelClass}>
-          <span className="block font-medium">Jenis kelamin</span>
-          <select
-            className={inputClass}
-            defaultValue={athlete.jenkel}
-            name="jenkel"
-            required
-          >
-            <option value="Putra">Putra</option>
-            <option value="Putri">Putri</option>
-          </select>
-        </label>
-        <label className={labelClass}>
-          <span className="block font-medium">Tempat/tanggal lahir</span>
-          <input
-            className={inputClass}
-            defaultValue={athlete.ttl}
-            name="ttl"
-            required
-          />
-        </label>
-        <label className={labelClass}>
-          <span className="block font-medium">Sekolah (opsional)</span>
-          <input
-            className={inputClass}
-            defaultValue={athlete.sekolah ?? ""}
-            name="sekolah"
-          />
-        </label>
-        <div className="sm:col-span-2">
-          <button
-            className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
-            type="submit"
-          >
-            Simpan perubahan
-          </button>
-        </div>
-      </form>
+      <Card>
+        <form
+          action={updateAthleteAction}
+          className="grid gap-4 sm:grid-cols-2"
+        >
+          <input name="athlete_id" type="hidden" value={athlete.id} />
+          <Field className="sm:col-span-2" htmlFor="nama" label="Nama lengkap">
+            <Input
+              defaultValue={athlete.nama}
+              id="nama"
+              name="nama"
+              required
+            />
+          </Field>
+          <Field htmlFor="nik" label="NIK (16 digit)">
+            <Input
+              defaultValue={athlete.nik}
+              id="nik"
+              inputMode="numeric"
+              maxLength={16}
+              minLength={16}
+              name="nik"
+              pattern="\d{16}"
+              required
+            />
+          </Field>
+          <Field htmlFor="jenkel" label="Jenis kelamin">
+            <Select
+              defaultValue={athlete.jenkel}
+              id="jenkel"
+              name="jenkel"
+              required
+            >
+              <option value="Putra">Putra</option>
+              <option value="Putri">Putri</option>
+            </Select>
+          </Field>
+          <Field htmlFor="ttl" label="Tempat/tanggal lahir">
+            <Input
+              defaultValue={athlete.ttl}
+              id="ttl"
+              name="ttl"
+              required
+            />
+          </Field>
+          <Field htmlFor="sekolah" label="Sekolah (opsional)">
+            <Input
+              defaultValue={athlete.sekolah ?? ""}
+              id="sekolah"
+              name="sekolah"
+            />
+          </Field>
+          <div className="sm:col-span-2">
+            <Button type="submit">Simpan perubahan</Button>
+          </div>
+        </form>
+      </Card>
 
       <form
         action={deleteAthleteAction}
-        className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-4"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger-soft p-4"
       >
         <input name="athlete_id" type="hidden" value={athlete.id} />
-        <p className="text-sm text-red-200">
+        <p className="text-sm text-danger">
           Hapus profil ini jika belum dipakai pada pendaftaran.
         </p>
         <button
-          className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
+          className={buttonClasses({
+            variant: "danger",
+            className: "rounded-full",
+          })}
           type="submit"
         >
           Hapus atlet

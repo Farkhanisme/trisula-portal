@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cancelSubmissionAction } from "@/actions/registrations";
+import {
+  Alert,
+  Card,
+  Field,
+  Input,
+  buttonClasses,
+} from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { getUserSubmissionDetail } from "@/lib/registration/queries";
 
@@ -87,15 +94,15 @@ export default async function RegistrationDetailPage({
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary underline-offset-4 hover:underline"
           href="/akun/pendaftaran"
         >
           ← Kembali ke pendaftaran saya
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {detail.event.name}
         </h1>
-        <p className="text-slate-400">
+        <p className="text-muted">
           Status pengajuan:{" "}
           {SUBMISSION_STATUS[detail.submission.status] ??
             detail.submission.status}
@@ -105,7 +112,10 @@ export default async function RegistrationDetailPage({
         </p>
         {editable ? (
           <Link
-            className="inline-block rounded-full border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/10"
+            className={buttonClasses({
+              variant: "secondary",
+              className: "rounded-full",
+            })}
             href={`/akun/pendaftaran/${id}/edit`}
           >
             Edit entri
@@ -114,21 +124,15 @@ export default async function RegistrationDetailPage({
       </div>
 
       {message ? (
-        <p
-          className={`rounded-lg border px-3 py-2 text-sm ${
-            message.tone === "ok"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-              : "border-red-500/30 bg-red-500/10 text-red-200"
-          }`}
-        >
+        <Alert tone={message.tone === "ok" ? "success" : "danger"}>
           {message.text}
-        </p>
+        </Alert>
       ) : null}
 
       {detail.invoice ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+        <Card className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-muted">
               Invoice {detail.invoice.number}
             </p>
             <p className="text-2xl font-semibold">
@@ -136,50 +140,47 @@ export default async function RegistrationDetailPage({
             </p>
           </div>
           <Link
-            className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
+            className={buttonClasses()}
             href={`/akun/tagihan/${detail.invoice.id}`}
           >
             Lihat tagihan
           </Link>
-        </section>
+        </Card>
       ) : null}
 
       {locked ? (
-        <p className="rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm text-slate-300">
+        <Alert tone="neutral">
           Entri terkunci karena bukti sudah diunggah atau pembayaran sudah
           diproses. Hubungi panitia untuk perubahan.
-        </p>
+        </Alert>
       ) : null}
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Atlet &amp; kategori</h2>
         {detail.registrations.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-800 px-4 py-6 text-sm text-slate-400">
+          <p className="rounded-xl border border-dashed border-border bg-surface px-4 py-6 text-sm text-muted">
             Belum ada atlet pada pengajuan ini.
           </p>
         ) : (
           <div className="space-y-3">
             {detail.registrations.map(({ registration, entries }) => (
-              <div
-                className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4"
-                key={registration.id}
-              >
+              <Card className="p-4" key={registration.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-slate-100">
+                  <p className="font-semibold text-foreground">
                     {registration.snapshot_nama}
                   </p>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-muted">
                     {registration.status}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   NIK {registration.snapshot_nik.slice(0, 6)}••••
                   {registration.snapshot_nik.slice(-4)}
                   {registration.snapshot_kontingen
                     ? ` · ${registration.snapshot_kontingen}`
                     : ""}
                 </p>
-                <ul className="mt-2 space-y-1 text-sm text-slate-300">
+                <ul className="mt-2 space-y-1 text-sm text-muted">
                   {entries.map(({ entry, members }) => (
                     <li key={entry.id}>
                       {entry.discipline === "tanding" ? "Tanding" : "Seni"}:{" "}
@@ -192,23 +193,23 @@ export default async function RegistrationDetailPage({
                     </li>
                   ))}
                   {entries.length === 0 ? (
-                    <li className="text-red-300">
+                    <li className="text-danger">
                       Belum ada kategori dipilih.
                     </li>
                   ) : null}
                 </ul>
-              </div>
+              </Card>
             ))}
           </div>
         )}
       </section>
 
       {canCancel ? (
-        <section className="space-y-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
-          <h2 className="text-lg font-semibold text-red-200">
+        <section className="space-y-3 rounded-2xl border border-danger/20 bg-danger-soft p-5">
+          <h2 className="text-lg font-semibold text-danger">
             Batalkan pengajuan
           </h2>
-          <p className="text-sm text-red-200/80">
+          <p className="text-sm text-danger/80">
             Klaim NIK dan kuota akan dilepas. Tindakan ini tidak dapat
             dibatalkan.
           </p>
@@ -221,16 +222,19 @@ export default async function RegistrationDetailPage({
               type="hidden"
               value={detail.submission.id}
             />
-            <label className="space-y-1 text-xs text-red-200">
-              <span className="block font-medium">Alasan pembatalan</span>
-              <input
-                className="w-72 rounded-lg border border-red-500/30 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-red-400"
+            <Field htmlFor="reason" label="Alasan pembatalan">
+              <Input
+                className="w-72"
+                id="reason"
                 name="reason"
                 required
               />
-            </label>
+            </Field>
             <button
-              className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
+              className={buttonClasses({
+                variant: "danger",
+                className: "rounded-full",
+              })}
               type="submit"
             >
               Batalkan pengajuan
@@ -238,9 +242,9 @@ export default async function RegistrationDetailPage({
           </form>
         </section>
       ) : invoiceStatus === "paid" || invoiceStatus === "awaiting_verification" ? (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+        <Alert tone="warning">
           Invoice sudah diproses. Hubungi panitia untuk membatalkan pengajuan.
-        </p>
+        </Alert>
       ) : null}
     </main>
   );

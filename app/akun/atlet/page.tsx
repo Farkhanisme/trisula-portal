@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { deleteAthleteAction } from "@/actions/athletes";
+import {
+  Alert,
+  buttonClasses,
+  EmptyState,
+  PageHeader,
+} from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { athlete_profiles } from "@/lib/db/schema";
@@ -42,44 +48,29 @@ export default async function AthleteListPage({ searchParams }: PageProps) {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <p className="text-sm font-medium uppercase tracking-[0.3em] text-amber-400">
-            Akun
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight">Profil atlet</h1>
-          <p className="text-slate-400">
-            Profil dapat dipakai pada banyak event. NIK wajib 16 digit.
-          </p>
-        </div>
-        <Link
-          className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
-          href="/akun/atlet/baru"
-        >
-          Tambah atlet
-        </Link>
-      </div>
+      <PageHeader
+        actions={
+          <Link className={buttonClasses()} href="/akun/atlet/baru">
+            Tambah atlet
+          </Link>
+        }
+        description="Profil dapat dipakai pada banyak event. NIK wajib 16 digit."
+        eyebrow="Akun"
+        title="Profil atlet"
+      />
 
       {message ? (
-        <p
-          className={`rounded-lg border px-3 py-2 text-sm ${
-            message.tone === "ok"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-              : "border-red-500/30 bg-red-500/10 text-red-200"
-          }`}
-        >
+        <Alert tone={message.tone === "ok" ? "success" : "danger"}>
           {message.text}
-        </p>
+        </Alert>
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-800 px-4 py-6 text-sm text-slate-400">
-          Belum ada profil atlet.
-        </p>
+        <EmptyState>Belum ada profil atlet.</EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-800">
+        <div className="overflow-hidden rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900/80 text-slate-400">
+            <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Nama</th>
                 <th className="px-4 py-3 font-medium">NIK</th>
@@ -87,28 +78,28 @@ export default async function AthleteListPage({ searchParams }: PageProps) {
                 <th className="px-4 py-3 font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-3">
                     <Link
-                      className="font-medium text-slate-100 underline-offset-4 hover:text-amber-300 hover:underline"
+                      className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
                       href={`/akun/atlet/${row.id}`}
                     >
                       {row.nama}
                     </Link>
                     {row.sekolah ? (
-                      <p className="text-xs text-slate-500">{row.sekolah}</p>
+                      <p className="text-xs text-muted">{row.sekolah}</p>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-400">
+                  <td className="px-4 py-3 font-mono text-xs text-muted">
                     {row.nik.slice(0, 6)}••••{row.nik.slice(-4)}
                   </td>
-                  <td className="px-4 py-3 text-slate-300">{row.jenkel}</td>
+                  <td className="px-4 py-3 text-muted">{row.jenkel}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        className="text-xs text-slate-400 underline-offset-4 hover:text-slate-200 hover:underline"
+                        className="text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
                         href={`/akun/atlet/${row.id}`}
                       >
                         Edit
@@ -120,7 +111,11 @@ export default async function AthleteListPage({ searchParams }: PageProps) {
                           value={row.id}
                         />
                         <button
-                          className="rounded-full border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-200 transition hover:bg-red-500/10"
+                          className={buttonClasses({
+                            variant: "danger",
+                            size: "sm",
+                            className: "rounded-full",
+                          })}
                           type="submit"
                         >
                           Hapus
