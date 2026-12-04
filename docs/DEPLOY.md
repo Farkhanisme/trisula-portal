@@ -1,0 +1,111 @@
+# Deploy Portal Trisula Navatara
+
+Dokumen ini menjelaskan cara men-deploy portal ke Vercel dan mengoperasikan
+cron, backup, serta prosedur pemulihan.
+
+## 1. Environment
+
+Set variabel berikut di Vercel (Production dan Preview). Jangan commit nilai
+rahasia.
+
+| Variabel | Wajib | Fungsi |
+|---|---|---|
+| `TURSO_DATABASE_URL` | ya | URL libSQL/Turso produksi |
+| `TURSO_AUTH_TOKEN` | ya | Token Turso |
+| `APP_SECRET` | ya | HMAC sesi dukungan dan secret internal |
+| `TELEGRAM_BOT_TOKEN` | ya | Bot pengunggah |
+| `TELEGRAM_CHAT_ID` | ya | Channel bukti bayar (privat) |
+| `TELEGRAM_ARCHIVE_CHAT_ID` | ya | Channel arsip backup (privat, terpisah dari bukti) |
+| `CRON_SECRET` | ya | Bearer token untuk `/api/cron/*` |
+| `NEXT_PUBLIC_SITE_URL` | disarankan | URL publik untuk sitemap/robots |
+| `ADMIN_USERNAME` | opsional | Username admin awal pada `bun run seed:admin` |
+| `ADMIN_PASSWORD` | opsional | Password admin awal (ditampilkan sekali saat seed) |
+| `TELEGRAM_API_BASE` | tidak | Hanya untuk mock e2e; jangan diisi di produksi |
+
+Catatan:
+
+- Bot hanya admin di dua channel. Pisahkan bukti bayar dan arsip backup.
+- `APP_SECRET` yang dirotasi mematikan semua sesi dukungan aktif.
+- `TELEGRAM_API_BASE` tidak dipakai di produksi.
+
+## 2. Region
+
+Deploy pada region `sin1` (Singapura) agar dekat dengan Turso dan pengguna.
+
+## 3. Migrasi database
+
+Jalankan migrasi dari mesin dengan secret produksi:
+
+```bash
+bunx drizzle-kit migrate
+```
+
+Migrasi `0001_init.sql` dan `0002_quota_triggers.sql` membuat skema dan trigger
+kuota. Seed admin awal (opsional) sekali:
+
+```bash
+bun run seed:admin
+```
+
+Password admin ditampilkan sekali dan wajib diganti saat login pertama
+(`must_change_password = 1`).
+
+## 4. Cron
+
+Tiga endpoint dilindungi header `Authorization: Bearer <CRON_SECRET>`:
+
+| Endpoint | Jadwal disarankan | Fungsi |
+|---|---|---|
+| `GET /api/cron/backup` | harian 02:00 WIB | Dump semua tabel, gzip, kirim ke channel arsip, catat `backup_runs` |
+| `GET /api/cron/close-registration` | tiap jam | Tutup event `published` yang `registration_close_at` lewat |
+| `GET /api/cron/cleanup-drafts` | harian 03:00 WIB | Hapus submission `draft` tanpa aktivitas 7 hari |
+
+Di Vercel, daftarkan pada `vercel.json` (atau dashboard Cron) memakai header
+Authorization yang menyertakan `CRON_SECRET`. Untuk penjadwalan eksternal:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/backup
+```
+
+## 5. Backup & retensi
+
+- Backup menulis dump JSON ter-gzip ke channel arsip dan mencatat setiap run di
+  `backup_runs` (sukses maupun `failed` dengan `error_message`).
+- Batas ukuran dump 20 MB. Bila melebihi, run ditandai `failed` dan tidak
+  dikirim.
+- Bot menghapus pesan yang masih berada dalam jendela 48 jam API Telegram dan
+  mengisi `deleted_at`. Pesan yang lebih lama **tidak dihapus otomatis**.
+- Retensi 14 salinan **tidak dijamin** oleh sistem. Bersihkan pesan lama secara
+  manual di channel arsip sesuai kebutuhan, lalu sesuaikan/abaikan baris
+  `backup_runs` terkait.
+- **Snapshot:** portal membaca tiap tabel dengan paginasi pada satu koneksi
+  libSQL. Bila backend tidak menyediakan snapshot konsisten untuk seluruh
+  pembacaan, jalankan backup pada jam sepi dan catat risikonya di sini.
+
+## 6. Restore
+
+1. Unduh file `backup-<tanggal>.json.gz` dari channel arsip.
+2. Dekompres: `gzip -d backup-<tanggal>.json.gz`.
+3. Pulihkan ke database target dengan urutan tabel mengikuti dependensi
+   (users, organizers, organizer_members, athlete_profiles, events,
+   event_age_categories, event_tanding_classes, event_seni_categories,
+   submissions, registrations, registration_entries,
+   registration_entry_members, event_athlete_claims, invoices, files,
+   audit_logs, event_exports).
+4. Perbarui `last_export_version` dan `invoice_seq` bila perlu setelah restore.
+5. Verifikasi login admin dan satu event publik.
+
+## 7. Smoke test pasca-deploy
+
+1. Login admin platform, ganti password bila diminta.
+2. Setujui satu organizer percobaan.
+3. Buat event, unggah logo, publikasikan.
+4. Jalankan cron `close-registration` manual dan pastikan respons 200.
+5. Jalankan cron `backup` manual dan pastikan baris `backup_runs` `success`
+   muncul.
+
+## 8. CI
+
+Workflow opsional di `.github/workflows/ci.yml` menjalankan `bun install`,
+`bun test`, `bun run build`, dan `bunx playwright install --with-deps chromium`
+untuk e2e pada PR.
