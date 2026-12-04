@@ -25,11 +25,23 @@ export default defineConfig({
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
   },
-  webServer: {
-    command: "bun run dev --port 3100",
-    url: "http://127.0.0.1:3100",
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: { ...process.env, ...e2eEnv },
-  },
+  webServer: [
+    {
+      command: "bun e2e/mock-telegram.ts",
+      url: "http://127.0.0.1:3101/health",
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command: "bun run dev --port 3100",
+      url: "http://127.0.0.1:3100",
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        ...process.env,
+        ...e2eEnv,
+        TELEGRAM_API_BASE: "http://127.0.0.1:3101",
+      },
+    },
+  ],
 });
