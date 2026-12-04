@@ -24,6 +24,7 @@ import {
   users,
 } from "../../lib/db/schema";
 import {
+  ExportTooLargeError,
   MAX_PACKAGE_BYTES,
   assertPackageSize,
   buildExportPackage,
@@ -419,4 +420,88 @@ describe("paket ekspor", () => {
       /4 MB/,
     );
   });
+});
+
+test(
+  "kapasitas 5000 baris tanding + 5000 seni tetap <= 4 MB",
+  async () => {
+    await db.insert(event_seni_categories).values({
+      id: "s1",
+      event_id: "e1",
+      age_category_id: "ac1",
+      jenkel: "Putra",
+      name: "Seni Tunggal",
+      kategori_seni: "TUNGGAL",
+      team_size: 1,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+
+    for (let offset = 0; offset < 5000; offset += 250) {
+      const registrationsBatch = [];
+      const entriesBatch = [];
+      for (let index = offset; index < Math.min(offset + 250, 5000); index += 1) {
+        const registrationId = `bulk-reg-${index}`;
+        registrationsBatch.push({
+          id: registrationId,
+          submission_id: "s1",
+          event_id: "e1",
+          athlete_profile_id: "dummy",
+          snapshot_nama: `Atlet Bulk ${index}`,
+          snapshot_nik: String(1000000000000000 + index),
+          snapshot_jenkel: "Putra",
+          status: "verified",
+          created_at: NOW,
+          updated_at: NOW,
+        });
+        entriesBatch.push({
+          id: `bulk-t-${index}`,
+          registration_id: registrationId,
+          discipline: "tanding",
+          tanding_class_id: "c1",
+          snapshot_category_name: "Kelas A",
+          snapshot_age_category: "Dewasa",
+          snapshot_jenkel: "Putra",
+          fee_amount: 100000,
+          created_at: NOW,
+          updated_at: NOW,
+        });
+        entriesBatch.push({
+          id: `bulk-s-${index}`,
+          registration_id: registrationId,
+          discipline: "seni",
+          seni_category_id: "s1",
+          snapshot_category_name: "Seni Tunggal",
+          snapshot_age_category: "Dewasa",
+          snapshot_jenkel: "Putra",
+          fee_amount: 100000,
+          created_at: NOW,
+          updated_at: NOW,
+        });
+      }
+      await db.insert(registrations).values(registrationsBatch);
+      await db.insert(registration_entries).values(entriesBatch);
+    }
+
+    const result = await buildExportPackage("e1", "u1", { db, now: new Date(NOW) });
+    expect(result.counts.tanding_rows).toBeGreaterThanOrEqual(5000);
+    expect(result.counts.seni_rows).toBeGreaterThanOrEqual(5000);
+    expect(result.zip.byteLength).toBeLessThanOrEqual(MAX_PACKAGE_BYTES);
+  },
+  120_000,
+);
+
+test("paket yang dipaksa >4 MB ditolak dan versi tidak naik", async () => {
+  await expect(
+    buildExportPackage("e1", "u1", {
+      db,
+      now: new Date(NOW),
+      extraFiles: [
+        { path: "bloat.xlsx", bytes: new Uint8Array(randomBytes(MAX_PACKAGE_BYTES + 1)) },
+      ],
+    }),
+  ).rejects.toThrow(ExportTooLargeError);
+
+  const [event] = await db.select().from(events).where(eq(events.id, "e1"));
+  expect(event.last_export_version).toBe(0);
 });

@@ -70,6 +70,8 @@ type BuildOptions = {
     bytes: Uint8Array,
     mime: string,
   ) => Promise<{ bytes: Uint8Array; ext: string }>;
+  /** Test-only seam to force the packaged ZIP above the size limit. */
+  extraFiles?: Array<{ path: string; bytes: Uint8Array }>;
 };
 
 function extensionFor(mime: string): string {
@@ -372,6 +374,9 @@ export async function buildExportPackage(
   ];
   if (logoBytes && logoName) {
     filesToPackage.push({ path: logoName, bytes: logoBytes });
+  }
+  for (const extra of options.extraFiles ?? []) {
+    filesToPackage.push({ path: extra.path, bytes: extra.bytes });
   }
 
   const { manifest } = buildManifest({
