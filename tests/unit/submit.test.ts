@@ -390,6 +390,12 @@ describe("submit pendaftaran", () => {
     expect(claims).toHaveLength(2);
   });
 
+  test("submit ditolak bila seleksi tidak punya entry", async () => {
+    await expect(
+      submit([selection("a1", [])]),
+    ).rejects.toThrow();
+  });
+
   test("atlet milik akun lain ditolak", async () => {
     await expect(
       submit(

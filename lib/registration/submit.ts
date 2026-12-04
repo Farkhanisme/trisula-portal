@@ -294,6 +294,26 @@ export function validateAthletes(
   }
 }
 
+/**
+ * A submitted or edited selection must carry at least one category per athlete.
+ * Partial selections are allowed only for drafts.
+ */
+export function assertSelectionsHaveEntries(
+  athletes: AthleteSelection[],
+): void {
+  if (
+    athletes.length === 0 ||
+    athletes.some((selection) => selection.entries.length === 0)
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "ENTRY_KOSONG",
+        message: "Setiap atlet harus memilih minimal satu kategori",
+      },
+    ]);
+  }
+}
+
 export function planEntries(
   config: LoadedConfig,
   athletes: AthleteSelection[],
@@ -681,6 +701,7 @@ export async function submitRegistration(
   const config = await loadConfig(input.userId, input.eventId, db);
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
+  assertSelectionsHaveEntries(input.athletes);
 
   const plan = planEntries(config, input.athletes);
   assertQuota(config, plan);

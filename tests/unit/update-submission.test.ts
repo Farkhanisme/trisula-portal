@@ -257,6 +257,38 @@ describe("updateSubmission", () => {
     ).rejects.toThrow(SubmissionStateError);
   });
 
+  test("invoice rejected masih boleh mengedit entri", async () => {
+    await db
+      .update(invoices)
+      .set({
+        status: "rejected",
+        proof_file_id: "f1",
+        rejection_reason: "Buram",
+      })
+      .where(eq(invoices.id, "i1"));
+
+    const result = await updateSubmission("s1", {
+      userId: "u1",
+      athletes: selection("c3"),
+      now: new Date(NOW),
+      db,
+    });
+
+    expect(result.amount).toBe(100000);
+    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, "i1"));
+    expect(invoice.status).toBe("rejected");
+  });
+
+  test("ditolak bila tidak ada entry pada seleksi", async () => {
+    await expect(
+      updateSubmission("s1", {
+        userId: "u1",
+        athletes: [{ athleteId: "a1", entries: [] }],
+        db,
+      }),
+    ).rejects.toThrow();
+  });
+
   test("ditolak bila bukan milik pengguna", async () => {
     await db.update(submissions).set({ user_id: "u2" }).where(eq(submissions.id, "s1"));
 

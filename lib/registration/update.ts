@@ -17,6 +17,7 @@ import {
   assertEligibility,
   assertEventOpen,
   assertQuota,
+  assertSelectionsHaveEntries,
   loadConfig,
   planEntries,
   validateAthletes,
@@ -73,11 +74,12 @@ export async function updateSubmission(
     .where(eq(invoices.submission_id, submissionId))
     .limit(1);
 
-  if (
-    !invoice ||
-    invoice.status !== "unpaid" ||
-    invoice.proof_file_id !== null
-  ) {
+  const editable =
+    invoice !== null &&
+    (invoice.status === "rejected" ||
+      (invoice.status === "unpaid" && invoice.proof_file_id === null));
+
+  if (!editable) {
     throw new SubmissionStateError(
       "Entri tidak bisa diubah setelah bukti diunggah atau dibayar",
     );
@@ -101,6 +103,7 @@ export async function updateSubmission(
   const config = await loadConfig(input.userId, submission.event_id, db);
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
+  assertSelectionsHaveEntries(input.athletes);
 
   const plan = planEntries(config, input.athletes);
 

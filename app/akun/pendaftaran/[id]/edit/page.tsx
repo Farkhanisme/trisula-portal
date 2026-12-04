@@ -39,8 +39,8 @@ export default async function EditSubmissionPage({ params }: PageProps) {
     hasVerifiedOrRejected ||
     detail.submission.status === "cancelled" ||
     (detail.invoice !== null &&
-      (detail.invoice.status !== "unpaid" ||
-        detail.invoice.proof_file_id !== null));
+      detail.invoice.status !== "unpaid" &&
+      detail.invoice.status !== "rejected");
 
   if (locked) {
     redirect(`/akun/pendaftaran/${id}?error=terkunci`);
