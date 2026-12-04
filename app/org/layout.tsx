@@ -35,6 +35,9 @@ export default async function OrgLayout({
     .limit(1);
 
   const links: NavLink[] = [{ href: "/org", label: "Dashboard" }];
+  if (!context.isSupport && context.membership?.role === "owner") {
+    links.push({ href: "/org/staf", label: "Staf" });
+  }
   if (context.user.is_platform_admin === 1) {
     links.push({ href: "/platform", label: "Platform" });
   }
