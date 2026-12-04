@@ -11,7 +11,6 @@ import {
   submissions,
   users,
 } from "../../lib/db/schema";
-import type { FileRow } from "../../lib/files";
 import {
   InvoiceStateError,
   rejectInvoice,
@@ -100,22 +99,13 @@ async function invoice() {
   return row;
 }
 
-function fakeFile(id = "f2"): FileRow {
-  return {
-    id,
-    uploader_user_id: "u1",
-    organizer_id: "o1",
-    event_id: "e1",
-    kind: "payment_proof",
-    telegram_chat_id: "1",
-    telegram_message_id: "2",
-    telegram_file_id: "file",
-    telegram_file_unique_id: "unique",
-    mime: "application/pdf",
-    size_bytes: 10,
-    sha256: "sha",
-    created_at: NOW,
-  };
+function fakeUpload() {
+  return async () => ({
+    messageId: "2",
+    fileId: "file",
+    fileUniqueId: "unique",
+    chatId: "1",
+  });
 }
 
 async function audits(action: string) {
@@ -170,12 +160,12 @@ describe("verifikasi pembayaran", () => {
     await uploadProof(
       "i1",
       { bytes: new Uint8Array(10), filename: "bukti.pdf", mime: "application/pdf" },
-      { userId: "u1", db, saveFile: async () => fakeFile() },
+      { userId: "u1", db, upload: fakeUpload() },
     );
 
     const row = await invoice();
     expect(row.status).toBe("awaiting_verification");
-    expect(row.proof_file_id).toBe("f2");
+    expect(row.proof_file_id).toBeTruthy();
   });
 
   test("bukan anggota organizer tidak bisa verify", async () => {
