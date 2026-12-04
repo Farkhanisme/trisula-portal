@@ -1,0 +1,35 @@
+import { defineConfig, devices } from "@playwright/test";
+import path from "node:path";
+
+const e2eDb = `file:${path.join(process.cwd(), "e2e.db")}`;
+
+const e2eEnv = {
+  TURSO_DATABASE_URL: e2eDb,
+  TURSO_AUTH_TOKEN: "e2e-token",
+  APP_SECRET: "e2e-app-secret",
+  TELEGRAM_BOT_TOKEN: "e2e-bot-token",
+  TELEGRAM_CHAT_ID: "1",
+  TELEGRAM_ARCHIVE_CHAT_ID: "2",
+  CRON_SECRET: "e2e-cron-secret",
+};
+
+export default defineConfig({
+  testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [["list"]],
+  use: {
+    baseURL: "http://127.0.0.1:3100",
+    trace: "retain-on-failure",
+    ...devices["Desktop Chrome"],
+  },
+  webServer: {
+    command: "bun run dev --port 3100",
+    url: "http://127.0.0.1:3100",
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: { ...process.env, ...e2eEnv },
+  },
+});

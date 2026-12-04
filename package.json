@@ -9,6 +9,7 @@
     "start": "next start",
     "test": "bun test",
     "test:e2e": "playwright test",
+    "seed:admin": "bun scripts/seed-admin.ts",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

@@ -7,6 +7,20 @@ import { sessions, users } from "../db/schema";
 export const SESSION_COOKIE = "portal_session";
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+/**
+ * Cookie flags from Spec §4. `Secure` is relaxed only for local development so
+ * Playwright and `bun run dev` can exercise auth over http://localhost.
+ */
+export function sessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: Math.floor(SESSION_TTL_MS / 1000),
+  };
+}
+
 export type SessionMeta = {
   ip?: string | null;
   userAgent?: string | null;

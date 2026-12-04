@@ -10,5 +10,9 @@ test-results/
 .env.*.local
 !.env.example
 
+e2e.db
+e2e.db-*
+test-results/
+
 *.log
 .DS_Store

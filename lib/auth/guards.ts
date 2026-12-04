@@ -75,12 +75,12 @@ async function enforcePasswordChange(
  * Load the current session plus any active support-access cookie.
  */
 export async function getAuthContext(
-  db: Db = getDb(),
+  db?: Db,
 ): Promise<AuthContext | null> {
   const cookieStore = await cookies();
   const sessionUser = await getSessionUser(
     cookieStore.get(SESSION_COOKIE)?.value,
-    db,
+    db ?? getDb(),
   );
 
   if (!sessionUser) {
@@ -101,7 +101,7 @@ export async function getAuthContext(
  */
 export async function requireUser(
   pathname?: string,
-  db: Db = getDb(),
+  db?: Db,
 ): Promise<AuthContext> {
   const auth = await getAuthContext(db);
   if (!auth) {
@@ -114,7 +114,7 @@ export async function requireUser(
 
 export async function requirePlatformAdmin(
   pathname?: string,
-  db: Db = getDb(),
+  db?: Db,
 ): Promise<AuthContext> {
   const auth = await requireUser(pathname, db);
   if (auth.user.is_platform_admin !== 1) {
@@ -131,12 +131,13 @@ export async function requirePlatformAdmin(
 export async function requireOrganizerMember(
   eventId?: string,
   pathname?: string,
-  db: Db = getDb(),
+  db?: Db,
 ): Promise<OrganizerContext> {
   const auth = await requireUser(pathname, db);
+  const database = db ?? getDb();
 
   if (eventId) {
-    const [event] = await db
+    const [event] = await database
       .select({ organizer_id: events.organizer_id })
       .from(events)
       .where(eq(events.id, eventId))
@@ -146,7 +147,7 @@ export async function requireOrganizerMember(
       throw new ForbiddenError("Event tidak ditemukan");
     }
 
-    const [membership] = await db
+    const [membership] = await database
       .select()
       .from(organizer_members)
       .where(
@@ -178,7 +179,7 @@ export async function requireOrganizerMember(
     throw new ForbiddenError("Anda bukan anggota penyelenggara event ini");
   }
 
-  const [membership] = await db
+  const [membership] = await database
     .select()
     .from(organizer_members)
     .where(eq(organizer_members.user_id, auth.user.id))
@@ -212,7 +213,7 @@ export async function requireOrganizerMember(
 export async function requireOrganizerMutation(
   eventId?: string,
   pathname?: string,
-  db: Db = getDb(),
+  db?: Db,
 ): Promise<OrganizerContext> {
   const context = await requireOrganizerMember(eventId, pathname, db);
   if (context.isSupport) {
@@ -229,7 +230,7 @@ export async function requireOrganizerMutation(
 export async function requireEventOwner(
   eventId: string,
   pathname?: string,
-  db: Db = getDb(),
+  db?: Db,
 ): Promise<OrganizerContext> {
   const context = await requireOrganizerMember(eventId, pathname, db);
   if (context.isSupport || context.membership?.role !== "owner") {
