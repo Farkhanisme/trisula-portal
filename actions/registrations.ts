@@ -16,6 +16,11 @@ import {
   submitRegistration,
   type AthleteSelection,
 } from "../lib/registration/submit";
+import {
+  SubmissionCancelError,
+  SubmissionCancelForbiddenError,
+  cancelSubmission,
+} from "../lib/registration/cancel";
 
 export type RegistrationActionState = { error?: string } | null;
 
@@ -97,4 +102,35 @@ export async function submitRegistrationFormAction(
   }
 
   redirect("/akun?daftar=1");
+}
+export async function cancelSubmissionAction(
+  formData: FormData,
+): Promise<void> {
+  const auth = await requireUser();
+  const submissionId = field(formData, "submission_id");
+  const reason = field(formData, "reason");
+  const path = `/akun/pendaftaran/${submissionId}`;
+
+  if (!submissionId) {
+    redirect("/akun/pendaftaran");
+  }
+
+  try {
+    await cancelSubmission(submissionId, reason, {
+      userId: auth.user.id,
+    });
+  } catch (error) {
+    if (error instanceof SubmissionCancelForbiddenError) {
+      redirect(`${path}?error=akses`);
+    }
+    if (error instanceof SubmissionCancelError) {
+      redirect(`${path}?error=batal`);
+    }
+    redirect(`${path}?error=gagal`);
+  }
+
+  revalidatePath("/akun");
+  revalidatePath("/akun/pendaftaran");
+  revalidatePath(path);
+  redirect(`${path}?cancelled=1`);
 }

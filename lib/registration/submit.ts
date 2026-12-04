@@ -98,10 +98,10 @@ export type SubmitResult = {
   amount: number;
 };
 
-type AthleteRow = typeof athlete_profiles.$inferSelect;
+export type AthleteRow = typeof athlete_profiles.$inferSelect;
 type EventRow = typeof events.$inferSelect;
 
-type PlannedEntry = {
+export type PlannedEntry = {
   entryId: string;
   discipline: "tanding" | "seni";
   classId: string | null;
@@ -114,14 +114,14 @@ type PlannedEntry = {
   claimScope: string;
 };
 
-type PlannedRegistration = {
+export type PlannedRegistration = {
   registrationId: string;
   athlete: AthleteRow;
   selection: AthleteSelection;
   entries: PlannedEntry[];
 };
 
-type LoadedConfig = {
+export type LoadedConfig = {
   event: EventRow;
   organizerStatus: string;
   athleteById: Map<string, AthleteRow>;
@@ -130,7 +130,7 @@ type LoadedConfig = {
   ageCategoryName: Map<string, string>;
 };
 
-function messageChain(error: unknown): string {
+export function messageChain(error: unknown): string {
   const parts: string[] = [];
   let current: unknown = error;
 
@@ -142,7 +142,7 @@ function messageChain(error: unknown): string {
   return parts.join(" | ");
 }
 
-async function loadConfig(
+export async function loadConfig(
   userId: string,
   eventId: string,
   db: Db,
@@ -189,7 +189,7 @@ async function loadConfig(
   };
 }
 
-function assertEventOpen(
+export function assertEventOpen(
   config: LoadedConfig,
   now: Date,
   requireWindow: boolean,
@@ -244,7 +244,7 @@ function proposals(athletes: AthleteSelection[]): ProposalEntry[] {
   return result;
 }
 
-function validateAthletes(
+export function validateAthletes(
   config: LoadedConfig,
   athletes: AthleteSelection[],
 ): void {
@@ -294,7 +294,7 @@ function validateAthletes(
   }
 }
 
-function planEntries(
+export function planEntries(
   config: LoadedConfig,
   athletes: AthleteSelection[],
 ): PlannedRegistration[] {
@@ -374,9 +374,10 @@ function planEntries(
   });
 }
 
-function assertQuota(
+export function assertQuota(
   config: LoadedConfig,
   plan: PlannedRegistration[],
+  released?: { classes: Map<string, number>; seni: Map<string, number> },
 ): void {
   const classIds = new Set<string>();
   const seniIds = new Set<string>();
@@ -393,7 +394,8 @@ function assertQuota(
     if (
       sportClass &&
       sportClass.quota !== null &&
-      sportClass.used_count >= sportClass.quota
+      sportClass.used_count - (released?.classes.get(id) ?? 0) >=
+        sportClass.quota
     ) {
       throw new RegistrationQuotaError();
     }
@@ -404,17 +406,19 @@ function assertQuota(
     if (
       category &&
       category.quota !== null &&
-      category.used_count >= category.quota
+      category.used_count - (released?.seni.get(id) ?? 0) >=
+        category.quota
     ) {
       throw new RegistrationQuotaError();
     }
   }
 }
 
-async function assertClaimsAvailable(
+export async function assertClaimsAvailable(
   config: LoadedConfig,
   plan: PlannedRegistration[],
   db: Db,
+  excludeEntryIds: string[] = [],
 ): Promise<EligibilityError[]> {
   const proposed: Array<{ nik: string; scopeKey: string; athleteId: string }> =
     [];
@@ -440,6 +444,7 @@ async function assertClaimsAvailable(
     .select({
       nik: event_athlete_claims.nik,
       scope_key: event_athlete_claims.scope_key,
+      entry_id: event_athlete_claims.registration_entry_id,
     })
     .from(event_athlete_claims)
     .where(
@@ -449,8 +454,11 @@ async function assertClaimsAvailable(
       ),
     );
 
+  const exclude = new Set(excludeEntryIds);
   const taken = new Set(
-    existing.map((claim) => `${claim.nik}:${claim.scope_key}`),
+    existing
+      .filter((claim) => !exclude.has(claim.entry_id))
+      .map((claim) => `${claim.nik}:${claim.scope_key}`),
   );
 
   return proposed
@@ -516,7 +524,7 @@ function submissionStatements(
   return { statements, updateIndex };
 }
 
-function assertEligibility(
+export function assertEligibility(
   config: LoadedConfig,
   athletes: AthleteSelection[],
   claimErrors: EligibilityError[],
