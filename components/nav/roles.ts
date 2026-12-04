@@ -25,6 +25,7 @@ export function accountLinks(
   hasOrganizer: boolean,
 ): NavLink[] {
   const links: NavLink[] = [{ href: "/akun", label: "Akun" }];
+  links.push({ href: "/akun/atlet", label: "Atlet" });
 
   if (auth.user.is_platform_admin === 1 || auth.supportAccess) {
     links.push({ href: "/platform", label: "Platform" });

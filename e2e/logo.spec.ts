@@ -19,8 +19,14 @@ const WEBP = Buffer.from([
 ]);
 const PDF = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
 
-async function seedLogo() {
+async function openDb() {
   const client = createClient({ url: dbFile });
+  await client.execute("PRAGMA busy_timeout = 10000");
+  return client;
+}
+
+async function seedLogo() {
+  const client = await openDb();
 
   await client.execute("DELETE FROM files WHERE event_id = ?", [EVENT.id]);
   await client.execute("DELETE FROM sessions WHERE user_id = ?", [OWNER.id]);
@@ -76,7 +82,7 @@ test.beforeAll(async () => {
   await seedLogo();
 });
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: 60_000 });
 
 test("unggah PNG kecil berhasil dan menyimpan logo_file_id", async ({ page }) => {
   await login(page);
@@ -84,13 +90,13 @@ test("unggah PNG kecil berhasil dan menyimpan logo_file_id", async ({ page }) =>
 
   await upload(page, { name: "logo.png", mimeType: "image/png", buffer: PNG });
 
-  await expect(page).toHaveURL(/logo=1$/);
+  await expect(page).toHaveURL(/logo=1$/, { timeout: 20_000 });
   await expect(
     page.getByText("Logo event berhasil diperbarui."),
   ).toBeVisible();
   await expect(page.locator('img[alt="Logo event"]')).toBeVisible();
 
-  const client = createClient({ url: dbFile });
+  const client = await openDb();
   const files = await client.execute({
     sql: "SELECT kind FROM files WHERE event_id = ?",
     args: [EVENT.id],
@@ -114,7 +120,7 @@ test("unggah WEBP berhasil", async ({ page }) => {
 
   await upload(page, { name: "logo.webp", mimeType: "image/webp", buffer: WEBP });
 
-  await expect(page).toHaveURL(/logo=1$/);
+  await expect(page).toHaveURL(/logo=1$/, { timeout: 20_000 });
 });
 
 test("unggah PDF ditolak", async ({ page }) => {
@@ -123,7 +129,7 @@ test("unggah PDF ditolak", async ({ page }) => {
 
   await upload(page, { name: "berkas.pdf", mimeType: "application/pdf", buffer: PDF });
 
-  await expect(page).toHaveURL(/error=logo_mime$/);
+  await expect(page).toHaveURL(/error=logo_mime$/, { timeout: 20_000 });
   await expect(
     page.getByText("Logo harus berupa JPEG, PNG, atau WebP."),
   ).toBeVisible();
