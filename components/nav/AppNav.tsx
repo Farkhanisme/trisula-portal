@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { logoutAction } from "@/actions/auth";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { buttonClasses } from "@/components/ui";
 
 export type NavLink = {
   href: string;
@@ -20,11 +21,11 @@ type AppNavProps = {
 
 export function AppNav({ links, user }: AppNavProps) {
   return (
-    <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
+    <header className="border-b border-border/80 bg-background/80 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-4">
         <Link className="flex items-center gap-2" href="/">
-          <span className="inline-block h-3 w-3 rotate-45 bg-amber-400" />
-          <span className="text-sm font-semibold uppercase tracking-[0.25em] text-slate-100">
+          <span className="inline-block h-3 w-3 rotate-45 bg-primary" />
+          <span className="text-sm font-semibold uppercase tracking-[0.25em] text-foreground">
             Trisula
           </span>
         </Link>
@@ -32,7 +33,7 @@ export function AppNav({ links, user }: AppNavProps) {
         <nav className="flex flex-wrap items-center gap-1 text-sm">
           {links.map((link) => (
             <Link
-              className="rounded-full px-3 py-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              className="rounded-full px-3 py-1.5 text-muted transition hover:bg-surface-2 hover:text-foreground"
               href={link.href}
               key={link.href}
             >
@@ -46,14 +47,14 @@ export function AppNav({ links, user }: AppNavProps) {
           {user ? (
             <>
               <div className="text-right">
-                <p className="font-medium text-slate-100">{user.displayName}</p>
-                <p className="text-xs uppercase tracking-wide text-amber-300">
+                <p className="font-medium text-foreground">{user.displayName}</p>
+                <p className="text-xs uppercase tracking-wide text-primary">
                   {user.roleLabel}
                 </p>
               </div>
               <form action={logoutAction}>
                 <button
-                  className="rounded-full border border-slate-700 px-3 py-1.5 text-slate-300 transition hover:border-slate-500 hover:text-white"
+                  className={buttonClasses({ variant: "secondary", size: "sm" })}
                   type="submit"
                 >
                   Keluar
@@ -63,13 +64,13 @@ export function AppNav({ links, user }: AppNavProps) {
           ) : (
             <>
               <Link
-                className="rounded-full px-3 py-1.5 text-slate-300 transition hover:text-white"
+                className="rounded-full px-3 py-1.5 text-muted transition hover:text-foreground"
                 href="/masuk"
               >
                 Masuk
               </Link>
               <Link
-                className="rounded-full bg-amber-400 px-3 py-1.5 font-semibold text-slate-950 transition hover:bg-amber-300"
+                className={buttonClasses({ size: "sm" })}
                 href="/daftar"
               >
                 Daftar
