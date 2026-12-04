@@ -1,15 +1,17 @@
 import type { BatchItem } from "drizzle-orm/batch";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { ulid } from "ulid";
 import { getDb, type Db } from "../db/client";
 import {
   audit_logs,
+  event_age_categories,
   event_athlete_claims,
   event_seni_categories,
   event_tanding_classes,
   events,
   organizer_members,
   registration_entries,
+  registration_entry_members,
   registrations,
   submissions,
 } from "../db/schema";
@@ -307,4 +309,276 @@ export async function rejectRegistration(
 
   await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
   await recomputeSubmissionStatus(registration.submission_id, db);
+}
+/**
+ * Move an entry to another class/category. Releases the old claim/quota and
+ * claims/reserves the new one, updates snapshots, and audits the correction in
+ * one batch. The athlete profile is never modified.
+ */
+export async function correctEntry(
+  entryId: string,
+  newCategoryId: string,
+  options: Options,
+): Promise<void> {
+  const db = options.db ?? getDb();
+
+  const [entry] = await db
+    .select()
+    .from(registration_entries)
+    .where(eq(registration_entries.id, entryId))
+    .limit(1);
+
+  if (!entry) {
+    throw new RegistrationNotFoundError("Entry tidak ditemukan");
+  }
+
+  const registration = await loadRegistration(entry.registration_id, db);
+  const organizerId = await requireOrganizerActor(
+    registration.event_id,
+    options,
+    db,
+  );
+
+  const ageCategoryName = new Map(
+    (
+      await db
+        .select({
+          id: event_age_categories.id,
+          name: event_age_categories.name,
+        })
+        .from(event_age_categories)
+        .where(eq(event_age_categories.event_id, registration.event_id))
+    ).map((row) => [row.id, row.name]),
+  );
+
+  const nowIso = new Date().toISOString();
+  const statements: BatchItem<"sqlite">[] = [];
+
+  // Delete existing claims for this entry.
+  statements.push(
+    db
+      .delete(event_athlete_claims)
+      .where(eq(event_athlete_claims.registration_entry_id, entryId)),
+  );
+
+  if (entry.discipline === "tanding") {
+    const oldId = entry.tanding_class_id;
+    const [newClass] = await db
+      .select()
+      .from(event_tanding_classes)
+      .where(
+        and(
+          eq(event_tanding_classes.id, newCategoryId),
+          eq(event_tanding_classes.event_id, registration.event_id),
+        ),
+      )
+      .limit(1);
+
+    if (!newClass) {
+      throw new RegistrationStateError("Kelas tujuan tidak ditemukan");
+    }
+    if (newClass.is_active !== 1) {
+      throw new RegistrationStateError("Kelas tujuan nonaktif");
+    }
+    if (newClass.jenkel !== registration.snapshot_jenkel) {
+      throw new RegistrationStateError("Jenkel tidak cocok dengan kelas tujuan");
+    }
+    if (
+      newClass.quota !== null &&
+      newClass.used_count >= newClass.quota &&
+      newClass.id !== oldId
+    ) {
+      throw new RegistrationStateError("Kuota kelas tujuan penuh");
+    }
+
+    if (oldId && oldId !== newClass.id) {
+      statements.push(
+        db
+          .update(event_tanding_classes)
+          .set({
+            used_count: sql`CASE WHEN ${event_tanding_classes.used_count} >= 1 THEN ${event_tanding_classes.used_count} - 1 ELSE 0 END`,
+            updated_at: nowIso,
+          })
+          .where(eq(event_tanding_classes.id, oldId)),
+        db
+          .update(event_tanding_classes)
+          .set({
+            used_count: sql`${event_tanding_classes.used_count} + 1`,
+            updated_at: nowIso,
+          })
+          .where(eq(event_tanding_classes.id, newClass.id)),
+      );
+    }
+
+    statements.push(
+      db.insert(event_athlete_claims).values({
+        id: ulid(),
+        event_id: registration.event_id,
+        nik: registration.snapshot_nik,
+        scope_key: `tanding:${newClass.id}`,
+        registration_entry_id: entryId,
+        created_at: nowIso,
+      }),
+      db
+        .update(registration_entries)
+        .set({
+          tanding_class_id: newClass.id,
+          seni_category_id: null,
+          snapshot_category_name: newClass.name,
+          snapshot_age_category:
+            ageCategoryName.get(newClass.age_category_id) ?? "",
+          snapshot_jenkel: newClass.jenkel,
+          updated_at: nowIso,
+        })
+        .where(eq(registration_entries.id, entryId)),
+    );
+
+    statements.push(
+      db.insert(audit_logs).values({
+        id: ulid(),
+        actor_user_id: options.actorUserId,
+        actor_role: options.isPlatformAdmin ? "platform_admin" : "organizer",
+        organizer_id: organizerId,
+        event_id: registration.event_id,
+        action: "registration.correct",
+        target_type: "registration_entry",
+        target_id: entryId,
+        meta_json: JSON.stringify({
+          discipline: "tanding",
+          old_category_id: oldId,
+          old_category_name: entry.snapshot_category_name,
+          new_category_id: newClass.id,
+          new_category_name: newClass.name,
+        }),
+        ip: options.ip ?? null,
+        created_at: nowIso,
+      }),
+    );
+  } else {
+    const oldId = entry.seni_category_id;
+    const [newCategory] = await db
+      .select()
+      .from(event_seni_categories)
+      .where(
+        and(
+          eq(event_seni_categories.id, newCategoryId),
+          eq(event_seni_categories.event_id, registration.event_id),
+        ),
+      )
+      .limit(1);
+
+    if (!newCategory) {
+      throw new RegistrationStateError("Kategori seni tujuan tidak ditemukan");
+    }
+    if (newCategory.is_active !== 1) {
+      throw new RegistrationStateError("Kategori seni tujuan nonaktif");
+    }
+    if (newCategory.jenkel !== registration.snapshot_jenkel) {
+      throw new RegistrationStateError(
+        "Jenkel tidak cocok dengan kategori seni tujuan",
+      );
+    }
+    if (
+      newCategory.quota !== null &&
+      newCategory.used_count >= newCategory.quota &&
+      newCategory.id !== oldId
+    ) {
+      throw new RegistrationStateError("Kuota kategori seni tujuan penuh");
+    }
+
+    const members = await db
+      .select({
+        nik: registration_entry_members.snapshot_nik,
+        position: registration_entry_members.position,
+      })
+      .from(registration_entry_members)
+      .where(eq(registration_entry_members.entry_id, entryId))
+      .orderBy(asc(registration_entry_members.position));
+
+    if (members.length !== newCategory.team_size) {
+      throw new RegistrationStateError(
+        "Jumlah anggota tim tidak sesuai kategori tujuan",
+      );
+    }
+
+    if (oldId && oldId !== newCategory.id) {
+      statements.push(
+        db
+          .update(event_seni_categories)
+          .set({
+            used_count: sql`CASE WHEN ${event_seni_categories.used_count} >= 1 THEN ${event_seni_categories.used_count} - 1 ELSE 0 END`,
+            updated_at: nowIso,
+          })
+          .where(eq(event_seni_categories.id, oldId)),
+        db
+          .update(event_seni_categories)
+          .set({
+            used_count: sql`${event_seni_categories.used_count} + 1`,
+            updated_at: nowIso,
+          })
+          .where(eq(event_seni_categories.id, newCategory.id)),
+      );
+    }
+
+    for (const member of members) {
+      statements.push(
+        db.insert(event_athlete_claims).values({
+          id: ulid(),
+          event_id: registration.event_id,
+          nik: member.nik,
+          scope_key: `seni:${newCategory.id}`,
+          registration_entry_id: entryId,
+          created_at: nowIso,
+        }),
+      );
+    }
+
+    statements.push(
+      db
+        .update(registration_entries)
+        .set({
+          tanding_class_id: null,
+          seni_category_id: newCategory.id,
+          snapshot_category_name: newCategory.name,
+          snapshot_age_category:
+            ageCategoryName.get(newCategory.age_category_id) ?? "",
+          snapshot_jenkel: newCategory.jenkel,
+          updated_at: nowIso,
+        })
+        .where(eq(registration_entries.id, entryId)),
+      db.insert(audit_logs).values({
+        id: ulid(),
+        actor_user_id: options.actorUserId,
+        actor_role: options.isPlatformAdmin ? "platform_admin" : "organizer",
+        organizer_id: organizerId,
+        event_id: registration.event_id,
+        action: "registration.correct",
+        target_type: "registration_entry",
+        target_id: entryId,
+        meta_json: JSON.stringify({
+          discipline: "seni",
+          old_category_id: oldId,
+          old_category_name: entry.snapshot_category_name,
+          new_category_id: newCategory.id,
+          new_category_name: newCategory.name,
+        }),
+        ip: options.ip ?? null,
+        created_at: nowIso,
+      }),
+    );
+  }
+
+  try {
+    await db.batch(
+      statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]],
+    );
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes("QUOTA_FULL")
+    ) {
+      throw new RegistrationStateError("Kuota kategori tujuan penuh");
+    }
+    throw error;
+  }
 }

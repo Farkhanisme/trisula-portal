@@ -7,6 +7,7 @@ import { requireOrganizerMutation } from "../lib/auth/guards";
 import {
   RegistrationForbiddenError,
   RegistrationStateError,
+  correctEntry,
   rejectRegistration,
   verifyRegistration,
 } from "../lib/registration/release";
@@ -92,4 +93,32 @@ export async function rejectRegistrationAction(
   revalidatePath(path);
   revalidatePath(`/org/event/${eventId}/verifikasi`);
   redirect(`${path}?rejected=1`);
+}
+export async function correctEntryAction(formData: FormData): Promise<void> {
+  const eventId = field(formData, "event_id");
+  const entryId = field(formData, "entry_id");
+  const submissionId = field(formData, "submission_id");
+  const newCategoryId = field(formData, "new_category_id");
+  const path = `/org/event/${eventId}/verifikasi/${submissionId}`;
+  const context = await requireOrganizerMutation(eventId);
+
+  if (!entryId || !newCategoryId) {
+    redirect(path);
+  }
+
+  try {
+    await correctEntry(entryId, newCategoryId, {
+      actorUserId: context.user.id,
+      isPlatformAdmin: context.user.is_platform_admin === 1,
+      ip: await requestIp(),
+    });
+  } catch (error) {
+    if (error instanceof RegistrationStateError) fail(path, "correct");
+    if (error instanceof RegistrationForbiddenError) fail(path, "akses");
+    fail(path, "gagal");
+  }
+
+  revalidatePath(path);
+  revalidatePath(`/org/event/${eventId}/verifikasi`);
+  redirect(`${path}?corrected=1`);
 }

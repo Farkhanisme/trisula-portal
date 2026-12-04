@@ -1,11 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { organizerCancelSubmissionAction } from "@/actions/registrations";
 import {
   rejectRegistrationAction,
   verifyRegistrationAction,
 } from "@/actions/verification";
+import { CorrectEntry } from "@/components/verification/CorrectEntry";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import {
+  event_age_categories,
+  event_seni_categories,
+  event_tanding_classes,
+} from "@/lib/db/schema";
 import { getVerificationDetail } from "@/lib/registration/verification-queries";
 
 const SUBMISSION_STATUS: Record<string, string> = {
@@ -28,6 +36,8 @@ const INVOICE_STATUS: Record<string, string> = {
 const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
   cancelled: { tone: "ok", text: "Pengajuan berhasil dibatalkan." },
   verified: { tone: "ok", text: "Registrasi berhasil diverifikasi." },
+  corrected: { tone: "ok", text: "Kategori entry berhasil dikoreksi." },
+  correct: { tone: "error", text: "Koreksi gagal: kategori tujuan tidak valid atau penuh." },
   rejected: { tone: "ok", text: "Registrasi berhasil ditolak." },
   status: {
     tone: "error",
@@ -75,7 +85,38 @@ export default async function VerificationDetailPage({
     notFound();
   }
 
-  const messageKey = first(query.cancelled)
+  const db = getDb();
+  const [ageCategories, classes, seni] = await Promise.all([
+    db
+      .select()
+      .from(event_age_categories)
+      .where(eq(event_age_categories.event_id, id)),
+    db
+      .select()
+      .from(event_tanding_classes)
+      .where(eq(event_tanding_classes.event_id, id)),
+    db
+      .select()
+      .from(event_seni_categories)
+      .where(eq(event_seni_categories.event_id, id)),
+  ]);
+  const ageName = new Map(ageCategories.map((row) => [row.id, row.name]));
+  const tandingOptions = classes
+    .filter((row) => row.is_active === 1)
+    .map((row) => ({
+      id: row.id,
+      label: `${ageName.get(row.age_category_id) ?? ""} · ${row.name} (${row.jenkel})`,
+    }));
+  const seniOptions = seni
+    .filter((row) => row.is_active === 1)
+    .map((row) => ({
+      id: row.id,
+      label: `${ageName.get(row.age_category_id) ?? ""} · ${row.name} (${row.jenkel}, ${row.kategori_seni})`,
+    }));
+
+  const messageKey = first(query.corrected)
+    ? "corrected"
+    : first(query.cancelled)
     ? "cancelled"
     : first(query.verified)
       ? "verified"
@@ -237,6 +278,23 @@ export default async function VerificationDetailPage({
                   {entry.snapshot_category_name} · Rp{" "}
                   {entry.fee_amount.toLocaleString("id-ID")}
                   {members.length > 1 ? ` · ${members.length} atlet` : ""}
+                  {context.isSupport ? null : (
+                    <CorrectEntry
+                      currentId={
+                        entry.discipline === "tanding"
+                          ? entry.tanding_class_id
+                          : entry.seni_category_id
+                      }
+                      entryId={entry.id}
+                      eventId={id}
+                      options={
+                        entry.discipline === "tanding"
+                          ? tandingOptions
+                          : seniOptions
+                      }
+                      submissionId={detail.submission.id}
+                    />
+                  )}
                 </li>
               ))}
               {entries.length === 0 ? (
