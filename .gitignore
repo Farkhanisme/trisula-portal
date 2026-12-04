@@ -12,6 +12,8 @@ test-results/
 
 e2e.db
 e2e.db-*
+local.db
+local.db-*
 test-results/
 
 *.log
