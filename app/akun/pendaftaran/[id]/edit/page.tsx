@@ -1,0 +1,154 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import {
+  Wizard,
+  type WizardClass,
+  type WizardSeni,
+} from "@/components/registration/Wizard";
+import { requireUser } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import {
+  athlete_profiles,
+  event_age_categories,
+  event_seni_categories,
+  event_tanding_classes,
+} from "@/lib/db/schema";
+import { getUserSubmissionDetail } from "@/lib/registration/queries";
+import type { AthleteSelection } from "@/lib/registration/submit";
+
+type PageProps = {
+  params: Promise<{ id: string }>;
+};
+
+export default async function EditSubmissionPage({ params }: PageProps) {
+  const auth = await requireUser();
+  const { id } = await params;
+
+  const detail = await getUserSubmissionDetail(id, auth.user.id);
+  if (!detail) {
+    notFound();
+  }
+
+  const hasVerifiedOrRejected = detail.registrations.some(
+    (row) =>
+      row.registration.status === "verified" ||
+      row.registration.status === "rejected",
+  );
+  const locked =
+    hasVerifiedOrRejected ||
+    detail.submission.status === "cancelled" ||
+    (detail.invoice !== null &&
+      (detail.invoice.status !== "unpaid" ||
+        detail.invoice.proof_file_id !== null));
+
+  if (locked) {
+    redirect(`/akun/pendaftaran/${id}?error=terkunci`);
+  }
+
+  const db = getDb();
+  const [athletes, ageCategories, classes, seni] = await Promise.all([
+    db
+      .select()
+      .from(athlete_profiles)
+      .where(eq(athlete_profiles.user_id, auth.user.id)),
+    db
+      .select()
+      .from(event_age_categories)
+      .where(eq(event_age_categories.event_id, detail.event.id)),
+    db
+      .select()
+      .from(event_tanding_classes)
+      .where(eq(event_tanding_classes.event_id, detail.event.id)),
+    db
+      .select()
+      .from(event_seni_categories)
+      .where(eq(event_seni_categories.event_id, detail.event.id)),
+  ]);
+
+  const ageName = new Map(ageCategories.map((row) => [row.id, row.name]));
+
+  const wizardClasses: WizardClass[] = classes
+    .filter((row) => row.is_active === 1)
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      jenkel: row.jenkel,
+      ageCategory: ageName.get(row.age_category_id) ?? "",
+      feeOverride: row.fee_override,
+      quota: row.quota,
+      used: row.used_count,
+    }));
+
+  const wizardSeni: WizardSeni[] = seni
+    .filter((row) => row.is_active === 1)
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      jenkel: row.jenkel,
+      ageCategory: ageName.get(row.age_category_id) ?? "",
+      kategoriSeni: row.kategori_seni,
+      teamSize: row.team_size,
+      feeOverride: row.fee_override,
+      quota: row.quota,
+      used: row.used_count,
+    }));
+
+  const initialPayload: AthleteSelection[] = detail.registrations.map(
+    ({ registration, entries }) => ({
+      athleteId: registration.athlete_profile_id,
+      kontingen: registration.snapshot_kontingen,
+      pelatih: registration.snapshot_pelatih,
+      noPelatih: registration.snapshot_no_pelatih,
+      entries: entries.map(({ entry, members }) =>
+        entry.discipline === "tanding"
+          ? {
+              discipline: "tanding" as const,
+              classId: entry.tanding_class_id ?? "",
+            }
+          : {
+              discipline: "seni" as const,
+              seniCategoryId: entry.seni_category_id ?? "",
+              participantIds: members.map(
+                (member) => member.athlete_profile_id,
+              ),
+            },
+      ),
+    }),
+  );
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+      <div className="space-y-2">
+        <Link
+          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          href={`/akun/pendaftaran/${id}`}
+        >
+          ← Kembali ke pengajuan
+        </Link>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Edit pengajuan
+        </h1>
+        <p className="text-slate-400">{detail.event.name}</p>
+      </div>
+
+      <Wizard
+        athletes={athletes.map((row) => ({
+          id: row.id,
+          nama: row.nama,
+          jenkel: row.jenkel,
+        }))}
+        classes={wizardClasses}
+        eventName={detail.event.name}
+        eventSlug={detail.event.slug}
+        feePerEntry={detail.event.fee_per_entry}
+        initialPayload={initialPayload}
+        mode="edit"
+        seniCategories={wizardSeni}
+        seniMode={detail.event.seni_mode === "multiple" ? "multiple" : "single"}
+        submissionId={detail.submission.id}
+        submissionStatus={detail.submission.status}
+      />
+    </main>
+  );
+}

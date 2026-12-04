@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOrganizerMutation, requireUser } from "../lib/auth/guards";
 import { getDb } from "../lib/db/client";
-import { events } from "../lib/db/schema";
+import { events, submissions } from "../lib/db/schema";
 import {
   RegistrationClaimError,
   RegistrationNotFoundError,
@@ -22,6 +22,11 @@ import {
   cancelSubmission,
   organizerCancelSubmission,
 } from "../lib/registration/cancel";
+import {
+  SubmissionNotFoundError as UpdateSubmissionNotFoundError,
+  SubmissionStateError as UpdateSubmissionStateError,
+  updateSubmission,
+} from "../lib/registration/update";
 
 export type RegistrationActionState = { error?: string } | null;
 
@@ -47,6 +52,10 @@ function messageFor(error: unknown): string {
     return error.errors.map((item) => item.message).join("; ");
   }
   if (error instanceof RegistrationNotFoundError) return error.message;
+  if (error instanceof UpdateSubmissionStateError) return error.message;
+  if (error instanceof UpdateSubmissionNotFoundError) {
+    return "Pengajuan tidak ditemukan.";
+  }
   return "Pendaftaran gagal diproses. Coba lagi.";
 }
 
@@ -168,4 +177,62 @@ export async function organizerCancelSubmissionAction(
   revalidatePath(`/org/event/${eventId}/verifikasi`);
   revalidatePath(detailPath);
   redirect(`/org/event/${eventId}/verifikasi?cancelled=1`);
+}
+
+
+export async function editSubmissionFormAction(
+  _previous: RegistrationActionState,
+  formData: FormData,
+): Promise<RegistrationActionState> {
+  const auth = await requireUser();
+  const submissionId = field(formData, "submission_id");
+  const intent = field(formData, "intent");
+  const athletes = parseAthletes(field(formData, "payload"));
+
+  if (!submissionId || !athletes) {
+    return { error: "Data pendaftaran tidak valid." };
+  }
+
+  const db = getDb();
+  const [submission] = await db
+    .select()
+    .from(submissions)
+    .where(eq(submissions.id, submissionId))
+    .limit(1);
+
+  if (!submission || submission.user_id !== auth.user.id) {
+    return { error: "Pengajuan tidak ditemukan." };
+  }
+
+  try {
+    if (submission.status === "draft") {
+      if (intent === "draft") {
+        await saveDraft({
+          userId: auth.user.id,
+          eventId: submission.event_id,
+          submissionId,
+          athletes,
+        });
+      } else {
+        await submitRegistration({
+          userId: auth.user.id,
+          eventId: submission.event_id,
+          submissionId,
+          athletes,
+        });
+      }
+    } else {
+      await updateSubmission(submissionId, {
+        userId: auth.user.id,
+        athletes,
+      });
+    }
+  } catch (error) {
+    return { error: messageFor(error) };
+  }
+
+  revalidatePath("/akun");
+  revalidatePath("/akun/pendaftaran");
+  revalidatePath(`/akun/pendaftaran/${submissionId}`);
+  redirect(`/akun/pendaftaran/${submissionId}?updated=1`);
 }

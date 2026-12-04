@@ -32,6 +32,10 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
     text: "Pengajuan tidak bisa dibatalkan. Hubungi panitia bila invoice sudah diproses.",
   },
   akses: { tone: "error", text: "Anda tidak berhak membatalkan pengajuan ini." },
+  terkunci: {
+    tone: "error",
+    text: "Entri terkunci karena bukti sudah diunggah atau pembayaran sudah diproses.",
+  },
   gagal: { tone: "error", text: "Pembatalan gagal. Coba lagi." },
 };
 
@@ -72,6 +76,12 @@ export default async function RegistrationDetailPage({
     detail.submission.status !== "cancelled" &&
     (invoiceStatus === "unpaid" || invoiceStatus === "rejected") &&
     !hasVerifiedOrRejected;
+  const editable =
+    detail.submission.status !== "cancelled" &&
+    !hasVerifiedOrRejected &&
+    (!detail.invoice ||
+      (detail.invoice.status === "unpaid" &&
+        detail.invoice.proof_file_id === null));
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
@@ -93,6 +103,14 @@ export default async function RegistrationDetailPage({
             ? ` · Invoice: ${INVOICE_STATUS[invoiceStatus] ?? invoiceStatus}`
             : ""}
         </p>
+        {editable ? (
+          <Link
+            className="inline-block rounded-full border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/10"
+            href={`/akun/pendaftaran/${id}/edit`}
+          >
+            Edit entri
+          </Link>
+        ) : null}
       </div>
 
       {message ? (

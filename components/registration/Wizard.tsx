@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import {
+  editSubmissionFormAction,
   submitRegistrationFormAction,
   type RegistrationActionState,
 } from "@/actions/registrations";
@@ -36,6 +37,10 @@ type WizardProps = {
   athletes: WizardAthlete[];
   classes: WizardClass[];
   seniCategories: WizardSeni[];
+  mode?: "create" | "edit";
+  submissionId?: string;
+  submissionStatus?: string;
+  initialPayload?: AthleteSelection[];
 };
 
 type AthleteState = {
@@ -60,6 +65,36 @@ function remaining(quota: number | null, used: number): string {
   return quota == null ? "Tanpa batas" : String(Math.max(quota - used, 0));
 }
 
+function stateFromPayload(payload: AthleteSelection[] | undefined): {
+  ids: string[];
+  details: Record<string, AthleteState>;
+} {
+  const ids: string[] = [];
+  const details: Record<string, AthleteState> = {};
+
+  for (const selection of payload ?? []) {
+    ids.push(selection.athleteId);
+    const state = emptyState();
+    state.kontingen = selection.kontingen ?? "";
+    state.pelatih = selection.pelatih ?? "";
+    state.noPelatih = selection.noPelatih ?? "";
+
+    for (const entry of selection.entries) {
+      if (entry.discipline === "tanding") {
+        state.tandingClassId = entry.classId;
+      } else {
+        state.seni[entry.seniCategoryId] = entry.participantIds.filter(
+          (id) => id !== selection.athleteId,
+        );
+      }
+    }
+
+    details[selection.athleteId] = state;
+  }
+
+  return { ids, details };
+}
+
 export function Wizard({
   eventSlug,
   eventName,
@@ -68,14 +103,25 @@ export function Wizard({
   athletes,
   classes,
   seniCategories,
+  mode = "create",
+  submissionId,
+  submissionStatus,
+  initialPayload,
 }: WizardProps) {
+  const isEdit = mode === "edit";
+  const initial = useMemo(
+    () => stateFromPayload(initialPayload),
+    [initialPayload],
+  );
   const [state, formAction, pending] = useActionState<
     RegistrationActionState,
     FormData
-  >(submitRegistrationFormAction, null);
+  >(isEdit ? editSubmissionFormAction : submitRegistrationFormAction, null);
   const [step, setStep] = useState(1);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [details, setDetails] = useState<Record<string, AthleteState>>({});
+  const [selectedIds, setSelectedIds] = useState<string[]>(initial.ids);
+  const [details, setDetails] = useState<Record<string, AthleteState>>(
+    initial.details,
+  );
 
   const selected = athletes.filter((athlete) =>
     selectedIds.includes(athlete.id),
@@ -455,6 +501,9 @@ export function Wizard({
         <form action={formAction} className="space-y-4">
           <input name="event_slug" type="hidden" value={eventSlug} />
           <input name="payload" type="hidden" value={JSON.stringify(payload)} />
+          {isEdit && submissionId ? (
+            <input name="submission_id" type="hidden" value={submissionId} />
+          ) : null}
 
           <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
             <h2 className="text-lg font-semibold">Tinjau pendaftaran</h2>
@@ -531,24 +580,38 @@ export function Wizard({
               Kembali
             </button>
             <div className="flex flex-wrap gap-2">
-              <button
-                className={subtleButtonClass}
-                disabled={pending || payload.length === 0}
-                name="intent"
-                type="submit"
-                value="draft"
-              >
-                Simpan draft
-              </button>
-              <button
-                className={buttonClass}
-                disabled={pending || payload.length === 0}
-                name="intent"
-                type="submit"
-                value="submit"
-              >
-                {pending ? "Memproses…" : "Ajukan pendaftaran"}
-              </button>
+              {isEdit && submissionStatus !== "draft" ? (
+                <button
+                  className={buttonClass}
+                  disabled={pending || payload.length === 0}
+                  name="intent"
+                  type="submit"
+                  value="update"
+                >
+                  {pending ? "Memproses…" : "Simpan perubahan"}
+                </button>
+              ) : (
+                <>
+                  <button
+                    className={subtleButtonClass}
+                    disabled={pending || payload.length === 0}
+                    name="intent"
+                    type="submit"
+                    value="draft"
+                  >
+                    Simpan draft
+                  </button>
+                  <button
+                    className={buttonClass}
+                    disabled={pending || payload.length === 0}
+                    name="intent"
+                    type="submit"
+                    value="submit"
+                  >
+                    {pending ? "Memproses…" : "Ajukan pendaftaran"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </form>
