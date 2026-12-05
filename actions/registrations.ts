@@ -27,6 +27,10 @@ import {
   SubmissionStateError as UpdateSubmissionStateError,
   updateSubmission,
 } from "../lib/registration/update";
+import {
+  RecommendationLetterError,
+  saveRecommendationLetter,
+} from "../lib/registration/letter";
 
 export type RegistrationActionState = { error?: string } | null;
 
@@ -59,6 +63,34 @@ function messageFor(error: unknown): string {
   return "Pendaftaran gagal diproses. Coba lagi.";
 }
 
+async function prepareRecommendationLetter(
+  formData: FormData,
+  userId: string,
+  event: { id: string; organizer_id: string },
+): Promise<{ fileId?: string; error?: string }> {
+  const file = formData.get("recommendation_letter");
+  if (!(file instanceof File) || file.size === 0) {
+    return {};
+  }
+
+  try {
+    const saved = await saveRecommendationLetter({
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      filename: file.name,
+      mime: file.type,
+      userId,
+      organizerId: event.organizer_id,
+      eventId: event.id,
+    });
+    return { fileId: saved.fileId };
+  } catch (error) {
+    if (error instanceof RecommendationLetterError) {
+      return { error: error.message };
+    }
+    return { error: "Gagal mengunggah surat rekomendasi. Coba lagi." };
+  }
+}
+
 export async function submitRegistrationFormAction(
   _previous: RegistrationActionState,
   formData: FormData,
@@ -83,6 +115,7 @@ export async function submitRegistrationFormAction(
     return { error: "Event tidak ditemukan." };
   }
 
+  const teamName = field(formData, "team_name");
   let savedDraft = false;
 
   try {
@@ -90,13 +123,25 @@ export async function submitRegistrationFormAction(
       await saveDraft({
         userId: auth.user.id,
         eventId: event.id,
+        teamName,
         athletes,
       });
       savedDraft = true;
     } else {
+      const letter = await prepareRecommendationLetter(
+        formData,
+        auth.user.id,
+        event,
+      );
+      if (letter.error) {
+        return { error: letter.error };
+      }
+
       await submitRegistration({
         userId: auth.user.id,
         eventId: event.id,
+        teamName,
+        recommendationFileId: letter.fileId,
         athletes,
       });
     }
@@ -204,6 +249,26 @@ export async function editSubmissionFormAction(
     return { error: "Pengajuan tidak ditemukan." };
   }
 
+  const [event] = await db
+    .select()
+    .from(events)
+    .where(eq(events.id, submission.event_id))
+    .limit(1);
+  if (!event) {
+    return { error: "Event tidak ditemukan." };
+  }
+
+  const teamName = field(formData, "team_name");
+  const shouldUploadLetter = !(
+    submission.status === "draft" && intent === "draft"
+  );
+  const letter = shouldUploadLetter
+    ? await prepareRecommendationLetter(formData, auth.user.id, event)
+    : {};
+  if (letter.error) {
+    return { error: letter.error };
+  }
+
   try {
     if (submission.status === "draft") {
       if (intent === "draft") {
@@ -211,6 +276,7 @@ export async function editSubmissionFormAction(
           userId: auth.user.id,
           eventId: submission.event_id,
           submissionId,
+          teamName,
           athletes,
         });
       } else {
@@ -218,12 +284,16 @@ export async function editSubmissionFormAction(
           userId: auth.user.id,
           eventId: submission.event_id,
           submissionId,
+          teamName,
+          recommendationFileId: letter.fileId,
           athletes,
         });
       }
     } else {
       await updateSubmission(submissionId, {
         userId: auth.user.id,
+        teamName,
+        recommendationFileId: letter.fileId,
         athletes,
       });
     }

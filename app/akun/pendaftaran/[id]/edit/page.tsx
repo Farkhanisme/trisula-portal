@@ -143,7 +143,14 @@ export default async function EditSubmissionPage({ params }: PageProps) {
         eventSlug={detail.event.slug}
         feePerEntry={detail.event.fee_per_entry}
         initialPayload={initialPayload}
+        initialTeamName={detail.submission.team_name}
+        existingRecommendationLetter={Boolean(
+          detail.submission.recommendation_file_id,
+        )}
         mode="edit"
+        recommendationLetterRequired={
+          detail.event.recommendation_letter_required === 1
+        }
         seniCategories={wizardSeni}
         seniMode={detail.event.seni_mode === "multiple" ? "multiple" : "single"}
         submissionId={detail.submission.id}

@@ -25,6 +25,7 @@ export type PublicEventRow = {
   logoFileId: string | null;
   feePerEntry: number;
   seniMode: string;
+  recommendationLetterRequired: number;
   organizerName: string;
   organizerSlug: string;
 };
@@ -60,6 +61,7 @@ export async function listPublicEvents(
       logoFileId: events.logo_file_id,
       feePerEntry: events.fee_per_entry,
       seniMode: events.seni_mode,
+      recommendationLetterRequired: events.recommendation_letter_required,
       organizerName: organizers.name,
       organizerSlug: organizers.slug,
     })
@@ -97,6 +99,7 @@ export async function getPublicEventBySlug(
       logoFileId: events.logo_file_id,
       feePerEntry: events.fee_per_entry,
       seniMode: events.seni_mode,
+      recommendationLetterRequired: events.recommendation_letter_required,
       organizerName: organizers.name,
       organizerSlug: organizers.slug,
     })

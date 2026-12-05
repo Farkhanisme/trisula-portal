@@ -18,6 +18,7 @@ export type VerificationFilters = {
 export type VerificationRow = {
   id: string;
   status: string;
+  teamName: string | null;
   submittedAt: string | null;
   createdAt: string;
   names: string;
@@ -50,6 +51,7 @@ export async function listVerificationRows(
     .select({
       id: submissions.id,
       status: submissions.status,
+      teamName: submissions.team_name,
       submittedAt: submissions.submitted_at,
       createdAt: submissions.created_at,
       names: sql<string>`COALESCE((SELECT group_concat(snapshot_nama, ', ') FROM registrations r WHERE r.submission_id = ${submissions.id}), '')`,

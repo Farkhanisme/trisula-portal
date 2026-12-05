@@ -34,6 +34,11 @@ function integer(formData: FormData, key: string): number {
   return Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
+function optionalBoolean(formData: FormData, key: string): boolean | undefined {
+  if (!formData.has(key)) return undefined;
+  return field(formData, key) === "1";
+}
+
 function fail(path: string, code: string): never {
   redirect(`${path}?error=${code}`);
 }
@@ -88,6 +93,10 @@ export async function createEventAction(formData: FormData): Promise<void> {
       contactPhone: optional(formData, "contact_phone"),
       rulesText: optional(formData, "rules_text"),
       feePerEntry: integer(formData, "fee_per_entry"),
+      recommendationLetterRequired: optionalBoolean(
+        formData,
+        "recommendation_letter_required",
+      ),
     });
   } catch (error) {
     mapError(error, "/org/event/baru");
@@ -122,6 +131,10 @@ export async function updateEventAction(formData: FormData): Promise<void> {
       contactPhone: optional(formData, "contact_phone"),
       rulesText: optional(formData, "rules_text"),
       feePerEntry: integer(formData, "fee_per_entry"),
+      recommendationLetterRequired: optionalBoolean(
+        formData,
+        "recommendation_letter_required",
+      ),
     });
   } catch (error) {
     mapError(error, path);

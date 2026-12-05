@@ -136,6 +136,9 @@ export const events = sqliteTable(
     fee_per_entry: integer("fee_per_entry").notNull().default(0),
     invoice_seq: integer("invoice_seq").notNull().default(0),
     seni_mode: text("seni_mode").notNull().default("single"),
+    recommendation_letter_required: integer("recommendation_letter_required")
+      .notNull()
+      .default(0),
     config_frozen_at: text("config_frozen_at"),
     last_export_version: integer("last_export_version").notNull().default(0),
     created_at: text("created_at").notNull(),
@@ -234,6 +237,10 @@ export const submissions = sqliteTable(
       .notNull()
       .references(() => users.id),
     status: text("status").notNull().default("draft"),
+    team_name: text("team_name"),
+    recommendation_file_id: text("recommendation_file_id").references(
+      () => files.id,
+    ),
     submitted_at: text("submitted_at"),
     version: integer("version").notNull().default(1),
     created_at: text("created_at").notNull(),

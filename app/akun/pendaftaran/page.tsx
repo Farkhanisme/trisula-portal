@@ -64,6 +64,11 @@ export default async function MyRegistrationsPage() {
                     >
                       {row.eventName}
                     </Link>
+                    {row.teamName ? (
+                      <span className="block text-xs text-muted">
+                        {row.teamName}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-muted">
                     {SUBMISSION_STATUS[row.status] ?? row.status}

@@ -15,6 +15,7 @@ export type UserSubmissionRow = {
   eventName: string;
   eventSlug: string;
   status: string;
+  teamName: string | null;
   submittedAt: string | null;
   createdAt: string;
   invoiceId: string | null;
@@ -35,6 +36,7 @@ export async function listUserSubmissions(
       eventName: events.name,
       eventSlug: events.slug,
       status: submissions.status,
+      teamName: submissions.team_name,
       submittedAt: submissions.submitted_at,
       createdAt: submissions.created_at,
       invoiceId: invoices.id,

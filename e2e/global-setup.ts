@@ -7,7 +7,11 @@ export const ADMIN_USERNAME = "platform.admin";
 export const ADMIN_PASSWORD = "AdminAwal123";
 
 const dbFile = path.join(process.cwd(), "e2e.db");
-const migrationFiles = ["0001_init.sql", "0002_quota_triggers.sql"];
+const migrationFiles = [
+  "0001_init.sql",
+  "0002_quota_triggers.sql",
+  "0003_recommendation_letter.sql",
+];
 
 export default async function globalSetup() {
   rmSync(dbFile, { force: true });

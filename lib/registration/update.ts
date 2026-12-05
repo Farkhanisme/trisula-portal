@@ -6,6 +6,7 @@ import {
   event_athlete_claims,
   event_seni_categories,
   event_tanding_classes,
+  files,
   invoices,
   registration_entries,
   registration_entry_members,
@@ -20,6 +21,7 @@ import {
   assertSelectionsHaveEntries,
   loadConfig,
   planEntries,
+  RegistrationValidationError,
   validateAthletes,
   type AthleteSelection,
 } from "./submit";
@@ -41,6 +43,8 @@ export class SubmissionNotFoundError extends Error {
 export type UpdateSubmissionInput = {
   userId: string;
   athletes: AthleteSelection[];
+  teamName?: string | null;
+  recommendationFileId?: string | null;
   now?: Date;
   db?: Db;
 };
@@ -104,6 +108,43 @@ export async function updateSubmission(
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
   assertSelectionsHaveEntries(input.athletes);
+
+  const recommendationFileId =
+    input.recommendationFileId ?? submission.recommendation_file_id;
+
+  if (
+    config.event.recommendation_letter_required === 1 &&
+    !recommendationFileId
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_WAJIB",
+        message: "Surat rekomendasi kontingen wajib diunggah",
+      },
+    ]);
+  }
+
+  if (input.recommendationFileId) {
+    const [letter] = await db
+      .select()
+      .from(files)
+      .where(eq(files.id, input.recommendationFileId))
+      .limit(1);
+
+    if (
+      !letter ||
+      letter.kind !== "recommendation_letter" ||
+      letter.event_id !== submission.event_id ||
+      letter.uploader_user_id !== input.userId
+    ) {
+      throw new RegistrationValidationError([
+        {
+          code: "SURAT_REKOMENDASI_TIDAK_VALID",
+          message: "Surat rekomendasi tidak valid",
+        },
+      ]);
+    }
+  }
 
   const plan = planEntries(config, input.athletes);
 
@@ -306,7 +347,14 @@ export async function updateSubmission(
       .where(eq(invoices.id, invoice.id)),
     db
       .update(submissions)
-      .set({ status: "submitted", updated_at: nowIso })
+      .set({
+        status: "submitted",
+        recommendation_file_id: recommendationFileId,
+        ...(input.teamName !== undefined
+          ? { team_name: input.teamName?.trim() || null }
+          : {}),
+        updated_at: nowIso,
+      })
       .where(eq(submissions.id, submissionId)),
   );
 

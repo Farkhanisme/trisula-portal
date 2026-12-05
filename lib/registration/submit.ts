@@ -10,6 +10,7 @@ import {
   event_seni_categories,
   event_tanding_classes,
   events,
+  files,
   invoices,
   organizers,
   registration_entries,
@@ -84,6 +85,8 @@ export type DraftInput = {
   userId: string;
   eventId: string;
   submissionId?: string;
+  teamName?: string | null;
+  recommendationFileId?: string | null;
   athletes: AthleteSelection[];
   now?: Date;
   db?: Db;
@@ -495,6 +498,7 @@ function submissionStatements(
   submissionId: string,
   nowIso: string,
   status: "draft" | "submitted",
+  recommendationFileId: string | null,
 ): { statements: BatchItem<"sqlite">[]; updateIndex: number } {
   const statements: BatchItem<"sqlite">[] = [];
   let updateIndex = -1;
@@ -521,6 +525,10 @@ function submissionStatements(
         .set({
           status,
           submitted_at: status === "submitted" ? nowIso : null,
+          recommendation_file_id: recommendationFileId,
+          ...(input.teamName !== undefined
+            ? { team_name: input.teamName?.trim() || null }
+            : {}),
           version: sql`${submissions.version} + 1`,
           updated_at: nowIso,
         })
@@ -533,6 +541,8 @@ function submissionStatements(
         event_id: input.eventId,
         user_id: input.userId,
         status,
+        team_name: input.teamName?.trim() || null,
+        recommendation_file_id: recommendationFileId,
         submitted_at: status === "submitted" ? nowIso : null,
         version: 1,
         created_at: nowIso,
@@ -600,6 +610,7 @@ export async function saveDraft(input: DraftInput): Promise<{
 
   const plan = planEntries(config, input.athletes);
   const submissionId = input.submissionId ?? ulid();
+  let existingLetter: string | null = null;
 
   if (input.submissionId) {
     const [existing] = await db
@@ -616,7 +627,10 @@ export async function saveDraft(input: DraftInput): Promise<{
     ) {
       throw new RegistrationNotFoundError("Draft tidak ditemukan");
     }
+    existingLetter = existing.recommendation_file_id;
   }
+
+  const recommendationFileId = input.recommendationFileId ?? existingLetter;
 
   const { statements } = submissionStatements(
     db,
@@ -624,6 +638,7 @@ export async function saveDraft(input: DraftInput): Promise<{
     submissionId,
     nowIso,
     "draft",
+    recommendationFileId,
   );
 
   for (const registration of plan) {
@@ -710,6 +725,7 @@ export async function submitRegistration(
   assertEligibility(config, input.athletes, claimErrors);
 
   const submissionId = input.submissionId ?? ulid();
+  let existingLetter: string | null = null;
 
   if (input.submissionId) {
     const [existing] = await db
@@ -726,6 +742,40 @@ export async function submitRegistration(
     ) {
       throw new RegistrationNotFoundError("Draft tidak ditemukan");
     }
+    existingLetter = existing.recommendation_file_id;
+  }
+
+  const recommendationFileId = input.recommendationFileId ?? existingLetter;
+
+  if (config.event.recommendation_letter_required === 1 && !recommendationFileId) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_WAJIB",
+        message: "Surat rekomendasi kontingen wajib diunggah",
+      },
+    ]);
+  }
+
+  if (input.recommendationFileId) {
+    const [letter] = await db
+      .select()
+      .from(files)
+      .where(eq(files.id, input.recommendationFileId))
+      .limit(1);
+
+    if (
+      !letter ||
+      letter.kind !== "recommendation_letter" ||
+      letter.event_id !== input.eventId ||
+      letter.uploader_user_id !== input.userId
+    ) {
+      throw new RegistrationValidationError([
+        {
+          code: "SURAT_REKOMENDASI_TIDAK_VALID",
+          message: "Surat rekomendasi tidak valid",
+        },
+      ]);
+    }
   }
 
   const { statements } = submissionStatements(
@@ -734,6 +784,7 @@ export async function submitRegistration(
     submissionId,
     nowIso,
     "submitted",
+    recommendationFileId,
   );
 
   for (const registration of plan) {

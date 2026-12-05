@@ -182,6 +182,14 @@ export default async function VerificationDetailPage({
           Detail pengajuan
         </h1>
         <p className="text-muted">{detail.event.name}</p>
+        {detail.submission.team_name ? (
+          <p className="text-sm text-muted">
+            Nama tim:{" "}
+            <span className="font-medium text-foreground">
+              {detail.submission.team_name}
+            </span>
+          </p>
+        ) : null}
       </div>
 
       {message ? (
@@ -240,6 +248,14 @@ export default async function VerificationDetailPage({
             href={`/api/files/${detail.invoice.proof_file_id}`}
           >
             Lihat bukti bayar
+          </a>
+        ) : null}
+        {detail.submission.recommendation_file_id ? (
+          <a
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/api/files/${detail.submission.recommendation_file_id}`}
+          >
+            Lihat surat rekomendasi
           </a>
         ) : null}
       </section>

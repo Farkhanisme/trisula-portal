@@ -147,6 +147,9 @@ export default async function RegistrationWizardPage({
           eventName={event.name}
           eventSlug={event.slug}
           feePerEntry={event.feePerEntry}
+          recommendationLetterRequired={
+            event.recommendationLetterRequired === 1
+          }
           seniCategories={wizardSeni}
           seniMode={event.seniMode === "multiple" ? "multiple" : "single"}
         />
