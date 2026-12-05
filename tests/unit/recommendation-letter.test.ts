@@ -7,6 +7,7 @@ import {
   files,
   organizer_members,
   organizers,
+  submissions,
   users,
 } from "../../lib/db/schema";
 import { FileAccessDeniedError, getAuthorizedFile } from "../../lib/files";
@@ -232,5 +233,36 @@ describe("surat rekomendasi", () => {
     expect(
       await db.select().from(files).where(eq(files.id, fileId)),
     ).toHaveLength(0);
+  });
+
+  test("tidak menghapus surat yang sudah tertaut ke submission", async () => {
+    const { fileId } = await saveRecommendationLetter({
+      bytes: new Uint8Array([1]),
+      filename: "surat.pdf",
+      mime: "application/pdf",
+      userId: "u1",
+      organizerId: "o1",
+      eventId: "e1",
+      db,
+      upload: fakeUpload,
+    });
+    await db.insert(submissions).values({
+      id: "s-linked",
+      event_id: "e1",
+      user_id: "u1",
+      status: "submitted",
+      recommendation_file_id: fileId,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+
+    await deleteRecommendationLetter(fileId, {
+      db,
+      deleteMessage: async () => {},
+    });
+
+    expect(
+      await db.select().from(files).where(eq(files.id, fileId)),
+    ).toHaveLength(1);
   });
 });

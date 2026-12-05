@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { getDb } from "../db/client";
-import { files } from "../db/schema";
+import { files, submissions } from "../db/schema";
 import { saveFile } from "../files";
 import { deleteTelegramMessage } from "../telegram";
 
@@ -123,6 +123,16 @@ export async function deleteRecommendationLetter(
     .limit(1);
 
   if (!letter || letter.kind !== "recommendation_letter") {
+    return;
+  }
+
+  const [linked] = await db
+    .select({ id: submissions.id })
+    .from(submissions)
+    .where(eq(submissions.recommendation_file_id, fileId))
+    .limit(1);
+
+  if (linked) {
     return;
   }
 
