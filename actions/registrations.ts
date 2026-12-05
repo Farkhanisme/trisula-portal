@@ -12,6 +12,8 @@ import {
   RegistrationQuotaError,
   RegistrationValidationError,
   RegistrationWindowError,
+  assertEventOpen,
+  loadConfig,
   saveDraft,
   submitRegistration,
   type AthleteSelection,
@@ -29,6 +31,7 @@ import {
 } from "../lib/registration/update";
 import {
   RecommendationLetterError,
+  deleteRecommendationLetter,
   saveRecommendationLetter,
 } from "../lib/registration/letter";
 
@@ -91,6 +94,15 @@ async function prepareRecommendationLetter(
   }
 }
 
+async function cleanupRecommendationLetter(fileId?: string): Promise<void> {
+  if (!fileId) return;
+  try {
+    await deleteRecommendationLetter(fileId);
+  } catch {
+    // Best-effort cleanup; never mask the original submission error.
+  }
+}
+
 export async function submitRegistrationFormAction(
   _previous: RegistrationActionState,
   formData: FormData,
@@ -117,6 +129,7 @@ export async function submitRegistrationFormAction(
 
   const teamName = field(formData, "team_name");
   let savedDraft = false;
+  let letterFileId: string | undefined;
 
   try {
     if (intent === "draft") {
@@ -128,6 +141,9 @@ export async function submitRegistrationFormAction(
       });
       savedDraft = true;
     } else {
+      const config = await loadConfig(auth.user.id, event.id, db);
+      assertEventOpen(config, new Date(), true);
+
       const letter = await prepareRecommendationLetter(
         formData,
         auth.user.id,
@@ -136,6 +152,7 @@ export async function submitRegistrationFormAction(
       if (letter.error) {
         return { error: letter.error };
       }
+      letterFileId = letter.fileId;
 
       await submitRegistration({
         userId: auth.user.id,
@@ -146,6 +163,7 @@ export async function submitRegistrationFormAction(
       });
     }
   } catch (error) {
+    await cleanupRecommendationLetter(letterFileId);
     return { error: messageFor(error) };
   }
 
@@ -262,14 +280,24 @@ export async function editSubmissionFormAction(
   const shouldUploadLetter = !(
     submission.status === "draft" && intent === "draft"
   );
-  const letter = shouldUploadLetter
-    ? await prepareRecommendationLetter(formData, auth.user.id, event)
-    : {};
-  if (letter.error) {
-    return { error: letter.error };
-  }
+  let letterFileId: string | undefined;
 
   try {
+    if (shouldUploadLetter) {
+      const config = await loadConfig(auth.user.id, submission.event_id, db);
+      assertEventOpen(config, new Date(), true);
+
+      const letter = await prepareRecommendationLetter(
+        formData,
+        auth.user.id,
+        event,
+      );
+      if (letter.error) {
+        return { error: letter.error };
+      }
+      letterFileId = letter.fileId;
+    }
+
     if (submission.status === "draft") {
       if (intent === "draft") {
         await saveDraft({
@@ -285,7 +313,7 @@ export async function editSubmissionFormAction(
           eventId: submission.event_id,
           submissionId,
           teamName,
-          recommendationFileId: letter.fileId,
+          recommendationFileId: letterFileId,
           athletes,
         });
       }
@@ -293,11 +321,12 @@ export async function editSubmissionFormAction(
       await updateSubmission(submissionId, {
         userId: auth.user.id,
         teamName,
-        recommendationFileId: letter.fileId,
+        recommendationFileId: letterFileId,
         athletes,
       });
     }
   } catch (error) {
+    await cleanupRecommendationLetter(letterFileId);
     return { error: messageFor(error) };
   }
 

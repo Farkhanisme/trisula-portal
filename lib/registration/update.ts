@@ -6,7 +6,6 @@ import {
   event_athlete_claims,
   event_seni_categories,
   event_tanding_classes,
-  files,
   invoices,
   registration_entries,
   registration_entry_members,
@@ -20,11 +19,13 @@ import {
   assertQuota,
   assertSelectionsHaveEntries,
   loadConfig,
+  normalizeTeamName,
   planEntries,
   RegistrationValidationError,
   validateAthletes,
   type AthleteSelection,
 } from "./submit";
+import { isRecommendationLetterUsable } from "./letter";
 
 export class SubmissionStateError extends Error {
   constructor(message = "Pengajuan tidak bisa diubah pada status ini") {
@@ -124,26 +125,20 @@ export async function updateSubmission(
     ]);
   }
 
-  if (input.recommendationFileId) {
-    const [letter] = await db
-      .select()
-      .from(files)
-      .where(eq(files.id, input.recommendationFileId))
-      .limit(1);
-
-    if (
-      !letter ||
-      letter.kind !== "recommendation_letter" ||
-      letter.event_id !== submission.event_id ||
-      letter.uploader_user_id !== input.userId
-    ) {
-      throw new RegistrationValidationError([
-        {
-          code: "SURAT_REKOMENDASI_TIDAK_VALID",
-          message: "Surat rekomendasi tidak valid",
-        },
-      ]);
-    }
+  if (
+    recommendationFileId &&
+    !(await isRecommendationLetterUsable(
+      recommendationFileId,
+      { userId: input.userId, eventId: submission.event_id },
+      db,
+    ))
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_TIDAK_VALID",
+        message: "Surat rekomendasi tidak valid",
+      },
+    ]);
   }
 
   const plan = planEntries(config, input.athletes);
@@ -351,7 +346,7 @@ export async function updateSubmission(
         status: "submitted",
         recommendation_file_id: recommendationFileId,
         ...(input.teamName !== undefined
-          ? { team_name: input.teamName?.trim() || null }
+          ? { team_name: normalizeTeamName(input.teamName) }
           : {}),
         updated_at: nowIso,
       })

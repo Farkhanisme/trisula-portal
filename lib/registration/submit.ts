@@ -10,7 +10,6 @@ import {
   event_seni_categories,
   event_tanding_classes,
   events,
-  files,
   invoices,
   organizers,
   registration_entries,
@@ -23,6 +22,7 @@ import {
   type EligibilityError,
   type ProposalEntry,
 } from "./eligibility";
+import { isRecommendationLetterUsable } from "./letter";
 
 export class RegistrationValidationError extends Error {
   errors: EligibilityError[];
@@ -100,6 +100,15 @@ export type SubmitResult = {
   invoiceNumber: string;
   amount: number;
 };
+
+export const MAX_TEAM_NAME_CHARS = 100;
+
+export function normalizeTeamName(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.slice(0, MAX_TEAM_NAME_CHARS) : null;
+}
 
 export type AthleteRow = typeof athlete_profiles.$inferSelect;
 type EventRow = typeof events.$inferSelect;
@@ -527,7 +536,7 @@ function submissionStatements(
           submitted_at: status === "submitted" ? nowIso : null,
           recommendation_file_id: recommendationFileId,
           ...(input.teamName !== undefined
-            ? { team_name: input.teamName?.trim() || null }
+            ? { team_name: normalizeTeamName(input.teamName) }
             : {}),
           version: sql`${submissions.version} + 1`,
           updated_at: nowIso,
@@ -541,7 +550,7 @@ function submissionStatements(
         event_id: input.eventId,
         user_id: input.userId,
         status,
-        team_name: input.teamName?.trim() || null,
+        team_name: normalizeTeamName(input.teamName),
         recommendation_file_id: recommendationFileId,
         submitted_at: status === "submitted" ? nowIso : null,
         version: 1,
@@ -631,6 +640,22 @@ export async function saveDraft(input: DraftInput): Promise<{
   }
 
   const recommendationFileId = input.recommendationFileId ?? existingLetter;
+
+  if (
+    recommendationFileId &&
+    !(await isRecommendationLetterUsable(
+      recommendationFileId,
+      { userId: input.userId, eventId: input.eventId },
+      db,
+    ))
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_TIDAK_VALID",
+        message: "Surat rekomendasi tidak valid",
+      },
+    ]);
+  }
 
   const { statements } = submissionStatements(
     db,
@@ -756,26 +781,20 @@ export async function submitRegistration(
     ]);
   }
 
-  if (input.recommendationFileId) {
-    const [letter] = await db
-      .select()
-      .from(files)
-      .where(eq(files.id, input.recommendationFileId))
-      .limit(1);
-
-    if (
-      !letter ||
-      letter.kind !== "recommendation_letter" ||
-      letter.event_id !== input.eventId ||
-      letter.uploader_user_id !== input.userId
-    ) {
-      throw new RegistrationValidationError([
-        {
-          code: "SURAT_REKOMENDASI_TIDAK_VALID",
-          message: "Surat rekomendasi tidak valid",
-        },
-      ]);
-    }
+  if (
+    recommendationFileId &&
+    !(await isRecommendationLetterUsable(
+      recommendationFileId,
+      { userId: input.userId, eventId: input.eventId },
+      db,
+    ))
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_TIDAK_VALID",
+        message: "Surat rekomendasi tidak valid",
+      },
+    ]);
   }
 
   const { statements } = submissionStatements(

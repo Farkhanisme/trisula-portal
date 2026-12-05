@@ -600,6 +600,9 @@ export function Wizard({
               Satu surat berlaku untuk semua atlet dalam pengajuan ini. Format
               PDF, JPG, atau PNG, maksimal 4 MB.
             </p>
+            <p className="text-xs text-muted">
+              Surat diunggah saat Anda mengajukan, bukan saat menyimpan draft.
+            </p>
             {existingRecommendationLetter && !letterSelected ? (
               <p className="text-sm text-success-foreground">
                 Surat rekomendasi sudah diunggah. Pilih file baru untuk

@@ -1,5 +1,9 @@
+import { eq } from "drizzle-orm";
 import type { Db } from "../db/client";
+import { getDb } from "../db/client";
+import { files } from "../db/schema";
 import { saveFile } from "../files";
+import { deleteTelegramMessage } from "../telegram";
 
 export const MAX_RECOMMENDATION_LETTER_BYTES = 4 * 1024 * 1024;
 export const RECOMMENDATION_LETTER_MIME_TYPES = new Set([
@@ -72,4 +76,61 @@ export async function saveRecommendationLetter(
   });
 
   return { fileId: row.id };
+}
+
+/**
+ * True when `fileId` is a recommendation letter owned by `userId` for
+ * `eventId`. Used whenever a letter is linked to a submission so a caller
+ * cannot attach another user's file or a file from another event.
+ */
+export async function isRecommendationLetterUsable(
+  fileId: string,
+  input: { userId: string; eventId: string },
+  db: Db = getDb(),
+): Promise<boolean> {
+  const [letter] = await db
+    .select()
+    .from(files)
+    .where(eq(files.id, fileId))
+    .limit(1);
+
+  return Boolean(
+    letter &&
+      letter.kind === "recommendation_letter" &&
+      letter.event_id === input.eventId &&
+      letter.uploader_user_id === input.userId,
+  );
+}
+
+/**
+ * Best-effort removal of a letter row and its Telegram message. Used to
+ * compensate when a submission write fails after the upload succeeded.
+ */
+export async function deleteRecommendationLetter(
+  fileId: string,
+  options: {
+    db?: Db;
+    deleteMessage?: (chatId: string, messageId: string) => Promise<void>;
+  } = {},
+): Promise<void> {
+  const db = options.db ?? getDb();
+  const remove = options.deleteMessage ?? deleteTelegramMessage;
+
+  const [letter] = await db
+    .select()
+    .from(files)
+    .where(eq(files.id, fileId))
+    .limit(1);
+
+  if (!letter || letter.kind !== "recommendation_letter") {
+    return;
+  }
+
+  try {
+    await remove(letter.telegram_chat_id, letter.telegram_message_id);
+  } catch {
+    // The database row must still be removed even if Telegram cleanup fails.
+  }
+
+  await db.delete(files).where(eq(files.id, fileId));
 }

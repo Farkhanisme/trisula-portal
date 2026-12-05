@@ -440,6 +440,23 @@ describe("submit pendaftaran", () => {
     expect(submission.team_name).toBe("Tim Sembungan");
   });
 
+  test("nama tim dibatasi 100 karakter", async () => {
+    const result = await submitRegistration({
+      userId: "u1",
+      eventId: "e1",
+      teamName: "T".repeat(150),
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, result.submissionId));
+    expect(submission.team_name).toHaveLength(100);
+  });
+
   test("event wajib surat menolak submit tanpa surat", async () => {
     await db
       .update(events)

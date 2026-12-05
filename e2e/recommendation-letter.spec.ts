@@ -9,6 +9,11 @@ const dbFile = `file:${path.join(process.cwd(), "e2e.db")}`;
 const PDF = Buffer.from([
   0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34,
 ]);
+const LARGE_PDF = Buffer.concat([PDF, Buffer.alloc(1_200_000, 0x20)]);
+const TOO_LARGE_PDF = Buffer.concat([
+  PDF,
+  Buffer.alloc(4 * 1024 * 1024 + 16, 0x20),
+]);
 
 const ORG_USER = { id: "letter-org-user", username: "letter.organizer" };
 const U1 = { id: "letter-u1", username: "letter.satu" };
@@ -212,7 +217,7 @@ test("event wajib: satu surat untuk banyak atlet dan organizer bisa membukanya",
   await page.locator('input[type="file"]').setInputFiles({
     name: "surat.pdf",
     mimeType: "application/pdf",
-    buffer: PDF,
+    buffer: LARGE_PDF,
   });
   await expect(submit).toBeEnabled();
   await submit.click();
@@ -268,6 +273,33 @@ test("event opsional: submit tanpa surat tetap berhasil", async ({ page }) => {
     [OPTIONAL.id, U1.id],
   );
   expect(submission.recommendation_file_id).toBeNull();
+});
+
+test("surat lebih dari 4 MB ditolak tanpa membuat submission", async ({
+  page,
+}) => {
+  await login(page, U2.username);
+  await page.goto(`/event/${OPTIONAL.slug}/daftar`);
+  await page.getByLabel("Nama tim (opsional)").fill("Tim Besar");
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
+  await fillStepTwo(page, `${OPTIONAL.id}-c1`, 1);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "surat-besar.pdf",
+    mimeType: "application/pdf",
+    buffer: TOO_LARGE_PDF,
+  });
+  await page.getByRole("button", { name: "Ajukan pendaftaran" }).click();
+  await expect(
+    page.getByText("Surat rekomendasi maksimal 4 MB"),
+  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/event/${OPTIONAL.slug}/daftar`));
+
+  const submission = await queryOne(
+    "SELECT id FROM submissions WHERE event_id = ? AND user_id = ?",
+    [OPTIONAL.id, U2.id],
+  );
+  expect(submission).toBeUndefined();
 });
 
 test("dua tim dari kontingen yang sama bisa mendaftar terpisah", async ({

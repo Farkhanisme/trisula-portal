@@ -13,6 +13,7 @@ import { FileAccessDeniedError, getAuthorizedFile } from "../../lib/files";
 import {
   MAX_RECOMMENDATION_LETTER_BYTES,
   RecommendationLetterError,
+  deleteRecommendationLetter,
   saveRecommendationLetter,
 } from "../../lib/registration/letter";
 
@@ -48,22 +49,64 @@ beforeEach(async () => {
       created_at: NOW,
       updated_at: NOW,
     },
+    {
+      id: "u3",
+      username: "surat.tiga",
+      password_hash: "scrypt$contoh",
+      display_name: "Anggota Organizer",
+      created_at: NOW,
+      updated_at: NOW,
+    },
+    {
+      id: "u4",
+      username: "surat.empat",
+      password_hash: "scrypt$contoh",
+      display_name: "Organizer Lain",
+      created_at: NOW,
+      updated_at: NOW,
+    },
   ]);
-  await db.insert(organizers).values({
-    id: "o1",
-    name: "Organizer Surat",
-    slug: "organizer-surat",
-    status: "approved",
-    created_at: NOW,
-    updated_at: NOW,
-  });
-  await db.insert(organizer_members).values({
-    id: "m1",
-    organizer_id: "o1",
-    user_id: "u1",
-    role: "owner",
-    created_at: NOW,
-  });
+  await db.insert(organizers).values([
+    {
+      id: "o1",
+      name: "Organizer Surat",
+      slug: "organizer-surat",
+      status: "approved",
+      created_at: NOW,
+      updated_at: NOW,
+    },
+    {
+      id: "o2",
+      name: "Organizer Lain",
+      slug: "organizer-lain",
+      status: "approved",
+      created_at: NOW,
+      updated_at: NOW,
+    },
+  ]);
+  await db.insert(organizer_members).values([
+    {
+      id: "m1",
+      organizer_id: "o1",
+      user_id: "u1",
+      role: "owner",
+      created_at: NOW,
+    },
+    {
+      id: "m3",
+      organizer_id: "o1",
+      user_id: "u3",
+      role: "admin",
+      created_at: NOW,
+    },
+    {
+      id: "m4",
+      organizer_id: "o2",
+      user_id: "u4",
+      role: "owner",
+      created_at: NOW,
+    },
+  ]);
   await db.insert(events).values({
     id: "e1",
     organizer_id: "o1",
@@ -149,15 +192,45 @@ describe("surat rekomendasi", () => {
     await expect(
       getAuthorizedFile(
         fileId,
-        { id: "admin", isPlatformAdmin: true, supportAccess: { organizerId: "o1" } },
+        {
+          id: "admin",
+          isPlatformAdmin: true,
+          supportAccess: { organizerId: "o1" },
+        },
         db,
       ),
     ).resolves.toBeTruthy();
+    await expect(getAuthorizedFile(fileId, { id: "u3" }, db)).resolves.toBeTruthy();
+    await expect(getAuthorizedFile(fileId, { id: "u4" }, db)).rejects.toThrow(
+      FileAccessDeniedError,
+    );
     await expect(getAuthorizedFile(fileId, { id: "u2" }, db)).rejects.toThrow(
       FileAccessDeniedError,
     );
     await expect(
       getAuthorizedFile(fileId, { id: "admin", isPlatformAdmin: true }, db),
     ).rejects.toThrow(FileAccessDeniedError);
+  });
+
+  test("file yang gagal dipakai bisa dibersihkan kembali", async () => {
+    const { fileId } = await saveRecommendationLetter({
+      bytes: new Uint8Array([1]),
+      filename: "surat.pdf",
+      mime: "application/pdf",
+      userId: "u1",
+      organizerId: "o1",
+      eventId: "e1",
+      db,
+      upload: fakeUpload,
+    });
+
+    await deleteRecommendationLetter(fileId, {
+      db,
+      deleteMessage: async () => {},
+    });
+
+    expect(
+      await db.select().from(files).where(eq(files.id, fileId)),
+    ).toHaveLength(0);
   });
 });
