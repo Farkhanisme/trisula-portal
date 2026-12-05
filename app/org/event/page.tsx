@@ -112,7 +112,7 @@ export default async function EventListPage({ searchParams }: PageProps) {
                 <tr key={event.id}>
                   <td className="px-4 py-3">
                     <Link
-                      className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+                      className="font-medium text-foreground underline-offset-4 hover:text-primary-text hover:underline"
                       href={`/org/event/${event.id}`}
                     >
                       {event.name}

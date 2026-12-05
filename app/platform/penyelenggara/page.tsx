@@ -55,7 +55,7 @@ export default async function OrganizerListPage() {
                 <tr key={row.id}>
                   <td className="px-4 py-3">
                     <Link
-                      className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+                      className="font-medium text-foreground underline-offset-4 hover:text-primary-text hover:underline"
                       href={`/platform/penyelenggara/${row.id}`}
                     >
                       {row.name}

@@ -36,7 +36,7 @@ export default async function MyRegistrationsPage() {
         <EmptyState>
           Belum ada pendaftaran.{" "}
           <Link
-            className="text-primary underline-offset-4 hover:underline"
+            className="text-primary-text underline-offset-4 hover:underline"
             href="/event"
           >
             Lihat event publik
@@ -59,7 +59,7 @@ export default async function MyRegistrationsPage() {
                 <tr key={row.id}>
                   <td className="px-4 py-3">
                     <Link
-                      className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+                      className="font-medium text-foreground underline-offset-4 hover:text-primary-text hover:underline"
                       href={`/akun/pendaftaran/${row.id}`}
                     >
                       {row.eventName}
@@ -80,7 +80,7 @@ export default async function MyRegistrationsPage() {
                   <td className="px-4 py-3">
                     {row.invoiceId ? (
                       <Link
-                        className="text-xs text-primary underline-offset-4 hover:underline"
+                        className="text-xs text-primary-text underline-offset-4 hover:underline"
                         href={`/akun/tagihan/${row.invoiceId}`}
                       >
                         Lihat tagihan

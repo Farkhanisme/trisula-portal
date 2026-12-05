@@ -82,7 +82,7 @@ export default async function DaftarPenyelenggaraPage({ searchParams }: PageProp
 
       <p className="text-sm text-muted">
         Sudah punya akun?{" "}
-        <Link className="text-primary underline-offset-4 hover:underline" href="/masuk">
+        <Link className="text-primary-text underline-offset-4 hover:underline" href="/masuk">
           Masuk
         </Link>
         .

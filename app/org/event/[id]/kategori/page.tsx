@@ -83,7 +83,7 @@ export default async function EventConfigPage({
     <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href={`/org/event/${id}`}
         >
           ← Kembali ke event

@@ -68,7 +68,7 @@ export default async function AthleteDetailPage({
     <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href="/akun/atlet"
         >
           ← Kembali ke daftar atlet
@@ -147,13 +147,13 @@ export default async function AthleteDetailPage({
         className="flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger-soft p-4"
       >
         <input name="athlete_id" type="hidden" value={athlete.id} />
-        <p className="text-sm text-danger">
+        <p className="text-sm text-danger-foreground">
           Hapus profil ini jika belum dipakai pada pendaftaran.
         </p>
         <button
           className={buttonClasses({
             variant: "danger",
-            className: "rounded-full",
+            className: "rounded-full!",
           })}
           type="submit"
         >

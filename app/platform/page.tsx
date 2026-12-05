@@ -44,7 +44,7 @@ export default async function PlatformDashboardPage() {
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-semibold">Pendaftaran terbaru</h2>
           <Link
-            className="text-sm text-primary underline-offset-4 hover:underline"
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
             href="/platform/penyelenggara"
           >
             Kelola penyelenggara

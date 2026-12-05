@@ -65,7 +65,7 @@ export default async function OrganizerDetailPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <Link
-            className="text-sm text-primary underline-offset-4 hover:underline"
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
             href="/platform/penyelenggara"
           >
             ← Kembali ke daftar
@@ -122,7 +122,7 @@ export default async function OrganizerDetailPage({
             className="flex flex-wrap items-end gap-2 rounded-2xl border border-danger/20 bg-danger-soft p-3"
           >
             <input name="organizer_id" type="hidden" value={organizer.id} />
-            <label className="w-72 max-w-full space-y-1 text-xs text-danger">
+            <label className="w-72 max-w-full space-y-1 text-xs text-danger-foreground">
               <span className="block font-medium">Alasan penangguhan</span>
               <input
                 className={dangerInputClass}

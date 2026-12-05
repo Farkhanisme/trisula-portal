@@ -27,7 +27,7 @@ export default async function PublicEventListPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
       <div className="space-y-3">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary">
+        <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
           Event publik
         </p>
         <h1 className="text-4xl font-semibold tracking-tight">
@@ -52,7 +52,7 @@ export default async function PublicEventListPage() {
               key={event.id}
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs uppercase tracking-wide text-primary">
+                <p className="text-xs uppercase tracking-wide text-primary-text">
                   {event.organizerName}
                 </p>
                 {event.status !== "published" ? (
@@ -63,7 +63,7 @@ export default async function PublicEventListPage() {
                   </Badge>
                 ) : null}
               </div>
-              <h2 className="text-xl font-semibold text-foreground group-hover:text-primary">
+              <h2 className="text-xl font-semibold text-foreground group-hover:text-primary-text">
                 {event.name}
               </h2>
               <p className="text-sm text-muted">

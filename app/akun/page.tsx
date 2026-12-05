@@ -100,7 +100,7 @@ export default async function AkunPage({ searchParams }: PageProps) {
         <div className="flex items-end justify-between">
           <h2 className="text-lg font-semibold">Pendaftaran terbaru</h2>
           <Link
-            className="text-sm text-primary underline-offset-4 hover:underline"
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
             href="/akun/pendaftaran"
           >
             Lihat semua

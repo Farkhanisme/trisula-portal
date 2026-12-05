@@ -79,7 +79,7 @@ export default async function ExportPage({ params, searchParams }: PageProps) {
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href={`/org/event/${id}`}
         >
           ← Kembali ke event
@@ -102,15 +102,15 @@ export default async function ExportPage({ params, searchParams }: PageProps) {
         <ul className="space-y-1 text-sm text-muted">
           <li>
             Registrasi terverifikasi + lunas:{" "}
-            <span className="font-semibold text-success">{eligibleCount}</span>
+            <span className="font-semibold text-success-foreground">{eligibleCount}</span>
           </li>
           <li>
             Registrasi belum final:{" "}
-            <span className="font-semibold text-warning">{pendingCount}</span>
+            <span className="font-semibold text-warning-foreground">{pendingCount}</span>
           </li>
           <li>
             Invoice belum lunas:{" "}
-            <span className="font-semibold text-warning">{unpaidCount}</span>
+            <span className="font-semibold text-warning-foreground">{unpaidCount}</span>
           </li>
           <li>Versi ekspor terakhir: {event.last_export_version}</li>
         </ul>
@@ -145,7 +145,7 @@ export default async function ExportPage({ params, searchParams }: PageProps) {
           </p>
         ) : null}
         {eligibleCount === 0 || context.isSupport ? (
-          <p className="text-sm text-danger">
+          <p className="text-sm text-danger-foreground">
             Belum ada registrasi terverifikasi dengan invoice lunas. Ekspor
             ditolak sampai minimal satu atlet memenuhi syarat.
           </p>

@@ -22,7 +22,7 @@ export function CorrectEntry({
 
   return (
     <details className="mt-2 rounded-xl border border-border bg-surface-2 p-3">
-      <summary className="cursor-pointer text-xs font-medium text-primary">
+      <summary className="cursor-pointer text-xs font-medium text-primary-text">
         Koreksi kategori
       </summary>
       <form

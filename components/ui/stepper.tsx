@@ -16,7 +16,7 @@ export function Stepper({ steps, current, className }: StepperProps) {
           state === "upcoming"
             ? "border border-border text-muted"
             : state === "done"
-              ? "border border-primary/40 bg-primary-soft text-primary"
+              ? "border border-primary/40 bg-primary-soft text-primary-text"
               : "border border-primary bg-primary text-primary-foreground";
 
         return (

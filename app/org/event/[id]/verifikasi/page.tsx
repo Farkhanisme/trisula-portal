@@ -2,6 +2,7 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import {
+  Alert,
   Badge,
   type BadgeTone,
   Button,
@@ -91,7 +92,7 @@ export default async function VerificationQueuePage({
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href={`/org/event/${id}`}
         >
           ← Kembali ke event
@@ -103,9 +104,7 @@ export default async function VerificationQueuePage({
       </div>
 
       {first(query.cancelled) ? (
-        <div className="rounded-xl border border-success/30 bg-success-soft px-3 py-2 text-sm text-success">
-          Pengajuan berhasil dibatalkan.
-        </div>
+        <Alert tone="success">Pengajuan berhasil dibatalkan.</Alert>
       ) : null}
 
       <form
@@ -189,7 +188,7 @@ export default async function VerificationQueuePage({
                   </td>
                   <td className="px-4 py-3">
                     <Link
-                      className="text-xs text-primary underline-offset-4 hover:underline"
+                      className="text-xs text-primary-text underline-offset-4 hover:underline"
                       href={`/org/event/${id}/verifikasi/${row.id}`}
                     >
                       Detail

@@ -3,8 +3,13 @@ const PALETTE =
 const PREFIX =
   "bg|text|border|ring|divide|from|via|to|fill|stroke|shadow|outline|decoration|placeholder|accent|caret";
 
+const LITERAL_PALETTE = `\\b(?:${PREFIX})(?:-[trblxyse])?-(?:(?:${PALETTE})(?:-\\d{2,3})?|white|black)(?:\\/\\d+)?\\b`;
+
+const COLOR_FUNCTION = "rgba?\\(|hsla?\\(|oklch\\(|oklab\\(|lab\\(|lch\\(|color\\(";
+const ARBITRARY_COLOR = `\\b(?:${PREFIX})(?:-[trblxyse])?-\\[(?:#|${COLOR_FUNCTION})[^\\]]*\\]`;
+
 const PATTERN = new RegExp(
-  `\\b(?:${PREFIX})(?:-[trblxyse])?-(?:(?:${PALETTE})(?:-\\d{2,3})?|white|black)(?:\\/\\d+)?\\b`,
+  `(?:${LITERAL_PALETTE})|(?:${ARBITRARY_COLOR})`,
   "g",
 );
 

@@ -48,7 +48,7 @@ export function AppNav({ links, user }: AppNavProps) {
             <>
               <div className="text-right">
                 <p className="font-medium text-foreground">{user.displayName}</p>
-                <p className="text-xs uppercase tracking-wide text-primary">
+                <p className="text-xs uppercase tracking-wide text-primary-text">
                   {user.roleLabel}
                 </p>
               </div>

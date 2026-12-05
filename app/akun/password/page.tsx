@@ -39,7 +39,7 @@ export default async function GantiPasswordPage({ searchParams }: PageProps) {
         </Alert>
       ) : null}
 
-      <Card>
+      <Card className="p-6!">
         <form action={changePasswordAction} className="space-y-4">
           <Field htmlFor="old_password" label="Password lama">
             <Input
@@ -77,7 +77,7 @@ export default async function GantiPasswordPage({ searchParams }: PageProps) {
       </Card>
 
       <div className="flex items-center justify-between text-sm">
-        <Link className="text-primary underline-offset-4 hover:underline" href="/akun">
+        <Link className="text-primary-text underline-offset-4 hover:underline" href="/akun">
           Kembali ke akun
         </Link>
         <form action={logoutAction}>

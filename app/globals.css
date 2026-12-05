@@ -13,15 +13,21 @@
   --primary-hover: #8f5a06;
   --primary-foreground: #ffffff;
   --primary-soft: #f7e9cb;
+  --primary-text: #8f5a06;
+  --primary-button: #a46708;
   --ring: #a86a08;
   --success: #0e8f63;
   --success-soft: rgba(16, 160, 110, 0.12);
+  --success-foreground: #0a744f;
   --warning: #b45309;
   --warning-soft: rgba(217, 119, 6, 0.12);
+  --warning-foreground: #9a4708;
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.1);
+  --danger-foreground: #b91c1c;
   --info: #2563eb;
   --info-soft: rgba(37, 99, 235, 0.1);
+  --info-foreground: #1d4ed8;
   color-scheme: light;
 }
 
@@ -36,15 +42,21 @@
   --primary-hover: #f7c548;
   --primary-foreground: #231703;
   --primary-soft: rgba(240, 180, 41, 0.14);
+  --primary-text: #f0b429;
+  --primary-button: #f0b429;
   --ring: #f0b429;
   --success: #5fd0a3;
   --success-soft: rgba(16, 160, 110, 0.18);
+  --success-foreground: #5fd0a3;
   --warning: #fbbf24;
   --warning-soft: rgba(217, 119, 6, 0.18);
+  --warning-foreground: #fbbf24;
   --danger: #f87171;
   --danger-soft: rgba(220, 38, 38, 0.16);
+  --danger-foreground: #f87171;
   --info: #60a5fa;
   --info-soft: rgba(37, 99, 235, 0.18);
+  --info-foreground: #60a5fa;
   color-scheme: dark;
 }
 
@@ -59,24 +71,39 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
+  --color-primary-text: var(--primary-text);
+  --color-primary-button: var(--primary-button);
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-danger-foreground: var(--danger-foreground);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-info-foreground: var(--info-foreground);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
-body { background-color: var(--background); color: var(--foreground); }
-::selection { background-color: var(--primary); color: var(--primary-foreground); }
-
 @layer base {
+  body { background-color: var(--background); color: var(--foreground); }
+  ::selection { background-color: var(--primary-button); color: var(--primary-foreground); }
+
   h1, h2, h3, h4 {
     font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

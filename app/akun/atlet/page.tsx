@@ -83,7 +83,7 @@ export default async function AthleteListPage({ searchParams }: PageProps) {
                 <tr key={row.id}>
                   <td className="px-4 py-3">
                     <Link
-                      className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+                      className="font-medium text-foreground underline-offset-4 hover:text-primary-text hover:underline"
                       href={`/akun/atlet/${row.id}`}
                     >
                       {row.nama}
@@ -114,7 +114,7 @@ export default async function AthleteListPage({ searchParams }: PageProps) {
                           className={buttonClasses({
                             variant: "danger",
                             size: "sm",
-                            className: "rounded-full",
+                            className: "rounded-full!",
                           })}
                           type="submit"
                         >

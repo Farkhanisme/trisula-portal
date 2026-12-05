@@ -493,7 +493,7 @@ export function Wizard({
             <p className="text-sm text-muted">{eventName}</p>
 
             {payload.length === 0 ? (
-              <p className="text-sm text-danger">
+              <p className="text-sm text-danger-foreground">
                 Pilih minimal satu atlet.
               </p>
             ) : (
@@ -538,7 +538,7 @@ export function Wizard({
                           );
                         })}
                         {selection.entries.length === 0 ? (
-                          <li className="text-danger">
+                          <li className="text-danger-foreground">
                             Belum ada kategori dipilih.
                           </li>
                         ) : null}
@@ -549,7 +549,7 @@ export function Wizard({
               </div>
             )}
 
-            <p className="text-lg font-semibold text-primary">
+            <p className="text-lg font-semibold text-primary-text">
               Total biaya: Rp {total.toLocaleString("id-ID")}
             </p>
           </section>

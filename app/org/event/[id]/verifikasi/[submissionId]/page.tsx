@@ -173,7 +173,7 @@ export default async function VerificationDetailPage({
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href={`/org/event/${id}/verifikasi`}
         >
           ← Kembali ke antrean
@@ -236,7 +236,7 @@ export default async function VerificationDetailPage({
         </div>
         {detail.invoice?.proof_file_id ? (
           <a
-            className="text-sm text-primary underline-offset-4 hover:underline"
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
             href={`/api/files/${detail.invoice.proof_file_id}`}
           >
             Lihat bukti bayar
@@ -448,7 +448,7 @@ export default async function VerificationDetailPage({
                 </li>
               ))}
               {entries.length === 0 ? (
-                <li className="text-danger">Belum ada kategori.</li>
+                <li className="text-danger-foreground">Belum ada kategori.</li>
               ) : null}
             </ul>
           </div>
@@ -457,10 +457,10 @@ export default async function VerificationDetailPage({
 
       {canCancel ? (
         <section className="space-y-3 rounded-2xl border border-danger/20 bg-danger-soft p-5">
-          <h2 className="text-lg font-semibold text-danger">
+          <h2 className="text-lg font-semibold text-danger-foreground">
             Batalkan pengajuan
           </h2>
-          <p className="text-sm text-danger">
+          <p className="text-sm text-danger-foreground">
             Semua registrasi menjadi cancelled, klaim/kuota dilepas, dan invoice
             dibatalkan. Refund ditangani manual.
             {context.isSupport ? " Sesi dukungan tidak boleh membatalkan." : ""}
@@ -476,7 +476,7 @@ export default async function VerificationDetailPage({
                 type="hidden"
                 value={detail.submission.id}
               />
-              <label className="space-y-1 text-xs text-danger">
+              <label className="space-y-1 text-xs text-danger-foreground">
                 <span className="block font-medium">Alasan pembatalan</span>
                 <input
                   className={cancelInputClass}

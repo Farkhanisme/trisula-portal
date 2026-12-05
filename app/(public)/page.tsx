@@ -17,7 +17,7 @@ export default async function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-10 px-6 py-16">
       <div className="space-y-6">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary">
+        <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
           Trisula Navatara
         </p>
         <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">
@@ -29,7 +29,7 @@ export default async function HomePage() {
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
-            className={buttonClasses({ className: "px-5 py-3" })}
+            className={buttonClasses({ className: "px-5! py-3!" })}
             href="/event"
           >
             Lihat event
@@ -37,14 +37,14 @@ export default async function HomePage() {
           <Link
             className={buttonClasses({
               variant: "secondary",
-              className: "px-5 py-3",
+              className: "px-5! py-3!",
             })}
             href="/masuk"
           >
             Masuk
           </Link>
           <Link
-            className="rounded-full px-5 py-3 text-sm font-semibold text-primary underline-offset-4 transition hover:underline"
+            className="rounded-full px-5 py-3 text-sm font-semibold text-primary-text underline-offset-4 transition hover:underline"
             href="/cara-daftar"
           >
             Cara daftar
@@ -57,7 +57,7 @@ export default async function HomePage() {
           <div className="flex items-end justify-between">
             <h2 className="text-xl font-semibold">Event terdekat</h2>
             <Link
-              className="text-sm text-primary underline-offset-4 hover:underline"
+              className="text-sm text-primary-text underline-offset-4 hover:underline"
               href="/event"
             >
               Semua event
@@ -70,7 +70,7 @@ export default async function HomePage() {
                 href={`/event/${event.slug}`}
                 key={event.id}
               >
-                <p className="text-xs uppercase tracking-wide text-primary">
+                <p className="text-xs uppercase tracking-wide text-primary-text">
                   {event.organizerName}
                 </p>
                 <p className="mt-1 font-semibold text-foreground">

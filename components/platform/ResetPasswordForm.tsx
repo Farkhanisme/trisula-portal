@@ -36,7 +36,7 @@ export function ResetPasswordForm({ userId }: { userId: string }) {
         </Alert>
       ) : null}
 
-      {state?.error ? <p className="text-xs text-danger">{state.error}</p> : null}
+      {state?.error ? <p className="text-xs text-danger-foreground">{state.error}</p> : null}
     </div>
   );
 }

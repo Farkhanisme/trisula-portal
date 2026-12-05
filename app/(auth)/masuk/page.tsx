@@ -70,12 +70,12 @@ export default async function MasukPage({ searchParams }: PageProps) {
 
       <p className="text-sm text-muted">
         Belum punya akun?{" "}
-        <Link className="text-primary underline-offset-4 hover:underline" href="/daftar">
+        <Link className="text-primary-text underline-offset-4 hover:underline" href="/daftar">
           Daftar sebagai pendaftar
         </Link>{" "}
         atau{" "}
         <Link
-          className="text-primary underline-offset-4 hover:underline"
+          className="text-primary-text underline-offset-4 hover:underline"
           href="/daftar-penyelenggara"
         >
           daftar penyelenggara

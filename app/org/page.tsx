@@ -26,7 +26,7 @@ export default async function OrgDashboardPage() {
     return (
       <main className="mx-auto max-w-3xl px-6 py-12">
         <div className="rounded-2xl border border-warning/30 bg-warning-soft p-6">
-          <p className="text-sm font-medium uppercase tracking-[0.25em] text-warning">
+          <p className="text-sm font-medium uppercase tracking-[0.25em] text-warning-foreground">
             Menunggu persetujuan
           </p>
           <h1 className="mt-2 text-2xl font-semibold text-foreground">
@@ -48,7 +48,7 @@ export default async function OrgDashboardPage() {
           <h1 className="text-2xl font-semibold text-foreground">
             {organizer.name}
           </h1>
-          <p className="mt-3 text-sm text-muted">
+          <p className="mt-3 text-sm text-danger-foreground">
             Organizer sedang ditangguhkan. Hubungi platform admin untuk
             informasi lebih lanjut.
           </p>

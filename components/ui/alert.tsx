@@ -4,10 +4,10 @@ export type AlertTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 const TONES: Record<AlertTone, string> = {
   neutral: "border-border bg-surface-2 text-foreground",
-  success: "border-success/30 bg-success-soft text-success",
-  warning: "border-warning/30 bg-warning-soft text-warning",
-  danger: "border-danger/30 bg-danger-soft text-danger",
-  info: "border-info/30 bg-info-soft text-info",
+  success: "border-success/30 bg-success-soft text-success-foreground",
+  warning: "border-warning/30 bg-warning-soft text-warning-foreground",
+  danger: "border-danger/30 bg-danger-soft text-danger-foreground",
+  info: "border-info/30 bg-info-soft text-info-foreground",
 };
 
 export type AlertProps = HTMLAttributes<HTMLDivElement> & {

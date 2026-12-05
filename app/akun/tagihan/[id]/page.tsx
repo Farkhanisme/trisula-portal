@@ -85,7 +85,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href="/akun"
         >
           ← Kembali ke akun
@@ -122,7 +122,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
         ) : null}
         {invoice.proof_file_id ? (
           <a
-            className="inline-block text-sm text-primary underline-offset-4 hover:underline"
+            className="inline-block text-sm text-primary-text underline-offset-4 hover:underline"
             href={`/api/files/${invoice.proof_file_id}`}
           >
             Lihat bukti bayar
@@ -140,7 +140,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
               <button
                 className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                   invoice.method === "cash"
-                    ? "border-primary bg-primary-soft text-primary"
+                    ? "border-primary bg-primary-soft text-primary-text"
                     : "border-border text-foreground hover:border-muted"
                 }`}
                 type="submit"
@@ -154,7 +154,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
               <button
                 className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                   invoice.method === "transfer"
-                    ? "border-primary bg-primary-soft text-primary"
+                    ? "border-primary bg-primary-soft text-primary-text"
                     : "border-border text-foreground hover:border-muted"
                 }`}
                 type="submit"

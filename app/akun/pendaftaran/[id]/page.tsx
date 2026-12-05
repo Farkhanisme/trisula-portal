@@ -94,7 +94,7 @@ export default async function RegistrationDetailPage({
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href="/akun/pendaftaran"
         >
           ← Kembali ke pendaftaran saya
@@ -114,7 +114,7 @@ export default async function RegistrationDetailPage({
           <Link
             className={buttonClasses({
               variant: "secondary",
-              className: "rounded-full",
+              className: "rounded-full!",
             })}
             href={`/akun/pendaftaran/${id}/edit`}
           >
@@ -164,7 +164,7 @@ export default async function RegistrationDetailPage({
         ) : (
           <div className="space-y-3">
             {detail.registrations.map(({ registration, entries }) => (
-              <Card className="p-4" key={registration.id}>
+              <Card className="p-4!" key={registration.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold text-foreground">
                     {registration.snapshot_nama}
@@ -193,7 +193,7 @@ export default async function RegistrationDetailPage({
                     </li>
                   ))}
                   {entries.length === 0 ? (
-                    <li className="text-danger">
+                    <li className="text-danger-foreground">
                       Belum ada kategori dipilih.
                     </li>
                   ) : null}
@@ -206,10 +206,10 @@ export default async function RegistrationDetailPage({
 
       {canCancel ? (
         <section className="space-y-3 rounded-2xl border border-danger/20 bg-danger-soft p-5">
-          <h2 className="text-lg font-semibold text-danger">
+          <h2 className="text-lg font-semibold text-danger-foreground">
             Batalkan pengajuan
           </h2>
-          <p className="text-sm text-danger/80">
+          <p className="text-sm text-danger-foreground">
             Klaim NIK dan kuota akan dilepas. Tindakan ini tidak dapat
             dibatalkan.
           </p>
@@ -224,7 +224,7 @@ export default async function RegistrationDetailPage({
             />
             <Field htmlFor="reason" label="Alasan pembatalan">
               <Input
-                className="w-72"
+                className="w-72!"
                 id="reason"
                 name="reason"
                 required
@@ -233,7 +233,7 @@ export default async function RegistrationDetailPage({
             <button
               className={buttonClasses({
                 variant: "danger",
-                className: "rounded-full",
+                className: "rounded-full!",
               })}
               type="submit"
             >

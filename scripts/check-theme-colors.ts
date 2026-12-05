@@ -12,7 +12,7 @@ function walk(target: string, files: string[]): void {
     }
     return;
   }
-  if (info.isFile() && target.endsWith(".tsx")) {
+  if (info.isFile() && (target.endsWith(".tsx") || target.endsWith(".ts"))) {
     files.push(target);
   }
 }

@@ -22,7 +22,7 @@ export function ProofViewer({ fileId, mime }: ProofViewerProps) {
           type={mime ?? "application/pdf"}
         >
           <a
-            className="text-sm text-primary underline-offset-4 hover:underline"
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
             href={`/api/files/${fileId}`}
           >
             Buka bukti pembayaran
@@ -30,7 +30,7 @@ export function ProofViewer({ fileId, mime }: ProofViewerProps) {
         </object>
       )}
       <a
-        className="inline-block text-xs text-primary underline-offset-4 hover:underline"
+        className="inline-block text-xs text-primary-text underline-offset-4 hover:underline"
         href={`/api/files/${fileId}`}
         rel="noreferrer"
         target="_blank"

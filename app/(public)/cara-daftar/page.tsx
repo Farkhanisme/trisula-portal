@@ -35,7 +35,7 @@ export default function HowToRegisterPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-6 py-12">
       <div className="space-y-3">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary">
+        <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
           Panduan
         </p>
         <h1 className="text-4xl font-semibold tracking-tight">Cara daftar</h1>

@@ -18,3 +18,24 @@ test("mengizinkan token semantik", () => {
     findLiteralColors('className="bg-background text-foreground border-border bg-primary-soft text-success"'),
   ).toEqual([]);
 });
+
+test("menandai nilai warna arbitrer di kelas utilitas", () => {
+  expect(
+    findLiteralColors(
+      'className="bg-[#fff] text-[rgb(10,20,30)] border-[hsl(200,50%,40%)] bg-[oklch(0.7_0.1_200)]"',
+    ),
+  ).toEqual([
+    "bg-[#fff]",
+    "text-[rgb(10,20,30)]",
+    "border-[hsl(200,50%,40%)]",
+    "bg-[oklch(0.7_0.1_200)]",
+  ]);
+});
+
+test("mengizinkan nilai arbitrer non-warna", () => {
+  expect(
+    findLiteralColors(
+      'className="tracking-[0.25em] w-[18rem] text-[0.95rem] bg-[url(/logo.svg)]"',
+    ),
+  ).toEqual([]);
+});

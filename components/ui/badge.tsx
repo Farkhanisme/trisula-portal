@@ -4,10 +4,10 @@ export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 const TONES: Record<BadgeTone, string> = {
   neutral: "bg-surface-2 text-muted",
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
-  info: "bg-info-soft text-info",
+  success: "bg-success-soft text-success-foreground",
+  warning: "bg-warning-soft text-warning-foreground",
+  danger: "bg-danger-soft text-danger-foreground",
+  info: "bg-info-soft text-info-foreground",
 };
 
 export type BadgeProps = HTMLAttributes<HTMLSpanElement> & {

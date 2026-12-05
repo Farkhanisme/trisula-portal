@@ -4,10 +4,10 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
+  primary: "bg-primary-button text-primary-foreground hover:bg-primary-hover",
   secondary: "border border-border text-foreground hover:bg-surface-2",
   ghost: "text-muted hover:text-foreground",
-  danger: "border border-danger/40 text-danger hover:bg-danger-soft",
+  danger: "border border-danger/40 text-danger-foreground hover:bg-danger-soft",
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -41,6 +41,12 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: ButtonSize;
 };
 
-export function Button({ variant, size, className, ...props }: ButtonProps) {
-  return <button className={buttonClasses({ variant, size, className })} {...props} />;
+export function Button({ variant, size, className, type = "button", ...props }: ButtonProps) {
+  return (
+    <button
+      className={buttonClasses({ variant, size, className })}
+      type={type}
+      {...props}
+    />
+  );
 }

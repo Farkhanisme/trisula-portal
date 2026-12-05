@@ -149,12 +149,12 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
 
       <div className="space-y-3">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href="/event"
         >
           ← Semua event
         </Link>
-        <p className="text-xs uppercase tracking-wide text-primary">
+        <p className="text-xs uppercase tracking-wide text-primary-text">
           {event.organizerName}
         </p>
         <h1 className="text-4xl font-semibold tracking-tight">{event.name}</h1>

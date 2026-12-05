@@ -104,7 +104,7 @@ export default async function RegistrationWizardPage({
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href={`/event/${event.slug}`}
         >
           ← Kembali ke event
