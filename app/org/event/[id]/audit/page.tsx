@@ -5,6 +5,7 @@ import { Button, EmptyState } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { listAuditLogs } from "@/lib/audit-query";
 import { getDb } from "@/lib/db/client";
+import { formatWaktuID } from "@/lib/format/date";
 import { events } from "@/lib/db/schema";
 
 type PageProps = {
@@ -119,7 +120,7 @@ export default async function EventAuditPage({
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-2 text-xs text-muted">
-                    {row.createdAt}
+                    {formatWaktuID(row.createdAt)}
                   </td>
                   <td className="px-4 py-2 font-mono text-xs text-foreground">
                     {row.action}

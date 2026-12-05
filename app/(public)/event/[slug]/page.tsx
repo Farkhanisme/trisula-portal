@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getAuthContext } from "@/lib/auth/guards";
+import { formatTanggalID } from "@/lib/format/date";
 import { getPublicEventBySlug, getPublicQuota } from "@/lib/public-events";
 import type { QuotaRow } from "@/lib/public-events";
 import { buttonClasses } from "@/components/ui";
@@ -11,16 +12,6 @@ export const revalidate = 120;
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
-
-function formatDate(value: string | null): string {
-  if (!value) return "Tanggal menyusul";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "long",
-    timeZone: "Asia/Jakarta",
-  }).format(parsed);
-}
 
 export async function generateMetadata({
   params,
@@ -159,9 +150,9 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
         </p>
         <h1 className="text-4xl font-semibold tracking-tight">{event.name}</h1>
         <p className="text-muted">
-          {formatDate(event.eventDate)}
+          {formatTanggalID(event.eventDate)}
           {event.eventEndDate && event.eventEndDate !== event.eventDate
-            ? ` – ${formatDate(event.eventEndDate)}`
+            ? ` – ${formatTanggalID(event.eventEndDate)}`
             : ""}
           {event.venue || event.city
             ? ` · ${[event.venue, event.city].filter(Boolean).join(", ")}`

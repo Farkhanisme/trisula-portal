@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
+import { formatTanggalID } from "@/lib/format/date";
 import { getPlatformSummary } from "@/lib/organizer-admin";
 
 export default async function PlatformDashboardPage() {
@@ -75,7 +76,7 @@ export default async function PlatformDashboardPage() {
                       {registration.status}
                     </td>
                     <td className="px-4 py-3 text-muted">
-                      {registration.createdAt.slice(0, 10)}
+                      {formatTanggalID(registration.createdAt)}
                     </td>
                   </tr>
                 ))}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Badge } from "@/components/ui";
+import { formatTanggalID } from "@/lib/format/date";
 import { listPublicEvents } from "@/lib/public-events";
 
 export const revalidate = 120;
@@ -10,16 +11,6 @@ export const metadata: Metadata = {
   description:
     "Daftar event tanding dan seni yang menerima pendaftaran melalui Trisula Navatara.",
 };
-
-function formatDate(value: string | null): string {
-  if (!value) return "Tanggal menyusul";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "long",
-    timeZone: "Asia/Jakarta",
-  }).format(parsed);
-}
 
 export default async function PublicEventListPage() {
   const events = await listPublicEvents();
@@ -67,7 +58,7 @@ export default async function PublicEventListPage() {
                 {event.name}
               </h2>
               <p className="text-sm text-muted">
-                {formatDate(event.eventDate)}
+                {formatTanggalID(event.eventDate)}
                 {event.venue || event.city
                   ? ` · ${[event.venue, event.city].filter(Boolean).join(", ")}`
                   : ""}

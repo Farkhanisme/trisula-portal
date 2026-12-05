@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { buttonClasses } from "@/components/ui";
+import { formatTanggalID } from "@/lib/format/date";
 import { listPublicEvents } from "@/lib/public-events";
 
 export const revalidate = 120;
@@ -77,7 +78,7 @@ export default async function HomePage() {
                   {event.name}
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  {event.eventDate ?? "Tanggal menyusul"}
+                  {formatTanggalID(event.eventDate)}
                 </p>
               </Link>
             ))}

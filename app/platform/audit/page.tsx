@@ -1,6 +1,7 @@
 import { Button, EmptyState, Input, PageHeader } from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { listAuditLogs } from "@/lib/audit-query";
+import { formatWaktuID } from "@/lib/format/date";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -78,7 +79,7 @@ export default async function PlatformAuditPage({ searchParams }: PageProps) {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-2 text-xs text-muted">
-                    {row.createdAt}
+                    {formatWaktuID(row.createdAt)}
                   </td>
                   <td className="px-4 py-2 font-mono text-xs text-foreground">
                     {row.action}
