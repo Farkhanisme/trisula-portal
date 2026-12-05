@@ -17,7 +17,7 @@ export function Stepper({ steps, current, className }: StepperProps) {
             ? "border border-border text-muted"
             : state === "done"
               ? "border border-primary/40 bg-primary-soft text-primary-text"
-              : "border border-primary bg-primary text-primary-foreground";
+              : "border border-primary bg-primary-button text-primary-foreground";
 
         return (
           <li className="flex items-center gap-2" key={`${index}-${step}`}>

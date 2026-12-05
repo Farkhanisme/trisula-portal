@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 type RGB = [number, number, number];
@@ -168,3 +168,38 @@ for (const mode of ["light", "dark"] as const) {
     });
   }
 }
+
+function walk(dir: string): string[] {
+  const entries = readdirSync(dir, { withFileTypes: true });
+  const files: string[] = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...walk(full));
+    else if (entry.isFile() && /\.tsx?$/.test(entry.name)) files.push(full);
+  }
+  return files.sort();
+}
+
+test("no solid bg-primary paired with text-primary-foreground in UI source", () => {
+  const roots = ["components/ui", "app"].map((dir) => path.join(process.cwd(), dir));
+  const offenders: string[] = [];
+
+  for (const file of roots.flatMap(walk)) {
+    const source = readFileSync(file, "utf8");
+    const strings = [
+      ...source.matchAll(/"([^"\\]|\\.)*"/g),
+      ...source.matchAll(/'([^'\\]|\\.)*'/g),
+      ...source.matchAll(/`([^`\\]|\\.)*`/gs),
+    ].map((match) => match[0]);
+
+    for (const value of strings) {
+      if (!value.includes("text-primary-foreground")) continue;
+      // Bare bg-primary token only (excludes bg-primary-button/soft/text/hover and opacity variants).
+      if (/(?<![-a-zA-Z])bg-primary(?![-/a-zA-Z0-9])/.test(value)) {
+        offenders.push(`${path.relative(process.cwd(), file)}: ${value}`);
+      }
+    }
+  }
+
+  expect(offenders).toEqual([]);
+});

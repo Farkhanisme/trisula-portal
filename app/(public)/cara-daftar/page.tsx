@@ -51,7 +51,7 @@ export default function HowToRegisterPage() {
             className="flex gap-4 rounded-2xl border border-border bg-surface p-5"
             key={step.title}
           >
-            <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+            <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-primary-button text-sm font-semibold text-primary-foreground">
               {index + 1}
             </span>
             <div className="space-y-1">
