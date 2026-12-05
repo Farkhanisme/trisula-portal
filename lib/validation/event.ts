@@ -167,6 +167,7 @@ export type CreateEventInput = {
   rulesText?: string | null;
   feePerEntry?: number;
   timezone?: string;
+  recommendationLetterRequired?: boolean;
   db?: Db;
 };
 
@@ -209,6 +210,7 @@ export async function createEvent(
     contact_phone: input.contactPhone?.trim() || null,
     rules_text: input.rulesText?.trim() || null,
     fee_per_entry: input.feePerEntry ?? 0,
+    recommendation_letter_required: input.recommendationLetterRequired ? 1 : 0,
     created_at: now,
     updated_at: now,
   });
@@ -232,6 +234,7 @@ export type UpdateEventInput = {
   rulesText?: string | null;
   feePerEntry?: number;
   timezone?: string;
+  recommendationLetterRequired?: boolean;
 };
 
 /**
@@ -248,6 +251,18 @@ export async function updateEvent(
     throw new EventTransitionError(
       "Event hanya bisa diubah saat draft atau published",
     );
+  }
+
+  if (input.recommendationLetterRequired !== undefined) {
+    const next = input.recommendationLetterRequired ? 1 : 0;
+    if (
+      event.config_frozen_at &&
+      event.recommendation_letter_required !== next
+    ) {
+      throw new EventTransitionError(
+        "Pengaturan surat rekomendasi tidak bisa diubah setelah ada pendaftaran",
+      );
+    }
   }
 
   const patch: Record<string, unknown> = {};
@@ -293,6 +308,10 @@ export async function updateEvent(
     patch.fee_per_entry = input.feePerEntry;
   }
   if (input.timezone !== undefined) patch.timezone = input.timezone;
+  if (input.recommendationLetterRequired !== undefined) {
+    patch.recommendation_letter_required =
+      input.recommendationLetterRequired ? 1 : 0;
+  }
 
   if (Object.keys(patch).length === 0) {
     return;

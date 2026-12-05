@@ -161,6 +161,12 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
         <span className="inline-block rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground">
           {statusLabel(event.status)}
         </span>
+        <p className="text-sm text-muted">
+          Surat rekomendasi kontingen:{" "}
+          <span className="font-medium text-foreground">
+            {event.recommendationLetterRequired === 1 ? "Wajib" : "Opsional"}
+          </span>
+        </p>
       </div>
 
       {event.description ? (

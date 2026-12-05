@@ -19,10 +19,13 @@ import {
   assertQuota,
   assertSelectionsHaveEntries,
   loadConfig,
+  normalizeTeamName,
   planEntries,
+  RegistrationValidationError,
   validateAthletes,
   type AthleteSelection,
 } from "./submit";
+import { isRecommendationLetterUsable } from "./letter";
 
 export class SubmissionStateError extends Error {
   constructor(message = "Pengajuan tidak bisa diubah pada status ini") {
@@ -41,6 +44,8 @@ export class SubmissionNotFoundError extends Error {
 export type UpdateSubmissionInput = {
   userId: string;
   athletes: AthleteSelection[];
+  teamName?: string | null;
+  recommendationFileId?: string | null;
   now?: Date;
   db?: Db;
 };
@@ -104,6 +109,37 @@ export async function updateSubmission(
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
   assertSelectionsHaveEntries(input.athletes);
+
+  const recommendationFileId =
+    input.recommendationFileId ?? submission.recommendation_file_id;
+
+  if (
+    config.event.recommendation_letter_required === 1 &&
+    !recommendationFileId
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_WAJIB",
+        message: "Surat rekomendasi kontingen wajib diunggah",
+      },
+    ]);
+  }
+
+  if (
+    recommendationFileId &&
+    !(await isRecommendationLetterUsable(
+      recommendationFileId,
+      { userId: input.userId, eventId: submission.event_id },
+      db,
+    ))
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_TIDAK_VALID",
+        message: "Surat rekomendasi tidak valid",
+      },
+    ]);
+  }
 
   const plan = planEntries(config, input.athletes);
 
@@ -306,7 +342,14 @@ export async function updateSubmission(
       .where(eq(invoices.id, invoice.id)),
     db
       .update(submissions)
-      .set({ status: "submitted", updated_at: nowIso })
+      .set({
+        status: "submitted",
+        recommendation_file_id: recommendationFileId,
+        ...(input.teamName !== undefined
+          ? { team_name: normalizeTeamName(input.teamName) }
+          : {}),
+        updated_at: nowIso,
+      })
       .where(eq(submissions.id, submissionId)),
   );
 

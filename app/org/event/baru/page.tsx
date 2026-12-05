@@ -2,7 +2,7 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { createEventAction } from "@/actions/events";
-import { Alert, Button, Input, Textarea } from "@/components/ui";
+import { Alert, Button, Input, Select, Textarea } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizers } from "@/lib/db/schema";
@@ -128,6 +128,18 @@ export default async function NewEventPage({ searchParams }: PageProps) {
             Biaya per entry (Rp)
           </span>
           <Input min={0} name="fee_per_entry" type="number" />
+        </label>
+        <label className={labelClass + " sm:col-span-2"}>
+          <span className="block font-medium text-foreground">
+            Surat rekomendasi kontingen
+          </span>
+          <Select defaultValue="0" name="recommendation_letter_required">
+            <option value="0">Opsional</option>
+            <option value="1">Wajib diunggah</option>
+          </Select>
+          <span className="block text-xs text-muted">
+            Satu surat berlaku untuk semua atlet dalam satu pengajuan.
+          </span>
         </label>
         <label className={labelClass + " sm:col-span-2"}>
           <span className="block font-medium text-foreground">Deskripsi</span>

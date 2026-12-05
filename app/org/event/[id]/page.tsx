@@ -19,6 +19,7 @@ import {
   Button,
   buttonClasses,
   Input,
+  Select,
   Textarea,
 } from "@/components/ui";
 
@@ -277,6 +278,24 @@ export default async function EventDetailPage({
             name="fee_per_entry"
             type="number"
           />
+        </label>
+        <label className={labelClass + " sm:col-span-2"}>
+          <span className="block font-medium text-foreground">
+            Surat rekomendasi kontingen
+          </span>
+          <Select
+            defaultValue={String(event.recommendation_letter_required)}
+            disabled={!editable || Boolean(event.config_frozen_at)}
+            name="recommendation_letter_required"
+          >
+            <option value="0">Opsional</option>
+            <option value="1">Wajib diunggah</option>
+          </Select>
+          <span className="block text-xs text-muted">
+            {event.config_frozen_at
+              ? "Tidak dapat diubah setelah ada pendaftaran."
+              : "Satu surat berlaku untuk semua atlet dalam satu pengajuan."}
+          </span>
         </label>
         <label className={labelClass + " sm:col-span-2"}>
           <span className="block font-medium text-foreground">Deskripsi</span>

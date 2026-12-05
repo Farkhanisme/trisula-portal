@@ -10,6 +10,7 @@ import {
   event_seni_categories,
   event_tanding_classes,
   events,
+  files,
   invoices,
   organizers,
   registrations,
@@ -403,5 +404,114 @@ describe("submit pendaftaran", () => {
         "u1",
       ),
     ).rejects.toThrow();
+  });
+
+  test("menyimpan nama tim pada submission", async () => {
+    const result = await submitRegistration({
+      userId: "u1",
+      eventId: "e1",
+      teamName: "Tim Tieng",
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, result.submissionId));
+    expect(submission.team_name).toBe("Tim Tieng");
+  });
+
+  test("nama tim tersimpan pada draft", async () => {
+    const draft = await saveDraft({
+      userId: "u1",
+      eventId: "e1",
+      teamName: "Tim Sembungan",
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, draft.submissionId));
+    expect(submission.team_name).toBe("Tim Sembungan");
+  });
+
+  test("nama tim dibatasi 100 karakter", async () => {
+    const result = await submitRegistration({
+      userId: "u1",
+      eventId: "e1",
+      teamName: "T".repeat(150),
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, result.submissionId));
+    expect(submission.team_name).toHaveLength(100);
+  });
+
+  test("event wajib surat menolak submit tanpa surat", async () => {
+    await db
+      .update(events)
+      .set({ recommendation_letter_required: 1 })
+      .where(eq(events.id, "e1"));
+
+    await expect(
+      submit([selection("a1", [{ discipline: "tanding", classId: "c1" }])]),
+    ).rejects.toThrow(/surat rekomendasi/i);
+  });
+
+  test("event wajib surat menautkan file surat ke submission", async () => {
+    await db
+      .update(events)
+      .set({ recommendation_letter_required: 1 })
+      .where(eq(events.id, "e1"));
+    await db.insert(files).values({
+      id: "f-letter",
+      uploader_user_id: "u1",
+      organizer_id: "o1",
+      event_id: "e1",
+      kind: "recommendation_letter",
+      telegram_chat_id: "chat",
+      telegram_message_id: "1",
+      telegram_file_id: "tg-file",
+      mime: "application/pdf",
+      size_bytes: 1024,
+      sha256: "sha",
+      created_at: NOW,
+    });
+
+    const result = await submitRegistration({
+      userId: "u1",
+      eventId: "e1",
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      recommendationFileId: "f-letter",
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, result.submissionId));
+    expect(submission.recommendation_file_id).toBe("f-letter");
+  });
+
+  test("event opsional tetap bisa submit tanpa surat", async () => {
+    const result = await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+    ]);
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, result.submissionId));
+    expect(submission.recommendation_file_id).toBeNull();
   });
 });

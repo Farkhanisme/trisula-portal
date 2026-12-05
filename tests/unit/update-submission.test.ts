@@ -8,6 +8,7 @@ import {
   event_athlete_claims,
   event_tanding_classes,
   events,
+  files,
   invoices,
   organizer_members,
   organizers,
@@ -299,5 +300,91 @@ describe("updateSubmission", () => {
         db,
       }),
     ).rejects.toThrow(SubmissionNotFoundError);
+  });
+
+  test("memperbarui nama tim dan surat selama masih editable", async () => {
+    await db.insert(files).values({
+      id: "f-letter",
+      uploader_user_id: "u1",
+      organizer_id: "o1",
+      event_id: "e1",
+      kind: "recommendation_letter",
+      telegram_chat_id: "chat",
+      telegram_message_id: "1",
+      telegram_file_id: "tg-file",
+      mime: "application/pdf",
+      size_bytes: 1024,
+      sha256: "sha",
+      created_at: NOW,
+    });
+
+    await updateSubmission("s1", {
+      userId: "u1",
+      athletes: selection("c3"),
+      teamName: "Tim Kejajar",
+      recommendationFileId: "f-letter",
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, "s1"));
+    expect(submission.team_name).toBe("Tim Kejajar");
+    expect(submission.recommendation_file_id).toBe("f-letter");
+  });
+
+  test("event wajib surat menolak update tanpa surat", async () => {
+    await db
+      .update(events)
+      .set({ recommendation_letter_required: 1 })
+      .where(eq(events.id, "e1"));
+
+    await expect(
+      updateSubmission("s1", {
+        userId: "u1",
+        athletes: selection("c3"),
+        db,
+      }),
+    ).rejects.toThrow(/surat rekomendasi/i);
+  });
+
+  test("event wajib surat mempertahankan surat lama saat update", async () => {
+    await db.insert(files).values({
+      id: "f-letter",
+      uploader_user_id: "u1",
+      organizer_id: "o1",
+      event_id: "e1",
+      kind: "recommendation_letter",
+      telegram_chat_id: "chat",
+      telegram_message_id: "1",
+      telegram_file_id: "tg-file",
+      mime: "application/pdf",
+      size_bytes: 1024,
+      sha256: "sha",
+      created_at: NOW,
+    });
+    await db
+      .update(submissions)
+      .set({ recommendation_file_id: "f-letter" })
+      .where(eq(submissions.id, "s1"));
+    await db
+      .update(events)
+      .set({ recommendation_letter_required: 1 })
+      .where(eq(events.id, "e1"));
+
+    await updateSubmission("s1", {
+      userId: "u1",
+      athletes: selection("c3"),
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, "s1"));
+    expect(submission.recommendation_file_id).toBe("f-letter");
   });
 });

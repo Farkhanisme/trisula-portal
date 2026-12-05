@@ -494,6 +494,16 @@ Setelah batch, periksa `rowsAffected` hasil `UPDATE` dan `INSERT` invoice. Jika 
 
 **Draft:** submission `draft` boleh disimpan tanpa klaim/kuota; submit menjalankan validasi penuh. Draft kedaluwarsa dihapus cron setelah 7 hari.
 
+**Surat rekomendasi kontingen:**
+
+- Event menyimpan `recommendation_letter_required` (`0` opsional, `1` wajib; default `0`). Pengaturan hanya bisa diubah selama event belum punya pendaftaran (`config_frozen_at` kosong).
+- Submission menyimpan `team_name` (opsional) dan `recommendation_file_id` (satu surat per pengajuan, berlaku untuk semua atlet dalam pengajuan itu).
+- Pendaftar mengunggah PDF/JPG/PNG maksimal 4 MB; file dikirim ke Telegram dan dicatat sebagai `files.kind = "recommendation_letter"`.
+- Jika event mewajibkan, submit ditolak tanpa surat. Jika opsional, surat boleh kosong.
+- Surat dapat diganti selama pengajuan masih editable (invoice `unpaid`/`rejected`, belum ada bukti bayar).
+- Akses file: pengunggah, anggota organizer event, atau platform admin dengan support-access aktif. Tidak publik.
+- Surat rekomendasi **tidak** disertakan dalam paket ekspor ke aplikasi skor.
+
 ### 5.8 Pembayaran
 
 - Invoice dibuat saat submit; `method` NULL sampai pendaftar memilih.

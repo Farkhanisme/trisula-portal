@@ -300,6 +300,46 @@ describe("event", () => {
     expect((await event(created.eventId)).status).toBe("published");
   });
 
+  test("event default opsional dan bisa diwajibkan untuk surat rekomendasi", async () => {
+    const optional = await create();
+    expect((await event(optional.eventId)).recommendation_letter_required).toBe(
+      0,
+    );
+
+    const required = await create({ recommendationLetterRequired: true });
+    expect((await event(required.eventId)).recommendation_letter_required).toBe(
+      1,
+    );
+  });
+
+  test("pengaturan surat rekomendasi terkunci setelah config dibekukan", async () => {
+    const created = await create();
+    await updateEvent(
+      created.eventId,
+      { actorUserId: "owner", recommendationLetterRequired: true },
+      db,
+    );
+    expect((await event(created.eventId)).recommendation_letter_required).toBe(
+      1,
+    );
+
+    await db
+      .update(events)
+      .set({ config_frozen_at: NOW })
+      .where(eq(events.id, created.eventId));
+
+    await expect(
+      updateEvent(
+        created.eventId,
+        { actorUserId: "owner", recommendationLetterRequired: false },
+        db,
+      ),
+    ).rejects.toThrow(EventTransitionError);
+    expect((await event(created.eventId)).recommendation_letter_required).toBe(
+      1,
+    );
+  });
+
   test("bukan anggota organizer tidak bisa membuat atau mengubah event", async () => {
     await expect(
       createEvent({

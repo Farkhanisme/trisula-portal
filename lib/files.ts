@@ -11,7 +11,11 @@ import {
 import { getEnv } from "./env";
 import { uploadToTelegram } from "./telegram";
 
-export type FileKind = "payment_proof" | "event_logo" | "organizer_logo";
+export type FileKind =
+  | "payment_proof"
+  | "event_logo"
+  | "organizer_logo"
+  | "recommendation_letter";
 export type FileRow = typeof files.$inferSelect;
 
 const PUBLIC_EVENT_STATUSES = new Set([
@@ -54,6 +58,18 @@ export type SaveFileInput = {
   eventId?: string | null;
   caption?: string;
   chatId?: string | null;
+  upload?: (input: {
+    bytes: Uint8Array;
+    filename: string;
+    mime: string;
+    caption?: string;
+    chatId?: string | null;
+  }) => Promise<{
+    messageId: string;
+    fileId: string;
+    fileUniqueId?: string | null;
+    chatId: string;
+  }>;
   db?: Db;
 };
 
@@ -63,12 +79,15 @@ export type SaveFileInput = {
  */
 export async function saveFile(input: SaveFileInput): Promise<FileRow> {
   const db = input.db ?? getDb();
-  const ref = await uploadToTelegram({
+  const upload = input.upload ?? uploadToTelegram;
+  const chatId =
+    input.chatId ?? (input.upload ? undefined : getEnv().TELEGRAM_CHAT_ID);
+  const ref = await upload({
     bytes: input.bytes,
     filename: input.filename,
     mime: input.mime,
     caption: input.caption,
-    chatId: input.chatId ?? getEnv().TELEGRAM_CHAT_ID,
+    chatId,
   });
 
   const [row] = await db
@@ -124,8 +143,9 @@ function hasSupportAccess(
 }
 
 /**
- * Resolve a file only if the viewer may see it. `payment_proof` is private;
- * logos become public based on event/organizer state (Spec §9).
+ * Resolve a file only if the viewer may see it. `payment_proof` and
+ * `recommendation_letter` are private; logos become public based on
+ * event/organizer state (Spec §9).
  */
 export async function getAuthorizedFile(
   fileId: string,
@@ -150,6 +170,13 @@ export async function getAuthorizedFile(
   const support = hasSupportAccess(user, file.organizer_id);
 
   if (file.kind === "payment_proof") {
+    if (isUploader || member || support) {
+      return file;
+    }
+    throw new FileAccessDeniedError();
+  }
+
+  if (file.kind === "recommendation_letter") {
     if (isUploader || member || support) {
       return file;
     }

@@ -49,6 +49,9 @@ type WizardProps = {
   submissionId?: string;
   submissionStatus?: string;
   initialPayload?: AthleteSelection[];
+  initialTeamName?: string | null;
+  recommendationLetterRequired?: boolean;
+  existingRecommendationLetter?: boolean;
 };
 
 type AthleteState = {
@@ -115,6 +118,9 @@ export function Wizard({
   submissionId,
   submissionStatus,
   initialPayload,
+  initialTeamName,
+  recommendationLetterRequired = false,
+  existingRecommendationLetter = false,
 }: WizardProps) {
   const isEdit = mode === "edit";
   const initial = useMemo(
@@ -130,6 +136,8 @@ export function Wizard({
   const [details, setDetails] = useState<Record<string, AthleteState>>(
     initial.details,
   );
+  const [teamName, setTeamName] = useState(initialTeamName ?? "");
+  const [letterSelected, setLetterSelected] = useState(false);
 
   const selected = athletes.filter((athlete) =>
     selectedIds.includes(athlete.id),
@@ -240,6 +248,12 @@ export function Wizard({
     return amount;
   }, [payload, classes, seniCategories, feePerEntry]);
 
+  const canSubmit =
+    payload.length > 0 &&
+    (!recommendationLetterRequired ||
+      letterSelected ||
+      existingRecommendationLetter);
+
   const primaryButtonClass = buttonClasses();
   const subtleButtonClass = buttonClasses({ variant: "secondary" });
 
@@ -258,6 +272,18 @@ export function Wizard({
           <p className="text-sm text-muted">
             Pilih satu atau beberapa atlet dari akun Anda.
           </p>
+          <label className="block space-y-1 text-xs text-foreground">
+            <span className="block font-medium">Nama tim (opsional)</span>
+            <input
+              className={inputClasses}
+              onChange={(event) => setTeamName(event.target.value)}
+              placeholder="mis. Tim Tieng"
+              value={teamName}
+            />
+            <span className="block text-xs text-muted">
+              Membantu penyelenggara membedakan tim dari kontingen yang sama.
+            </span>
+          </label>
           <div className="grid gap-2 sm:grid-cols-2">
             {athletes.map((athlete) => (
               <label
@@ -484,6 +510,7 @@ export function Wizard({
         <form action={formAction} className="space-y-4">
           <input name="event_slug" type="hidden" value={eventSlug} />
           <input name="payload" type="hidden" value={JSON.stringify(payload)} />
+          <input name="team_name" type="hidden" value={teamName} />
           {isEdit && submissionId ? (
             <input name="submission_id" type="hidden" value={submissionId} />
           ) : null}
@@ -554,10 +581,59 @@ export function Wizard({
             </p>
           </section>
 
+          <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">
+                Surat rekomendasi kontingen
+              </h2>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  recommendationLetterRequired
+                    ? "bg-warning-soft text-warning-foreground"
+                    : "bg-surface-2 text-muted"
+                }`}
+              >
+                {recommendationLetterRequired ? "Wajib" : "Opsional"}
+              </span>
+            </div>
+            <p className="text-sm text-muted">
+              Satu surat berlaku untuk semua atlet dalam pengajuan ini. Format
+              PDF, JPG, atau PNG, maksimal 4 MB.
+            </p>
+            <p className="text-xs text-muted">
+              Surat diunggah saat Anda mengajukan, bukan saat menyimpan draft.
+            </p>
+            {existingRecommendationLetter && !letterSelected ? (
+              <p className="text-sm text-success-foreground">
+                Surat rekomendasi sudah diunggah. Pilih file baru untuk
+                menggantinya.
+              </p>
+            ) : null}
+            <input
+              accept="application/pdf,image/jpeg,image/png"
+              className="block w-full text-sm text-muted file:mr-3 file:rounded-[10px] file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:font-medium file:text-foreground"
+              name="recommendation_letter"
+              onChange={(event) =>
+                setLetterSelected(Boolean(event.target.files?.[0]))
+              }
+              type="file"
+            />
+            {recommendationLetterRequired &&
+            !letterSelected &&
+            !existingRecommendationLetter ? (
+              <p className="text-sm text-danger-foreground">
+                Surat rekomendasi wajib diunggah sebelum mengajukan.
+              </p>
+            ) : null}
+          </section>
+
           <div className="flex flex-wrap justify-between gap-2">
             <button
               className={subtleButtonClass}
-              onClick={() => setStep(2)}
+              onClick={() => {
+                setStep(2);
+                setLetterSelected(false);
+              }}
               type="button"
             >
               Kembali
@@ -566,7 +642,7 @@ export function Wizard({
               {isEdit && submissionStatus !== "draft" ? (
                 <button
                   className={primaryButtonClass}
-                  disabled={pending || payload.length === 0}
+                  disabled={pending || !canSubmit}
                   name="intent"
                   type="submit"
                   value="update"
@@ -586,7 +662,7 @@ export function Wizard({
                   </button>
                   <button
                     className={primaryButtonClass}
-                    disabled={pending || payload.length === 0}
+                    disabled={pending || !canSubmit}
                     name="intent"
                     type="submit"
                     value="submit"

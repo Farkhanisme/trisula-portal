@@ -22,6 +22,7 @@ import {
   type EligibilityError,
   type ProposalEntry,
 } from "./eligibility";
+import { isRecommendationLetterUsable } from "./letter";
 
 export class RegistrationValidationError extends Error {
   errors: EligibilityError[];
@@ -84,6 +85,8 @@ export type DraftInput = {
   userId: string;
   eventId: string;
   submissionId?: string;
+  teamName?: string | null;
+  recommendationFileId?: string | null;
   athletes: AthleteSelection[];
   now?: Date;
   db?: Db;
@@ -97,6 +100,15 @@ export type SubmitResult = {
   invoiceNumber: string;
   amount: number;
 };
+
+export const MAX_TEAM_NAME_CHARS = 100;
+
+export function normalizeTeamName(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.slice(0, MAX_TEAM_NAME_CHARS) : null;
+}
 
 export type AthleteRow = typeof athlete_profiles.$inferSelect;
 type EventRow = typeof events.$inferSelect;
@@ -495,6 +507,7 @@ function submissionStatements(
   submissionId: string,
   nowIso: string,
   status: "draft" | "submitted",
+  recommendationFileId: string | null,
 ): { statements: BatchItem<"sqlite">[]; updateIndex: number } {
   const statements: BatchItem<"sqlite">[] = [];
   let updateIndex = -1;
@@ -521,6 +534,10 @@ function submissionStatements(
         .set({
           status,
           submitted_at: status === "submitted" ? nowIso : null,
+          recommendation_file_id: recommendationFileId,
+          ...(input.teamName !== undefined
+            ? { team_name: normalizeTeamName(input.teamName) }
+            : {}),
           version: sql`${submissions.version} + 1`,
           updated_at: nowIso,
         })
@@ -533,6 +550,8 @@ function submissionStatements(
         event_id: input.eventId,
         user_id: input.userId,
         status,
+        team_name: normalizeTeamName(input.teamName),
+        recommendation_file_id: recommendationFileId,
         submitted_at: status === "submitted" ? nowIso : null,
         version: 1,
         created_at: nowIso,
@@ -600,6 +619,7 @@ export async function saveDraft(input: DraftInput): Promise<{
 
   const plan = planEntries(config, input.athletes);
   const submissionId = input.submissionId ?? ulid();
+  let existingLetter: string | null = null;
 
   if (input.submissionId) {
     const [existing] = await db
@@ -616,6 +636,25 @@ export async function saveDraft(input: DraftInput): Promise<{
     ) {
       throw new RegistrationNotFoundError("Draft tidak ditemukan");
     }
+    existingLetter = existing.recommendation_file_id;
+  }
+
+  const recommendationFileId = input.recommendationFileId ?? existingLetter;
+
+  if (
+    recommendationFileId &&
+    !(await isRecommendationLetterUsable(
+      recommendationFileId,
+      { userId: input.userId, eventId: input.eventId },
+      db,
+    ))
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_TIDAK_VALID",
+        message: "Surat rekomendasi tidak valid",
+      },
+    ]);
   }
 
   const { statements } = submissionStatements(
@@ -624,6 +663,7 @@ export async function saveDraft(input: DraftInput): Promise<{
     submissionId,
     nowIso,
     "draft",
+    recommendationFileId,
   );
 
   for (const registration of plan) {
@@ -710,6 +750,7 @@ export async function submitRegistration(
   assertEligibility(config, input.athletes, claimErrors);
 
   const submissionId = input.submissionId ?? ulid();
+  let existingLetter: string | null = null;
 
   if (input.submissionId) {
     const [existing] = await db
@@ -726,6 +767,34 @@ export async function submitRegistration(
     ) {
       throw new RegistrationNotFoundError("Draft tidak ditemukan");
     }
+    existingLetter = existing.recommendation_file_id;
+  }
+
+  const recommendationFileId = input.recommendationFileId ?? existingLetter;
+
+  if (config.event.recommendation_letter_required === 1 && !recommendationFileId) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_WAJIB",
+        message: "Surat rekomendasi kontingen wajib diunggah",
+      },
+    ]);
+  }
+
+  if (
+    recommendationFileId &&
+    !(await isRecommendationLetterUsable(
+      recommendationFileId,
+      { userId: input.userId, eventId: input.eventId },
+      db,
+    ))
+  ) {
+    throw new RegistrationValidationError([
+      {
+        code: "SURAT_REKOMENDASI_TIDAK_VALID",
+        message: "Surat rekomendasi tidak valid",
+      },
+    ]);
   }
 
   const { statements } = submissionStatements(
@@ -734,6 +803,7 @@ export async function submitRegistration(
     submissionId,
     nowIso,
     "submitted",
+    recommendationFileId,
   );
 
   for (const registration of plan) {
