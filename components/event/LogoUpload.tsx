@@ -1,3 +1,5 @@
+import { buttonClasses } from "@/components/ui";
+
 type LogoUploadProps = {
   eventId: string;
   logoFileId: string | null;
@@ -10,17 +12,17 @@ export function LogoUpload({
   disabled = false,
 }: LogoUploadProps) {
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
-      <h2 className="text-lg font-semibold">Logo event</h2>
+    <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+      <h2 className="text-lg font-semibold text-foreground">Logo event</h2>
       <div className="flex flex-wrap items-center gap-4">
         {logoFileId ? (
           <img
             alt="Logo event"
-            className="h-20 w-20 rounded-xl border border-slate-700 object-contain"
+            className="h-20 w-20 rounded-xl border border-border object-contain"
             src={`/api/files/${logoFileId}`}
           />
         ) : (
-          <div className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-slate-700 text-xs text-slate-500">
+          <div className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted">
             Belum ada
           </div>
         )}
@@ -34,13 +36,13 @@ export function LogoUpload({
           >
             <input
               accept="image/jpeg,image/png,image/webp"
-              className="text-sm text-slate-300 file:mr-3 file:rounded-full file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-sm file:text-slate-200"
+              className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:text-foreground"
               name="logo"
               required
               type="file"
             />
             <button
-              className="rounded-full border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/10"
+              className={buttonClasses({ variant: "secondary" })}
               type="submit"
             >
               Unggah logo
@@ -48,7 +50,7 @@ export function LogoUpload({
           </form>
         )}
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         Maksimal 2 MB, format JPEG, PNG, atau WebP. Logo dipakai pada halaman
         publik dan paket ekspor.
       </p>

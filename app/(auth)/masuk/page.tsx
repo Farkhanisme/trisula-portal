@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { loginAction } from "@/actions/auth";
+import { Alert, Button, Field, Input } from "@/components/ui";
 
 const ERRORS: Record<string, string> = {
   generik: "Username atau password salah.",
@@ -25,67 +26,56 @@ export default async function MasukPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       <div className="space-y-1">
         <h2 className="text-xl font-semibold">Masuk</h2>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-muted">
           Gunakan akun pendaftar atau penyelenggara Anda.
         </p>
       </div>
 
       {error && ERRORS[error] ? (
-        <p
-          className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200"
-          role="alert"
-        >
+        <Alert role="alert" tone="danger">
           {ERRORS[error]}
-        </p>
+        </Alert>
       ) : null}
 
       {registered ? (
-        <p
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200"
-          role="status"
-        >
+        <Alert role="status" tone="success">
           {registered === "penyelenggara"
             ? "Akun penyelenggara dibuat. Anda bisa masuk setelah organizer disetujui platform admin."
             : "Akun berhasil dibuat. Silakan masuk."}
-        </p>
+        </Alert>
       ) : null}
 
       <form action={loginAction} className="space-y-4">
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-200">Username</span>
-          <input
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-amber-400"
-            name="username"
+        <Field htmlFor="username" label="Username">
+          <Input
             autoComplete="username"
+            id="username"
+            name="username"
             required
           />
-        </label>
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-200">Password</span>
-          <input
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-amber-400"
-            name="password"
-            type="password"
+        </Field>
+        <Field htmlFor="password" label="Password">
+          <Input
             autoComplete="current-password"
+            id="password"
+            name="password"
             required
+            type="password"
           />
-        </label>
-        <button
-          className="w-full rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
-          type="submit"
-        >
+        </Field>
+        <Button className="w-full" type="submit">
           Masuk
-        </button>
+        </Button>
       </form>
 
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-muted">
         Belum punya akun?{" "}
-        <Link className="text-amber-300 underline-offset-4 hover:underline" href="/daftar">
+        <Link className="text-primary-text underline-offset-4 hover:underline" href="/daftar">
           Daftar sebagai pendaftar
         </Link>{" "}
         atau{" "}
         <Link
-          className="text-amber-300 underline-offset-4 hover:underline"
+          className="text-primary-text underline-offset-4 hover:underline"
           href="/daftar-penyelenggara"
         >
           daftar penyelenggara

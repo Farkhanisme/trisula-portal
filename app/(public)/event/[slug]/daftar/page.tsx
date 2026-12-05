@@ -11,6 +11,7 @@ import {
   event_tanding_classes,
 } from "@/lib/db/schema";
 import { getPublicEventBySlug } from "@/lib/public-events";
+import { Alert, buttonClasses, Card } from "@/components/ui";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -86,11 +87,11 @@ export default async function RegistrationWizardPage({
     return (
       <main className="mx-auto max-w-2xl space-y-4 px-6 py-16">
         <h1 className="text-3xl font-semibold">Pendaftaran ditutup</h1>
-        <p className="text-slate-400">
+        <p className="text-muted">
           Event ini tidak sedang membuka pendaftaran.
         </p>
         <Link
-          className="inline-block rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950"
+          className={buttonClasses()}
           href={`/event/${event.slug}`}
         >
           Kembali ke event
@@ -103,7 +104,7 @@ export default async function RegistrationWizardPage({
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href={`/event/${event.slug}`}
         >
           ← Kembali ke event
@@ -111,30 +112,30 @@ export default async function RegistrationWizardPage({
         <h1 className="text-3xl font-semibold tracking-tight">
           Daftar: {event.name}
         </h1>
-        <p className="text-slate-400">
+        <p className="text-muted">
           Pilih atlet dan kategori, lalu ajukan pendaftaran.
         </p>
         {first(query.draft) ? (
-          <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+          <Alert tone="success">
             Draft berhasil disimpan. Anda dapat melanjutkan dari halaman
             pendaftaran akun.
-          </p>
+          </Alert>
         ) : null}
       </div>
 
       {athletes.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+        <Card className="space-y-3">
           <h2 className="text-lg font-semibold">Belum ada profil atlet</h2>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted">
             Tambahkan profil atlet terlebih dahulu sebelum mendaftar.
           </p>
           <Link
-            className="inline-block rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950"
+            className={buttonClasses()}
             href="/akun/atlet/baru"
           >
             Tambah atlet
           </Link>
-        </div>
+        </Card>
       ) : (
         <Wizard
           athletes={athletes.map((row) => ({

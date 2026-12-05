@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { changePasswordAction, logoutAction } from "@/actions/auth";
+import { Alert, Button, Card, Field, Input, PageHeader } from "@/components/ui";
 import { PASSWORD_CHANGE_PATH, requireUser } from "@/lib/auth/guards";
 
 const ERRORS: Record<string, string> = {
@@ -24,80 +25,63 @@ export default async function GantiPasswordPage({ searchParams }: PageProps) {
 
   return (
     <main className="mx-auto max-w-xl space-y-6 px-6 py-12">
-      <div className="space-y-2">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-amber-400">
-          Akun
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Ganti password</h1>
-        {mustChange ? (
-          <p
-            className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100"
-            role="status"
-          >
-            Anda wajib mengganti password sebelum membuka halaman lain.
-          </p>
-        ) : null}
-      </div>
+      <PageHeader eyebrow="Akun" title="Ganti password" />
 
-      {error && ERRORS[error] ? (
-        <p
-          className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200"
-          role="alert"
-        >
-          {ERRORS[error]}
-        </p>
+      {mustChange ? (
+        <Alert role="status" tone="warning">
+          Anda wajib mengganti password sebelum membuka halaman lain.
+        </Alert>
       ) : null}
 
-      <form
-        action={changePasswordAction}
-        className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-6"
-      >
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-200">Password lama</span>
-          <input
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-amber-400"
-            name="old_password"
-            type="password"
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-200">Password baru</span>
-          <input
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-amber-400"
-            name="new_password"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            required
-          />
-        </label>
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-200">Ulangi password baru</span>
-          <input
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-amber-400"
-            name="confirm_password"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            required
-          />
-        </label>
-        <button
-          className="w-full rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
-          type="submit"
-        >
-          Simpan password baru
-        </button>
-      </form>
+      {error && ERRORS[error] ? (
+        <Alert role="alert" tone="danger">
+          {ERRORS[error]}
+        </Alert>
+      ) : null}
+
+      <Card className="p-6!">
+        <form action={changePasswordAction} className="space-y-4">
+          <Field htmlFor="old_password" label="Password lama">
+            <Input
+              autoComplete="current-password"
+              id="old_password"
+              name="old_password"
+              required
+              type="password"
+            />
+          </Field>
+          <Field htmlFor="new_password" label="Password baru">
+            <Input
+              autoComplete="new-password"
+              id="new_password"
+              minLength={8}
+              name="new_password"
+              required
+              type="password"
+            />
+          </Field>
+          <Field htmlFor="confirm_password" label="Ulangi password baru">
+            <Input
+              autoComplete="new-password"
+              id="confirm_password"
+              minLength={8}
+              name="confirm_password"
+              required
+              type="password"
+            />
+          </Field>
+          <Button className="w-full" type="submit">
+            Simpan password baru
+          </Button>
+        </form>
+      </Card>
 
       <div className="flex items-center justify-between text-sm">
-        <Link className="text-amber-300 underline-offset-4 hover:underline" href="/akun">
+        <Link className="text-primary-text underline-offset-4 hover:underline" href="/akun">
           Kembali ke akun
         </Link>
         <form action={logoutAction}>
-          <button className="text-slate-400 hover:text-slate-200" type="submit">
+          <button className="text-muted hover:text-foreground" type="submit">
             Keluar
           </button>
         </form>

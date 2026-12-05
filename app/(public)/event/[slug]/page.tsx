@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getAuthContext } from "@/lib/auth/guards";
 import { getPublicEventBySlug, getPublicQuota } from "@/lib/public-events";
 import type { QuotaRow } from "@/lib/public-events";
+import { buttonClasses } from "@/components/ui";
 
 export const revalidate = 120;
 
@@ -62,13 +63,13 @@ function statusLabel(status: string): string {
 
 function QuotaTable({ rows }: { rows: QuotaRow[] }) {
   if (rows.length === 0) {
-    return <p className="text-sm text-slate-400">Belum ada kategori.</p>;
+    return <p className="text-sm text-muted">Belum ada kategori.</p>;
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-800">
+    <div className="overflow-hidden rounded-xl border border-border">
       <table className="w-full text-left text-sm">
-        <thead className="bg-slate-900/80 text-slate-400">
+        <thead className="bg-surface-2 text-muted">
           <tr>
             <th className="px-4 py-2 font-medium">Kategori usia</th>
             <th className="px-4 py-2 font-medium">Nama</th>
@@ -76,20 +77,20 @@ function QuotaTable({ rows }: { rows: QuotaRow[] }) {
             <th className="px-4 py-2 font-medium">Sisa kuota</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800">
+        <tbody className="divide-y divide-border">
           {rows.map((row) => (
             <tr key={`${row.discipline}-${row.name}-${row.jenkel}`}>
-              <td className="px-4 py-2 text-slate-300">{row.ageCategory}</td>
+              <td className="px-4 py-2 text-muted">{row.ageCategory}</td>
               <td className="px-4 py-2">
                 {row.name}
                 {row.kategoriSeni ? (
-                  <span className="ml-2 text-xs text-slate-500">
+                  <span className="ml-2 text-xs text-muted">
                     {row.kategoriSeni}
                   </span>
                 ) : null}
               </td>
-              <td className="px-4 py-2 text-slate-300">{row.jenkel}</td>
-              <td className="px-4 py-2 text-slate-300">
+              <td className="px-4 py-2 text-muted">{row.jenkel}</td>
+              <td className="px-4 py-2 text-muted">
                 {row.quota == null ? "Tanpa batas" : row.remaining}
               </td>
             </tr>
@@ -148,16 +149,16 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
 
       <div className="space-y-3">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href="/event"
         >
           ← Semua event
         </Link>
-        <p className="text-xs uppercase tracking-wide text-amber-300">
+        <p className="text-xs uppercase tracking-wide text-primary-text">
           {event.organizerName}
         </p>
         <h1 className="text-4xl font-semibold tracking-tight">{event.name}</h1>
-        <p className="text-slate-300">
+        <p className="text-muted">
           {formatDate(event.eventDate)}
           {event.eventEndDate && event.eventEndDate !== event.eventDate
             ? ` – ${formatDate(event.eventEndDate)}`
@@ -166,7 +167,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
             ? ` · ${[event.venue, event.city].filter(Boolean).join(", ")}`
             : ""}
         </p>
-        <span className="inline-block rounded-full border border-slate-700 px-3 py-1 text-xs font-medium text-slate-200">
+        <span className="inline-block rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground">
           {statusLabel(event.status)}
         </span>
       </div>
@@ -174,7 +175,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
       {event.description ? (
         <section className="space-y-2">
           <h2 className="text-xl font-semibold">Tentang event</h2>
-          <p className="whitespace-pre-line text-slate-300">
+          <p className="whitespace-pre-line text-muted">
             {event.description}
           </p>
         </section>
@@ -190,26 +191,26 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
         <QuotaTable rows={quota.seni} />
       </section>
 
-      <section className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5">
-        <h2 className="text-lg font-semibold text-amber-100">
+      <section className="rounded-2xl border border-border bg-primary-soft p-5">
+        <h2 className="text-lg font-semibold text-foreground">
           Siap mendaftar?
         </h2>
 
         {!auth ? (
           <>
-            <p className="mt-1 text-sm text-amber-100/80">
+            <p className="mt-1 text-sm text-muted">
               Masuk atau buat akun untuk mendaftarkan atlet. Pastikan profil
               atlet dan kategori sudah sesuai.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
-                className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
+                className={buttonClasses()}
                 href="/masuk"
               >
                 Masuk untuk mendaftar
               </Link>
               <Link
-                className="rounded-full border border-amber-400/40 px-4 py-2 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10"
+                className={buttonClasses({ variant: "secondary" })}
                 href="/daftar"
               >
                 Buat akun
@@ -218,19 +219,19 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
           </>
         ) : event.status === "published" ? (
           <>
-            <p className="mt-1 text-sm text-amber-100/80">
+            <p className="mt-1 text-sm text-muted">
               Pilih atlet dan kategori, lalu ajukan pendaftaran. Pastikan profil
               atlet sudah lengkap.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
-                className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
+                className={buttonClasses()}
                 href={`/event/${event.slug}/daftar`}
               >
                 Daftar sekarang
               </Link>
               <Link
-                className="rounded-full border border-amber-400/40 px-4 py-2 text-sm font-semibold text-amber-100 transition hover:bg-amber-400/10"
+                className={buttonClasses({ variant: "secondary" })}
                 href="/akun/atlet"
               >
                 Profil atlet
@@ -238,7 +239,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
             </div>
           </>
         ) : (
-          <p className="mt-1 text-sm text-amber-100/80">
+          <p className="mt-1 text-sm text-muted">
             Pendaftaran ditutup untuk event ini.
           </p>
         )}

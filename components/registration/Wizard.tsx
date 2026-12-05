@@ -6,6 +6,14 @@ import {
   submitRegistrationFormAction,
   type RegistrationActionState,
 } from "@/actions/registrations";
+import {
+  Alert,
+  buttonClasses,
+  Card,
+  inputClasses,
+  selectClasses,
+  Stepper,
+} from "@/components/ui";
 import type { AthleteSelection } from "@/lib/registration/submit";
 
 export type WizardAthlete = {
@@ -232,44 +240,22 @@ export function Wizard({
     return amount;
   }, [payload, classes, seniCategories, feePerEntry]);
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-400";
-  const buttonClass =
-    "rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-60";
-  const subtleButtonClass =
-    "rounded-full border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-slate-500";
+  const primaryButtonClass = buttonClasses();
+  const subtleButtonClass = buttonClasses({ variant: "secondary" });
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2 text-xs">
-        {[1, 2, 3].map((value) => (
-          <span
-            className={`rounded-full border px-3 py-1 ${
-              step === value
-                ? "border-amber-400 bg-amber-400/10 text-amber-200"
-                : "border-slate-700 text-slate-400"
-            }`}
-            key={value}
-          >
-            {value === 1
-              ? "1. Atlet"
-              : value === 2
-                ? "2. Kategori"
-                : "3. Tinjau"}
-          </span>
-        ))}
-      </div>
+      <Stepper
+        current={step - 1}
+        steps={["Atlet", "Kategori", "Tinjau"]}
+      />
 
-      {state?.error ? (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
-          {state.error}
-        </p>
-      ) : null}
+      {state?.error ? <Alert tone="danger">{state.error}</Alert> : null}
 
       {step === 1 ? (
-        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
           <h2 className="text-lg font-semibold">Pilih atlet</h2>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted">
             Pilih satu atau beberapa atlet dari akun Anda.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -277,8 +263,8 @@ export function Wizard({
               <label
                 className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${
                   selectedIds.includes(athlete.id)
-                    ? "border-amber-400/60 bg-amber-400/10"
-                    : "border-slate-800 bg-slate-950/50"
+                    ? "border-primary/60 bg-primary-soft"
+                    : "border-border bg-surface-2"
                 }`}
                 key={athlete.id}
               >
@@ -288,10 +274,10 @@ export function Wizard({
                   type="checkbox"
                 />
                 <span>
-                  <span className="block font-medium text-slate-100">
+                  <span className="block font-medium text-foreground">
                     {athlete.nama}
                   </span>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-muted">
                     {athlete.jenkel}
                   </span>
                 </span>
@@ -300,7 +286,7 @@ export function Wizard({
           </div>
           <div className="flex justify-end">
             <button
-              className={buttonClass}
+              className={primaryButtonClass}
               disabled={selectedIds.length === 0}
               onClick={() => setStep(2)}
               type="button"
@@ -323,22 +309,19 @@ export function Wizard({
             );
 
             return (
-              <div
-                className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-5"
-                key={athlete.id}
-              >
+              <Card className="space-y-4" key={athlete.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-semibold">{athlete.nama}</h2>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-muted">
                     {athlete.jenkel}
                   </span>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="space-y-1 text-xs text-slate-300">
+                  <label className="space-y-1 text-xs text-foreground">
                     <span className="block font-medium">Kontingen</span>
                     <input
-                      className={inputClass}
+                      className={inputClasses}
                       onChange={(event) =>
                         patchDetail(athlete.id, {
                           kontingen: event.target.value,
@@ -347,10 +330,10 @@ export function Wizard({
                       value={detail.kontingen}
                     />
                   </label>
-                  <label className="space-y-1 text-xs text-slate-300">
+                  <label className="space-y-1 text-xs text-foreground">
                     <span className="block font-medium">Pelatih</span>
                     <input
-                      className={inputClass}
+                      className={inputClasses}
                       onChange={(event) =>
                         patchDetail(athlete.id, {
                           pelatih: event.target.value,
@@ -359,10 +342,10 @@ export function Wizard({
                       value={detail.pelatih}
                     />
                   </label>
-                  <label className="space-y-1 text-xs text-slate-300">
+                  <label className="space-y-1 text-xs text-foreground">
                     <span className="block font-medium">No. pelatih</span>
                     <input
-                      className={inputClass}
+                      className={inputClasses}
                       onChange={(event) =>
                         patchDetail(athlete.id, {
                           noPelatih: event.target.value,
@@ -373,12 +356,12 @@ export function Wizard({
                   </label>
                 </div>
 
-                <label className="block space-y-1 text-xs text-slate-300">
+                <label className="block space-y-1 text-xs text-foreground">
                   <span className="block font-medium">
                     Kelas tanding (maksimal satu)
                   </span>
                   <select
-                    className={inputClass}
+                    className={selectClasses}
                     onChange={(event) =>
                       patchDetail(athlete.id, {
                         tandingClassId: event.target.value,
@@ -397,14 +380,14 @@ export function Wizard({
                 </label>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-slate-300">
+                  <p className="text-xs font-medium text-foreground">
                     Kategori seni{" "}
                     {seniMode === "single"
                       ? "(maksimal satu total)"
                       : "(maksimal satu per kategori)"}
                   </p>
                   {athleteSeni.length === 0 ? (
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted">
                       Tidak ada kategori seni untuk jenkel ini.
                     </p>
                   ) : (
@@ -418,10 +401,10 @@ export function Wizard({
 
                       return (
                         <div
-                          className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/40 p-3"
+                          className="space-y-2 rounded-xl border border-border bg-surface-2 p-3"
                           key={category.id}
                         >
-                          <label className="flex items-center gap-2 text-sm text-slate-200">
+                          <label className="flex items-center gap-2 text-sm text-foreground">
                             <input
                               checked={checked}
                               onChange={() =>
@@ -436,12 +419,12 @@ export function Wizard({
 
                           {checked && category.teamSize > 1 ? (
                             <div className="ml-6 space-y-1">
-                              <p className="text-xs text-slate-400">
+                              <p className="text-xs text-muted">
                                 Pilih {category.teamSize - 1} anggota lain:
                               </p>
                               {others.map((member) => (
                                 <label
-                                  className="flex items-center gap-2 text-xs text-slate-300"
+                                  className="flex items-center gap-2 text-xs text-muted"
                                   key={member.id}
                                 >
                                   <input
@@ -474,7 +457,7 @@ export function Wizard({
                     })
                   )}
                 </div>
-              </div>
+              </Card>
             );
           })}
 
@@ -487,7 +470,7 @@ export function Wizard({
               Kembali
             </button>
             <button
-              className={buttonClass}
+              className={primaryButtonClass}
               onClick={() => setStep(3)}
               type="button"
             >
@@ -505,12 +488,12 @@ export function Wizard({
             <input name="submission_id" type="hidden" value={submissionId} />
           ) : null}
 
-          <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+          <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
             <h2 className="text-lg font-semibold">Tinjau pendaftaran</h2>
-            <p className="text-sm text-slate-400">{eventName}</p>
+            <p className="text-sm text-muted">{eventName}</p>
 
             {payload.length === 0 ? (
-              <p className="text-sm text-red-200">
+              <p className="text-sm text-danger-foreground">
                 Pilih minimal satu atlet.
               </p>
             ) : (
@@ -521,17 +504,17 @@ export function Wizard({
                   );
                   return (
                     <div
-                      className="rounded-xl border border-slate-800 bg-slate-950/40 p-3 text-sm"
+                      className="rounded-xl border border-border bg-surface-2 p-3 text-sm"
                       key={selection.athleteId}
                     >
-                      <p className="font-medium text-slate-100">
+                      <p className="font-medium text-foreground">
                         {athlete?.nama}
                       </p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-muted">
                         Kontingen: {selection.kontingen || "-"} · Pelatih:{" "}
                         {selection.pelatih || "-"}
                       </p>
-                      <ul className="mt-1 space-y-0.5 text-xs text-slate-300">
+                      <ul className="mt-1 space-y-0.5 text-xs text-muted">
                         {selection.entries.map((entry, index) => {
                           if (entry.discipline === "tanding") {
                             const sportClass = classes.find(
@@ -555,7 +538,7 @@ export function Wizard({
                           );
                         })}
                         {selection.entries.length === 0 ? (
-                          <li className="text-red-300">
+                          <li className="text-danger-foreground">
                             Belum ada kategori dipilih.
                           </li>
                         ) : null}
@@ -566,7 +549,7 @@ export function Wizard({
               </div>
             )}
 
-            <p className="text-lg font-semibold text-amber-200">
+            <p className="text-lg font-semibold text-primary-text">
               Total biaya: Rp {total.toLocaleString("id-ID")}
             </p>
           </section>
@@ -582,7 +565,7 @@ export function Wizard({
             <div className="flex flex-wrap gap-2">
               {isEdit && submissionStatus !== "draft" ? (
                 <button
-                  className={buttonClass}
+                  className={primaryButtonClass}
                   disabled={pending || payload.length === 0}
                   name="intent"
                   type="submit"
@@ -602,7 +585,7 @@ export function Wizard({
                     Simpan draft
                   </button>
                   <button
-                    className={buttonClass}
+                    className={primaryButtonClass}
                     disabled={pending || payload.length === 0}
                     name="intent"
                     type="submit"

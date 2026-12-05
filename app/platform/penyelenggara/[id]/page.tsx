@@ -6,6 +6,14 @@ import {
   suspendOrganizerAction,
 } from "@/actions/platform";
 import { ResetPasswordForm } from "@/components/platform/ResetPasswordForm";
+import {
+  Alert,
+  Badge,
+  type BadgeTone,
+  Button,
+  EmptyState,
+  Input,
+} from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { getOrganizerDetail } from "@/lib/organizer-admin";
 
@@ -14,6 +22,15 @@ const STATUS_LABEL: Record<string, string> = {
   approved: "Disetujui",
   suspended: "Ditangguhkan",
 };
+
+const STATUS_TONE: Record<string, BadgeTone> = {
+  pending: "warning",
+  approved: "success",
+  suspended: "danger",
+};
+
+const dangerInputClass =
+  "w-full rounded-[10px] border border-danger/30 bg-surface px-3 py-2 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -48,99 +65,82 @@ export default async function OrganizerDetailPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <Link
-            className="text-sm text-amber-300 underline-offset-4 hover:underline"
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
             href="/platform/penyelenggara"
           >
             ← Kembali ke daftar
           </Link>
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {organizer.name}
           </h1>
-          <p className="font-mono text-xs text-slate-500">{organizer.slug}</p>
+          <p className="font-mono text-xs text-muted">{organizer.slug}</p>
         </div>
-        <span className="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-200">
+        <Badge tone={STATUS_TONE[organizer.status] ?? "neutral"}>
           {STATUS_LABEL[organizer.status] ?? organizer.status}
-        </span>
+        </Badge>
       </div>
 
       {error === "alasan" ? (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
-          Alasan penangguhan wajib diisi.
-        </p>
+        <Alert tone="danger">Alasan penangguhan wajib diisi.</Alert>
       ) : null}
 
       {error === "dukungan" ? (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
-          Alasan akses dukungan wajib diisi.
-        </p>
+        <Alert tone="danger">Alasan akses dukungan wajib diisi.</Alert>
       ) : null}
 
       {supportGranted ? (
-        <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+        <Alert tone="success">
           Akses dukungan baca-saja aktif selama 30 menit. Semua mutasi diblokir
           selama sesi ini.
-        </p>
+        </Alert>
       ) : null}
 
       {organizer.suspended_reason ? (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+        <Alert tone="danger">
           Alasan penangguhan: {organizer.suspended_reason}
-        </p>
+        </Alert>
       ) : null}
 
       <div className="flex flex-wrap gap-3">
         {organizer.status === "pending" ? (
           <form action={approveOrganizerAction}>
             <input name="organizer_id" type="hidden" value={organizer.id} />
-            <button
-              className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
-              type="submit"
-            >
-              Setujui organizer
-            </button>
+            <Button type="submit">Setujui organizer</Button>
           </form>
         ) : null}
 
         {organizer.status === "suspended" ? (
           <form action={reactivateOrganizerAction}>
             <input name="organizer_id" type="hidden" value={organizer.id} />
-            <button
-              className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
-              type="submit"
-            >
-              Aktifkan kembali
-            </button>
+            <Button type="submit">Aktifkan kembali</Button>
           </form>
         ) : null}
 
         {organizer.status === "approved" ? (
           <form
             action={suspendOrganizerAction}
-            className="flex flex-wrap items-end gap-2 rounded-2xl border border-red-500/20 bg-red-500/5 p-3"
+            className="flex flex-wrap items-end gap-2 rounded-2xl border border-danger/20 bg-danger-soft p-3"
           >
             <input name="organizer_id" type="hidden" value={organizer.id} />
-            <label className="space-y-1 text-xs text-red-200">
+            <label className="w-72 max-w-full space-y-1 text-xs text-danger-foreground">
               <span className="block font-medium">Alasan penangguhan</span>
               <input
-                className="w-72 rounded-lg border border-red-500/30 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-red-400"
+                className={dangerInputClass}
                 name="reason"
                 required
               />
             </label>
-            <button
-              className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
-              type="submit"
-            >
+            <Button type="submit" variant="danger">
               Tangguhkan
-            </button>
+            </Button>
           </form>
         ) : null}
       </div>
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-4">
+      <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Akses dukungan</h2>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted">
             Masuk sebagai platform admin dengan akses baca-saja ke organizer ini
             selama 30 menit. Alasan wajib diisi dan dicatat pada audit log.
           </p>
@@ -150,28 +150,19 @@ export default async function OrganizerDetailPage({
           className="flex flex-wrap items-end gap-2"
           method="post"
         >
-          <label className="space-y-1 text-xs text-slate-300">
+          <label className="w-80 max-w-full space-y-1 text-xs text-muted">
             <span className="block font-medium">Alasan akses</span>
-            <input
-              className="w-80 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-400"
-              name="reason"
-              required
-            />
+            <Input name="reason" required />
           </label>
-          <button
-            className="rounded-full border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/10"
-            type="submit"
-          >
-            Buka akses dukungan
-          </button>
+          <Button type="submit">Buka akses dukungan</Button>
         </form>
       </section>
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Akun organizer</h2>
-        <div className="overflow-hidden rounded-2xl border border-slate-800">
+        <div className="overflow-hidden rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900/80 text-slate-400">
+            <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Nama</th>
                 <th className="px-4 py-3 font-medium">Username</th>
@@ -179,19 +170,19 @@ export default async function OrganizerDetailPage({
                 <th className="px-4 py-3 font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-border">
               {members.map((member) => (
                 <tr key={member.userId}>
                   <td className="px-4 py-3">{member.displayName}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-400">
+                  <td className="px-4 py-3 font-mono text-xs text-muted">
                     {member.username}
                   </td>
-                  <td className="px-4 py-3 text-slate-300">{member.role}</td>
+                  <td className="px-4 py-3 text-muted">{member.role}</td>
                   <td className="px-4 py-3">
                     {member.role === "owner" ? (
                       <ResetPasswordForm userId={member.userId} />
                     ) : (
-                      <span className="text-xs text-slate-500">—</span>
+                      <span className="text-xs text-muted">—</span>
                     )}
                   </td>
                 </tr>
@@ -204,18 +195,16 @@ export default async function OrganizerDetailPage({
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Event</h2>
         {events.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-800 px-4 py-6 text-sm text-slate-400">
-            Belum ada event.
-          </p>
+          <EmptyState>Belum ada event.</EmptyState>
         ) : (
           <ul className="space-y-2">
             {events.map((event) => (
               <li
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm"
                 key={event.id}
               >
-                <span className="font-medium text-slate-100">{event.name}</span>
-                <span className="text-slate-400">{event.status}</span>
+                <span className="font-medium text-foreground">{event.name}</span>
+                <span className="text-muted">{event.status}</span>
               </li>
             ))}
           </ul>

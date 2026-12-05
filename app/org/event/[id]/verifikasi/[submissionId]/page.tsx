@@ -11,6 +11,7 @@ import {
 import { markCashPaidAction, markCashRejectedAction } from "@/actions/invoices";
 import { ProofViewer } from "@/components/invoice/ProofViewer";
 import { CorrectEntry } from "@/components/verification/CorrectEntry";
+import { Alert, Badge, type BadgeTone, Button } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -29,12 +30,29 @@ const SUBMISSION_STATUS: Record<string, string> = {
   cancelled: "Dibatalkan",
 };
 
+const SUBMISSION_TONE: Record<string, BadgeTone> = {
+  draft: "neutral",
+  submitted: "warning",
+  verified: "success",
+  rejected: "danger",
+  completed: "info",
+  cancelled: "neutral",
+};
+
 const INVOICE_STATUS: Record<string, string> = {
   unpaid: "Belum dibayar",
   awaiting_verification: "Menunggu verifikasi",
   paid: "Lunas",
   rejected: "Ditolak",
   cancelled: "Dibatalkan",
+};
+
+const INVOICE_TONE: Record<string, BadgeTone> = {
+  unpaid: "warning",
+  awaiting_verification: "warning",
+  paid: "success",
+  rejected: "danger",
+  cancelled: "neutral",
 };
 
 const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
@@ -67,6 +85,11 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
   },
   gagal: { tone: "error", text: "Pembatalan gagal. Coba lagi." },
 };
+
+const reasonInputClass =
+  "w-56 rounded-[10px] border border-danger/30 bg-surface px-2 py-1.5 text-xs text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const cancelInputClass =
+  "w-72 rounded-[10px] border border-danger/30 bg-surface px-3 py-2 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 type PageProps = {
   params: Promise<{ id: string; submissionId: string }>;
@@ -150,67 +173,70 @@ export default async function VerificationDetailPage({
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href={`/org/event/${id}/verifikasi`}
         >
           ← Kembali ke antrean
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Detail pengajuan
         </h1>
-        <p className="text-slate-400">{detail.event.name}</p>
+        <p className="text-muted">{detail.event.name}</p>
       </div>
 
       {message ? (
-        <p
-          className={`rounded-lg border px-3 py-2 text-sm ${
-            message.tone === "ok"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-              : "border-red-500/30 bg-red-500/10 text-red-200"
-          }`}
-        >
+        <Alert tone={message.tone === "ok" ? "success" : "danger"}>
           {message.text}
-        </p>
+        </Alert>
       ) : null}
 
       {detail.event.last_export_version > 0 ? (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+        <Alert tone="warning">
           Event ini sudah pernah diekspor. Pembatalan tidak menghapus atlet dari
           aplikasi skor; organizer harus menyesuaikan di aplikasi skor secara
           manual.
-        </p>
+        </Alert>
       ) : null}
 
-      <section className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5 sm:grid-cols-2">
+      <section className="grid gap-3 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-2">
         <div>
-          <p className="text-xs uppercase tracking-wide text-slate-500">
+          <p className="text-xs uppercase tracking-wide text-muted">
             Status pengajuan
           </p>
-          <p className="text-lg font-semibold text-slate-100">
-            {SUBMISSION_STATUS[detail.submission.status] ??
-              detail.submission.status}
+          <p className="mt-1">
+            <Badge
+              tone={
+                SUBMISSION_TONE[detail.submission.status] ?? "neutral"
+              }
+            >
+              {SUBMISSION_STATUS[detail.submission.status] ??
+                detail.submission.status}
+            </Badge>
           </p>
         </div>
         <div>
-          <p className="text-xs uppercase tracking-wide text-slate-500">
-            Invoice
-          </p>
-          <p className="text-lg font-semibold text-slate-100">
-            {detail.invoice
-              ? `${detail.invoice.number} · ${
-                  INVOICE_STATUS[detail.invoice.status] ?? detail.invoice.status
-                }`
-              : "—"}
-          </p>
+          <p className="text-xs uppercase tracking-wide text-muted">Invoice</p>
           {detail.invoice ? (
-            <p className="text-sm text-slate-400">
-              Rp {detail.invoice.amount.toLocaleString("id-ID")}
-            </p>
-          ) : null}
+            <>
+              <p className="mt-1 text-lg font-semibold text-foreground">
+                {detail.invoice.number} ·{" "}
+                <Badge
+                  tone={INVOICE_TONE[detail.invoice.status] ?? "neutral"}
+                >
+                  {INVOICE_STATUS[detail.invoice.status] ?? detail.invoice.status}
+                </Badge>
+              </p>
+              <p className="text-sm text-muted">
+                Rp {detail.invoice.amount.toLocaleString("id-ID")}
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-lg font-semibold text-foreground">—</p>
+          )}
         </div>
         {detail.invoice?.proof_file_id ? (
           <a
-            className="text-sm text-amber-300 underline-offset-4 hover:underline"
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
             href={`/api/files/${detail.invoice.proof_file_id}`}
           >
             Lihat bukti bayar
@@ -223,16 +249,18 @@ export default async function VerificationDetailPage({
       (detail.invoice.status === "unpaid" ||
         detail.invoice.status === "rejected") &&
       !context.isSupport ? (
-        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
-          <h2 className="text-lg font-semibold">Pembayaran tunai</h2>
-          <p className="text-sm text-slate-400">
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+          <h2 className="text-lg font-semibold text-foreground">
+            Pembayaran tunai
+          </h2>
+          <p className="text-sm text-muted">
             Tandai lunas bila uang sudah diterima panitia, atau tolak dengan
             alasan bila belum.
           </p>
           {detail.invoice.rejection_reason ? (
-            <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+            <Alert tone="danger">
               Alasan ditolak: {detail.invoice.rejection_reason}
-            </p>
+            </Alert>
           ) : null}
           <div className="flex flex-wrap items-end gap-2">
             <form action={markCashPaidAction}>
@@ -242,12 +270,7 @@ export default async function VerificationDetailPage({
                 type="hidden"
                 value={`/org/event/${id}/verifikasi/${detail.submission.id}`}
               />
-              <button
-                className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
-                type="submit"
-              >
-                Tandai lunas
-              </button>
+              <Button type="submit">Tandai lunas</Button>
             </form>
             <form
               action={markCashRejectedAction}
@@ -260,32 +283,29 @@ export default async function VerificationDetailPage({
                 value={`/org/event/${id}/verifikasi/${detail.submission.id}`}
               />
               <input
-                className="w-56 rounded-lg border border-red-500/30 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-red-400"
+                className={reasonInputClass}
                 name="reason"
                 placeholder="Alasan tolak tunai"
                 required
               />
-              <button
-                className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
-                type="submit"
-              >
+              <Button type="submit" variant="danger">
                 Tolak tunai
-              </button>
+              </Button>
             </form>
           </div>
         </section>
       ) : null}
 
       {detail.invoice?.proof_file_id ? (
-        <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
           <ProofViewer
             fileId={detail.invoice.proof_file_id}
             mime={null}
           />
           {detail.invoice.rejection_reason ? (
-            <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+            <Alert tone="danger">
               Alasan ditolak: {detail.invoice.rejection_reason}
-            </p>
+            </Alert>
           ) : null}
           {detail.invoice.status === "awaiting_verification" &&
           !context.isSupport ? (
@@ -302,12 +322,7 @@ export default async function VerificationDetailPage({
                   type="hidden"
                   value={detail.invoice.id}
                 />
-                <button
-                  className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
-                  type="submit"
-                >
-                  Verifikasi pembayaran
-                </button>
+                <Button type="submit">Verifikasi pembayaran</Button>
               </form>
               <form
                 action={rejectInvoiceAction}
@@ -325,17 +340,14 @@ export default async function VerificationDetailPage({
                   value={detail.invoice.id}
                 />
                 <input
-                  className="w-56 rounded-lg border border-red-500/30 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-red-400"
+                  className={reasonInputClass}
                   name="reason"
                   placeholder="Alasan tolak bukti"
                   required
                 />
-                <button
-                  className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
-                  type="submit"
-                >
+                <Button type="submit" variant="danger">
                   Tolak bukti
-                </button>
+                </Button>
               </form>
             </div>
           ) : null}
@@ -343,21 +355,21 @@ export default async function VerificationDetailPage({
       ) : null}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Atlet &amp; kategori</h2>
+        <h2 className="text-lg font-semibold text-foreground">
+          Atlet &amp; kategori
+        </h2>
         {detail.registrations.map(({ registration, entries }) => (
           <div
-            className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4"
+            className="rounded-2xl border border-border bg-surface p-4"
             key={registration.id}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold text-slate-100">
+              <p className="font-semibold text-foreground">
                 {registration.snapshot_nama}
               </p>
-              <span className="text-xs text-slate-400">
-                {registration.status}
-              </span>
+              <span className="text-xs text-muted">{registration.status}</span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted">
               NIK {registration.snapshot_nik} · {registration.snapshot_jenkel}
               {registration.snapshot_kontingen
                 ? ` · ${registration.snapshot_kontingen}`
@@ -377,12 +389,9 @@ export default async function VerificationDetailPage({
                     type="hidden"
                     value={registration.id}
                   />
-                  <button
-                    className="rounded-full bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
-                    type="submit"
-                  >
+                  <Button size="sm" type="submit">
                     Verifikasi
-                  </button>
+                  </Button>
                 </form>
                 <form
                   action={rejectRegistrationAction}
@@ -400,21 +409,18 @@ export default async function VerificationDetailPage({
                     value={registration.id}
                   />
                   <input
-                    className="w-56 rounded-lg border border-red-500/30 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-red-400"
+                    className={reasonInputClass}
                     name="reason"
                     placeholder="Alasan penolakan"
                     required
                   />
-                  <button
-                    className="rounded-full border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-red-200 transition hover:bg-red-500/10"
-                    type="submit"
-                  >
+                  <Button size="sm" type="submit" variant="danger">
                     Tolak
-                  </button>
+                  </Button>
                 </form>
               </div>
             ) : null}
-            <ul className="mt-2 space-y-1 text-sm text-slate-300">
+            <ul className="mt-2 space-y-1 text-sm text-muted">
               {entries.map(({ entry, members }) => (
                 <li key={entry.id}>
                   {entry.discipline === "tanding" ? "Tanding" : "Seni"}:{" "}
@@ -442,7 +448,7 @@ export default async function VerificationDetailPage({
                 </li>
               ))}
               {entries.length === 0 ? (
-                <li className="text-red-300">Belum ada kategori.</li>
+                <li className="text-danger-foreground">Belum ada kategori.</li>
               ) : null}
             </ul>
           </div>
@@ -450,11 +456,11 @@ export default async function VerificationDetailPage({
       </section>
 
       {canCancel ? (
-        <section className="space-y-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
-          <h2 className="text-lg font-semibold text-red-200">
+        <section className="space-y-3 rounded-2xl border border-danger/20 bg-danger-soft p-5">
+          <h2 className="text-lg font-semibold text-danger-foreground">
             Batalkan pengajuan
           </h2>
-          <p className="text-sm text-red-200/80">
+          <p className="text-sm text-danger-foreground">
             Semua registrasi menjadi cancelled, klaim/kuota dilepas, dan invoice
             dibatalkan. Refund ditangani manual.
             {context.isSupport ? " Sesi dukungan tidak boleh membatalkan." : ""}
@@ -470,20 +476,17 @@ export default async function VerificationDetailPage({
                 type="hidden"
                 value={detail.submission.id}
               />
-              <label className="space-y-1 text-xs text-red-200">
+              <label className="space-y-1 text-xs text-danger-foreground">
                 <span className="block font-medium">Alasan pembatalan</span>
                 <input
-                  className="w-72 rounded-lg border border-red-500/30 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-red-400"
+                  className={cancelInputClass}
                   name="reason"
                   required
                 />
               </label>
-              <button
-                className="rounded-full border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-200 transition hover:bg-red-500/10"
-                type="submit"
-              >
+              <Button type="submit" variant="danger">
                 Batalkan pengajuan
-              </button>
+              </Button>
             </form>
           )}
         </section>

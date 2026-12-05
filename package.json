@@ -10,7 +10,8 @@
     "test": "bun test",
     "test:e2e": "playwright test",
     "seed:admin": "bun scripts/seed-admin.ts",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "check:theme": "bun scripts/check-theme-colors.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

@@ -52,7 +52,7 @@ export default async function OrgLayout({
     : roleLabel(context, context.membership?.role);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-background text-foreground">
       <AppNav
         links={links}
         user={{

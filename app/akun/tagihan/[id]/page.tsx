@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { selectPaymentMethodAction } from "@/actions/invoices";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  type BadgeTone,
+} from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import {
   InvoiceForbiddenError,
@@ -16,12 +23,12 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: "Dibatalkan",
 };
 
-const STATUS_STYLE: Record<string, string> = {
-  unpaid: "border-amber-500/30 bg-amber-500/10 text-amber-200",
-  awaiting_verification: "border-sky-500/30 bg-sky-500/10 text-sky-200",
-  paid: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
-  rejected: "border-red-500/30 bg-red-500/10 text-red-200",
-  cancelled: "border-slate-700 bg-slate-900 text-slate-400",
+const STATUS_TONE: Record<string, BadgeTone> = {
+  unpaid: "warning",
+  awaiting_verification: "info",
+  paid: "success",
+  rejected: "danger",
+  cancelled: "neutral",
 };
 
 const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
@@ -78,63 +85,53 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
     <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
       <div className="space-y-2">
         <Link
-          className="text-sm text-amber-300 underline-offset-4 hover:underline"
+          className="text-sm text-primary-text underline-offset-4 hover:underline"
           href="/akun"
         >
           ← Kembali ke akun
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Tagihan {invoice.number}
         </h1>
-        <p className="text-slate-400">{event.name}</p>
+        <p className="text-muted">{event.name}</p>
       </div>
 
       {message ? (
-        <p
-          className={`rounded-lg border px-3 py-2 text-sm ${
-            message.tone === "ok"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-              : "border-red-500/30 bg-red-500/10 text-red-200"
-          }`}
-        >
+        <Alert tone={message.tone === "ok" ? "success" : "danger"}>
           {message.text}
-        </p>
+        </Alert>
       ) : null}
 
-      <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+      <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-slate-400">Total tagihan</p>
-          <span
-            className={`rounded-full border px-3 py-1 text-xs font-medium ${
-              STATUS_STYLE[invoice.status] ?? STATUS_STYLE.unpaid
-            }`}
-          >
+          <p className="text-sm text-muted">Total tagihan</p>
+          <Badge tone={STATUS_TONE[invoice.status] ?? "warning"}>
             {STATUS_LABEL[invoice.status] ?? invoice.status}
-          </span>
+          </Badge>
         </div>
         <p className="text-3xl font-semibold">
           Rp {invoice.amount.toLocaleString("id-ID")}
         </p>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-muted">
           Metode: {invoice.method ?? "belum dipilih"}
         </p>
         {invoice.rejection_reason ? (
-          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+          <Alert tone="danger">
             Alasan ditolak: {invoice.rejection_reason}
-          </p>
+          </Alert>
         ) : null}
         {invoice.proof_file_id ? (
           <a
-            className="inline-block text-sm text-amber-300 underline-offset-4 hover:underline"
+            className="inline-block text-sm text-primary-text underline-offset-4 hover:underline"
             href={`/api/files/${invoice.proof_file_id}`}
           >
             Lihat bukti bayar
           </a>
         ) : null}
-      </section>
+      </Card>
 
       {canChooseMethod ? (
-        <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
+        <Card className="space-y-4">
           <h2 className="text-lg font-semibold">Metode pembayaran</h2>
           <div className="flex flex-wrap gap-2">
             <form action={selectPaymentMethodAction}>
@@ -143,8 +140,8 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
               <button
                 className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                   invoice.method === "cash"
-                    ? "border-amber-400 bg-amber-400/10 text-amber-200"
-                    : "border-slate-700 text-slate-200 hover:border-slate-500"
+                    ? "border-primary bg-primary-soft text-primary-text"
+                    : "border-border text-foreground hover:border-muted"
                 }`}
                 type="submit"
               >
@@ -157,8 +154,8 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
               <button
                 className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                   invoice.method === "transfer"
-                    ? "border-amber-400 bg-amber-400/10 text-amber-200"
-                    : "border-slate-700 text-slate-200 hover:border-slate-500"
+                    ? "border-primary bg-primary-soft text-primary-text"
+                    : "border-border text-foreground hover:border-muted"
                 }`}
                 type="submit"
               >
@@ -168,7 +165,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
           </div>
 
           {invoice.method === "cash" ? (
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-muted">
               Bayar langsung ke panitia. Organizer akan menandai lunas setelah
               pembayaran diterima.
             </p>
@@ -183,37 +180,30 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
             >
               <input
                 accept="image/jpeg,image/png,application/pdf"
-                className="text-sm text-slate-300 file:mr-3 file:rounded-full file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-sm file:text-slate-200"
+                className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:text-foreground"
                 name="proof"
                 required
                 type="file"
               />
-              <button
-                className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
-                type="submit"
-              >
-                Unggah bukti
-              </button>
+              <Button type="submit">Unggah bukti</Button>
             </form>
           ) : null}
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Bukti maksimal 4 MB, format JPEG, PNG, atau PDF. Maksimal 10
             unggahan per jam.
           </p>
-        </section>
+        </Card>
       ) : null}
 
       {invoice.status === "awaiting_verification" ? (
-        <p className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-sm text-sky-200">
+        <Alert tone="info">
           Bukti sedang diverifikasi organizer. Entri tidak dapat diubah sampai
           verifikasi selesai.
-        </p>
+        </Alert>
       ) : null}
 
       {invoice.status === "paid" ? (
-        <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
-          Pembayaran sudah lunas.
-        </p>
+        <Alert tone="success">Pembayaran sudah lunas.</Alert>
       ) : null}
     </main>
   );
