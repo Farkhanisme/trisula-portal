@@ -3,6 +3,13 @@ import {
   approveOrganizerAction,
   reactivateOrganizerAction,
 } from "@/actions/platform";
+import {
+  Badge,
+  type BadgeTone,
+  buttonClasses,
+  EmptyState,
+  PageHeader,
+} from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { listOrganizers } from "@/lib/organizer-admin";
 
@@ -12,10 +19,10 @@ const STATUS_LABEL: Record<string, string> = {
   suspended: "Ditangguhkan",
 };
 
-const STATUS_STYLE: Record<string, string> = {
-  pending: "border-amber-500/30 bg-amber-500/10 text-amber-200",
-  approved: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
-  suspended: "border-red-500/30 bg-red-500/10 text-red-200",
+const STATUS_TONE: Record<string, BadgeTone> = {
+  pending: "warning",
+  approved: "success",
+  suspended: "danger",
 };
 
 export default async function OrganizerListPage() {
@@ -24,24 +31,18 @@ export default async function OrganizerListPage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
-      <div className="space-y-2">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-amber-400">
-          Platform admin
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Penyelenggara</h1>
-        <p className="text-slate-400">
-          Setujui, tangguhkan, atau aktifkan kembali organizer.
-        </p>
-      </div>
+      <PageHeader
+        description="Setujui, tangguhkan, atau aktifkan kembali organizer."
+        eyebrow="Platform admin"
+        title="Penyelenggara"
+      />
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-800 px-4 py-6 text-sm text-slate-400">
-          Belum ada organizer.
-        </p>
+        <EmptyState>Belum ada organizer.</EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-800">
+        <div className="overflow-hidden rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900/80 text-slate-400">
+            <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Nama</th>
                 <th className="px-4 py-3 font-medium">Slug</th>
@@ -49,28 +50,24 @@ export default async function OrganizerListPage() {
                 <th className="px-4 py-3 font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-3">
                     <Link
-                      className="font-medium text-slate-100 underline-offset-4 hover:text-amber-300 hover:underline"
+                      className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
                       href={`/platform/penyelenggara/${row.id}`}
                     >
                       {row.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-400">
+                  <td className="px-4 py-3 font-mono text-xs text-muted">
                     {row.slug}
                   </td>
                   <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
-                        STATUS_STYLE[row.status] ?? STATUS_STYLE.pending
-                      }`}
-                    >
+                    <Badge tone={STATUS_TONE[row.status] ?? "neutral"}>
                       {STATUS_LABEL[row.status] ?? row.status}
-                    </span>
+                    </Badge>
                   </td>
                   <td className="px-4 py-3">
                     {row.status === "pending" ? (
@@ -81,7 +78,7 @@ export default async function OrganizerListPage() {
                           value={row.id}
                         />
                         <button
-                          className="rounded-full bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                          className={buttonClasses({ size: "sm" })}
                           type="submit"
                         >
                           Setujui
@@ -96,7 +93,7 @@ export default async function OrganizerListPage() {
                           value={row.id}
                         />
                         <button
-                          className="rounded-full bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                          className={buttonClasses({ size: "sm" })}
                           type="submit"
                         >
                           Aktifkan
@@ -105,7 +102,7 @@ export default async function OrganizerListPage() {
                     ) : null}
                     {row.status === "approved" ? (
                       <Link
-                        className="text-xs text-slate-400 underline-offset-4 hover:text-slate-200 hover:underline"
+                        className="text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
                         href={`/platform/penyelenggara/${row.id}`}
                       >
                         Kelola

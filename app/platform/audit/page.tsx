@@ -1,3 +1,4 @@
+import { Button, EmptyState, Input, PageHeader } from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { listAuditLogs } from "@/lib/audit-query";
 
@@ -26,57 +27,45 @@ export default async function PlatformAuditPage({ searchParams }: PageProps) {
     limit: 500,
   });
 
-  const inputClass =
-    "rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-400";
-
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
-      <div className="space-y-2">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-amber-400">
-          Platform admin
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Audit platform</h1>
-        <p className="text-slate-400">
-          Riwayat aksi lintas organizer dan event. NIK ditampilkan tersamar.
-        </p>
-      </div>
+      <PageHeader
+        description="Riwayat aksi lintas organizer dan event. NIK ditampilkan tersamar."
+        eyebrow="Platform admin"
+        title="Audit platform"
+      />
 
       <form
-        className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-800 bg-slate-900/40 p-4"
+        className="flex flex-wrap items-end gap-2 rounded-2xl border border-border bg-surface p-4"
         method="get"
       >
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Aktor (username)</span>
-          <input className={inputClass} defaultValue={actor} name="actor" />
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">
+            Aktor (username)
+          </span>
+          <Input defaultValue={actor} name="actor" />
         </label>
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Aksi</span>
-          <input className={inputClass} defaultValue={action} name="action" />
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">Aksi</span>
+          <Input defaultValue={action} name="action" />
         </label>
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Dari</span>
-          <input className={inputClass} defaultValue={from} name="from" type="date" />
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">Dari</span>
+          <Input defaultValue={from} name="from" type="date" />
         </label>
-        <label className="space-y-1 text-xs text-slate-300">
-          <span className="block font-medium">Sampai</span>
-          <input className={inputClass} defaultValue={to} name="to" type="date" />
+        <label className="space-y-1 text-xs text-muted">
+          <span className="block font-medium text-foreground">Sampai</span>
+          <Input defaultValue={to} name="to" type="date" />
         </label>
-        <button
-          className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300"
-          type="submit"
-        >
-          Terapkan
-        </button>
+        <Button type="submit">Terapkan</Button>
       </form>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-800 px-4 py-6 text-sm text-slate-400">
-          Tidak ada audit yang cocok.
-        </p>
+        <EmptyState>Tidak ada audit yang cocok.</EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-800">
+        <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900/80 text-slate-400">
+            <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Waktu</th>
                 <th className="px-4 py-3 font-medium">Aksi</th>
@@ -85,22 +74,22 @@ export default async function PlatformAuditPage({ searchParams }: PageProps) {
                 <th className="px-4 py-3 font-medium">Meta</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="px-4 py-2 text-xs text-slate-400">
+                  <td className="px-4 py-2 text-xs text-muted">
                     {row.createdAt}
                   </td>
-                  <td className="px-4 py-2 font-mono text-xs text-slate-200">
+                  <td className="px-4 py-2 font-mono text-xs text-foreground">
                     {row.action}
                   </td>
-                  <td className="px-4 py-2 text-xs text-slate-300">
+                  <td className="px-4 py-2 text-xs text-muted">
                     {row.actorUsername ?? row.actorUserId ?? "-"}
                   </td>
-                  <td className="px-4 py-2 text-xs text-slate-400">
+                  <td className="px-4 py-2 text-xs text-muted">
                     {row.eventId ?? "-"}
                   </td>
-                  <td className="max-w-xs truncate px-4 py-2 font-mono text-[11px] text-slate-500">
+                  <td className="max-w-xs truncate px-4 py-2 font-mono text-[11px] text-muted">
                     {row.metaJson ?? "-"}
                   </td>
                 </tr>
