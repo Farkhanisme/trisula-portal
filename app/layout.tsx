@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { resolveMetadataBase } from "@/lib/site-url";
 import { getThemeScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -12,9 +13,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
+  metadataBase: resolveMetadataBase(),
   title: "Portal Pendaftaran Trisula Navatara",
   description:
     "Portal pendaftaran multi-penyelenggara untuk kejuaraan Trisula Navatara.",
