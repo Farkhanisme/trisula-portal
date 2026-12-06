@@ -335,3 +335,130 @@ test.describe("detail platform", () => {
     expect(scrollable).toBe(true);
   });
 });
+
+const SWEEP_WIDTHS = [320, 360, 390, 414, 768];
+
+test.describe("sapuan semua peran", () => {
+  test("anonim tanpa overflow di semua lebar", async ({ page }) => {
+    test.slow();
+    const paths = [
+      "/",
+      "/event",
+      "/event/mf-event",
+      "/cara-daftar",
+      "/masuk",
+      "/daftar",
+      "/daftar-penyelenggara",
+    ];
+    for (const width of SWEEP_WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const path of paths) {
+        await noHorizontalScroll(page, path);
+      }
+    }
+  });
+
+  test("pendaftar tanpa overflow di semua lebar", async ({ page }) => {
+    test.slow();
+    const paths = [
+      "/akun",
+      "/akun/atlet",
+      "/akun/atlet/baru",
+      "/akun/pendaftaran",
+      "/akun/password",
+      `/event/${MF_EVENT_SLUG}/daftar`,
+    ];
+    await login(page, MF_USERS.reg);
+    for (const width of SWEEP_WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const path of paths) {
+        await noHorizontalScroll(page, path);
+      }
+    }
+  });
+
+  test("organizer tanpa overflow di semua lebar", async ({ page }) => {
+    test.slow();
+    const paths = [
+      "/org",
+      "/org/event",
+      "/org/event/baru",
+      `/org/event/${MF_EVENT_SLUG}`,
+      `/org/event/${MF_EVENT_SLUG}/kategori`,
+      `/org/event/${MF_EVENT_SLUG}/verifikasi`,
+      `/org/event/${MF_EVENT_SLUG}/audit`,
+      "/org/profil",
+      "/org/staf",
+    ];
+    await login(page, MF_USERS.owner);
+    for (const width of SWEEP_WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const path of paths) {
+        await noHorizontalScroll(page, path);
+      }
+    }
+  });
+
+  test("platform admin tanpa overflow di semua lebar", async ({ page }) => {
+    test.slow();
+    const paths = [
+      "/platform",
+      "/platform/penyelenggara",
+      "/platform/penyelenggara/mf-org",
+      "/platform/audit",
+    ];
+    await login(page, MF_USERS.admin);
+    for (const width of SWEEP_WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const path of paths) {
+        await noHorizontalScroll(page, path);
+      }
+    }
+  });
+
+  test("landscape 640x360 tanpa overflow", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 640, height: 360 });
+    for (const path of [
+      "/",
+      "/event",
+      "/event/mf-event",
+      "/cara-daftar",
+      "/masuk",
+      "/daftar",
+      "/daftar-penyelenggara",
+    ]) {
+      await noHorizontalScroll(page, path);
+    }
+
+    await login(page, MF_USERS.owner);
+    await page.setViewportSize({ width: 640, height: 360 });
+    await noHorizontalScroll(page, "/org/event");
+  });
+});
+
+test.describe("regresi desktop", () => {
+  test("nav dan tabel desktop tetap di 1024px", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+
+    await page.goto("/event");
+    await expect(page.getByTestId("mobile-nav-toggle")).toBeHidden();
+    await expect(page.getByRole("link", { name: "Beranda" })).toBeVisible();
+
+    const tables: Array<{ user: string; path: string }> = [
+      { user: MF_USERS.reg, path: "/akun/atlet" },
+      { user: MF_USERS.owner, path: "/org/event" },
+      { user: MF_USERS.admin, path: "/platform/penyelenggara" },
+    ];
+    for (const { user, path } of tables) {
+      await login(page, user);
+      await page.goto(path);
+      await expect(
+        page.getByTestId("responsive-table-desktop").first(),
+      ).toBeVisible();
+      await expect(
+        page.getByTestId("responsive-table-mobile").first(),
+      ).toBeHidden();
+    }
+  });
+});

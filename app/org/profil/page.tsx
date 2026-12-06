@@ -88,11 +88,11 @@ export default async function OrganizerProfilePage({ searchParams }: PageProps) 
           )}
           <form
             action={uploadOrganizerLogoAction}
-            className="flex flex-wrap items-center gap-2"
+            className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
           >
             <input
               accept="image/jpeg,image/png,image/webp"
-              className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:text-foreground"
+              className="w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:text-foreground sm:w-auto"
               name="logo"
               required
               type="file"

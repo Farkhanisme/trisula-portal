@@ -246,8 +246,14 @@ test("event wajib: satu surat untuk banyak atlet dan organizer bisa membukanya",
   await page.context().clearCookies();
   await login(page, ORG_USER.username);
   await page.goto(`/org/event/${REQUIRED.id}/verifikasi`);
-  await expect(page.getByText("Tim Tieng")).toBeVisible();
+  await expect(
+    page.getByTestId("responsive-table-desktop").getByText("Tim Tieng"),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Detail" }).first().click();
+  await expect(page).toHaveURL(
+    new RegExp(`/org/event/${REQUIRED.id}/verifikasi/[0-9A-Z]+$`),
+    { timeout: 20_000 },
+  );
   await expect(page.getByText("Nama tim:")).toBeVisible();
   const letter = page.getByRole("link", { name: "Lihat surat rekomendasi" });
   await expect(letter).toBeVisible();

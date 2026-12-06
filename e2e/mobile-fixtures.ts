@@ -33,6 +33,7 @@ const SENI_ID = "mf-seni";
 const SUBMISSION_ID = "mf-sub";
 const INVOICE_ID = "mf-inv";
 const AUDIT_ID = "mf-audit";
+const POSTER_ID = "mf-poster";
 
 async function openDb() {
   const client = createClient({ url: dbFile });
@@ -46,6 +47,7 @@ export async function seedMobileFixtures(): Promise<void> {
   await client.execute("DELETE FROM invoices WHERE submission_id = ?", [SUBMISSION_ID]);
   await client.execute("DELETE FROM submissions WHERE id = ?", [SUBMISSION_ID]);
   await client.execute("DELETE FROM audit_logs WHERE id = ?", [AUDIT_ID]);
+  await client.execute("DELETE FROM files WHERE id = ?", [POSTER_ID]);
   await client.execute("DELETE FROM event_seni_categories WHERE event_id = ?", [EVENT_ID]);
   await client.execute("DELETE FROM event_tanding_classes WHERE event_id = ?", [EVENT_ID]);
   await client.execute("DELETE FROM event_age_categories WHERE event_id = ?", [EVENT_ID]);
@@ -112,6 +114,14 @@ export async function seedMobileFixtures(): Promise<void> {
     args: [EVENT_ID, ORG_ID, MF_EVENT_SLUG, NOW, NOW],
   });
   await client.execute({
+    sql: `INSERT INTO files
+      (id, uploader_user_id, organizer_id, event_id, kind, telegram_chat_id,
+       telegram_message_id, telegram_file_id, mime, size_bytes, sha256, created_at)
+      VALUES (?, ?, ?, ?, 'event_poster', '1', '77', 'mock-file',
+       'image/png', 8, 'mock-sha256', ?)`,
+    args: [POSTER_ID, OWNER_ID, ORG_ID, EVENT_ID, NOW],
+  });
+  await client.execute({
     sql: `INSERT INTO event_age_categories
       (id, event_id, name, order_index, is_active, created_at, updated_at)
       VALUES (?, ?, 'Dewasa', 0, 1, ?, ?)`,
@@ -165,7 +175,10 @@ export async function noHorizontalScroll(
   page: Page,
   path: string,
 ): Promise<void> {
-  await page.goto(path);
+  // Wait for the DOM and render-blocking CSS rather than every image/subresource:
+  // the sweep only measures layout width, and `load` can hang on a slow dev-server
+  // asset under full-suite load.
+  await page.goto(path, { waitUntil: "domcontentloaded" });
   const overflow = await page.evaluate(
     () =>
       document.documentElement.scrollWidth -
