@@ -266,3 +266,25 @@ test.describe("verifikasi organizer", () => {
     }
   });
 });
+
+test.describe("platform", () => {
+  test("dashboard dan daftar penyelenggara ramah mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, MF_USERS.admin);
+
+    await page.goto("/platform");
+    const stats = page.locator("main").last().locator("div.grid").first();
+    const cols = await stats.evaluate(
+      (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+    );
+    expect(cols).toBe(2);
+
+    await page.goto("/platform/penyelenggara");
+    await expect(
+      page.getByTestId("responsive-table-mobile").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId("responsive-table-desktop").first(),
+    ).toBeHidden();
+  });
+});

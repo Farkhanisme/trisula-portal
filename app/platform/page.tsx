@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { Card, EmptyState, PageHeader } from "@/components/ui";
+import {
+  Card,
+  EmptyState,
+  PageContainer,
+  PageHeader,
+  ResponsiveTable,
+} from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { formatTanggalID } from "@/lib/format/date";
 import { getPlatformSummary } from "@/lib/organizer-admin";
@@ -9,14 +15,14 @@ export default async function PlatformDashboardPage() {
   const summary = await getPlatformSummary();
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
+    <PageContainer className="space-y-8" size="xwide">
       <PageHeader
         description="Pantau penyelenggara dan aktivitas pendaftaran lintas event."
         eyebrow="Platform admin"
         title="Ringkasan platform"
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <p className="text-sm text-muted">Menunggu</p>
           <p className="mt-2 text-3xl font-semibold">
@@ -42,7 +48,7 @@ export default async function PlatformDashboardPage() {
       </div>
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold">Pendaftaran terbaru</h2>
           <Link
             className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -55,36 +61,35 @@ export default async function PlatformDashboardPage() {
         {summary.recentRegistrations.length === 0 ? (
           <EmptyState>Belum ada pendaftaran.</EmptyState>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface-2 text-muted">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Atlet</th>
-                  <th className="px-4 py-3 font-medium">Event</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Dibuat</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {summary.recentRegistrations.map((registration) => (
-                  <tr key={registration.id}>
-                    <td className="px-4 py-3">{registration.snapshotNama}</td>
-                    <td className="px-4 py-3 text-muted">
-                      {registration.eventName}
-                    </td>
-                    <td className="px-4 py-3 text-muted">
-                      {registration.status}
-                    </td>
-                    <td className="px-4 py-3 text-muted">
-                      {formatTanggalID(registration.createdAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ResponsiveTable
+            ariaLabel="Pendaftaran terbaru"
+            columns={[
+              { key: "atlet", header: "Atlet", hideOnMobile: true },
+              { key: "event", header: "Event", mobileLabel: "Event" },
+              { key: "status", header: "Status", mobileLabel: "Status" },
+              { key: "dibuat", header: "Dibuat", mobileLabel: "Dibuat" },
+            ]}
+            rows={summary.recentRegistrations.map((registration) => ({
+              key: registration.id,
+              mobileTitle: registration.snapshotNama,
+              cells: {
+                atlet: registration.snapshotNama,
+                event: (
+                  <span className="text-muted">{registration.eventName}</span>
+                ),
+                status: (
+                  <span className="text-muted">{registration.status}</span>
+                ),
+                dibuat: (
+                  <span className="text-muted">
+                    {formatTanggalID(registration.createdAt)}
+                  </span>
+                ),
+              },
+            }))}
+          />
         )}
       </section>
-    </main>
+    </PageContainer>
   );
 }
