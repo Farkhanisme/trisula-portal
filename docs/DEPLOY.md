@@ -34,14 +34,24 @@ Deploy pada region `sin1` (Singapura) agar dekat dengan Turso dan pengguna.
 
 ## 3. Migrasi database
 
-Jalankan migrasi dari mesin dengan secret produksi:
+Jalankan migrasi dari mesin dengan secret produksi **sebelum** men-deploy kode:
 
 ```bash
-bunx drizzle-kit migrate
+bun run db:migrate
+# sama dengan: bunx drizzle-kit migrate
 ```
 
-Migrasi `0001_init.sql` dan `0002_quota_triggers.sql` membuat skema dan trigger
-kuota. Seed admin awal (opsional) sekali:
+Journal migrasi kini memuat ketiga berkas:
+
+- `0001_init.sql` — skema awal.
+- `0002_quota_triggers.sql` — trigger kuota (memakai `CREATE TRIGGER IF NOT EXISTS`
+  sehingga aman dijalankan ulang).
+- `0003_recommendation_letter.sql` — kolom `recommendation_letter_required`,
+  `team_name`, dan `recommendation_file_id`.
+
+Jika database sudah pernah dibuat sebelum penambahan journal `0002`, trigger
+tetap akan dibuat saat `drizzle-kit migrate` dijalankan (tidak error karena
+`IF NOT EXISTS`). Seed admin awal (opsional) sekali:
 
 ```bash
 bun run seed:admin
@@ -60,8 +70,19 @@ Tiga endpoint dilindungi header `Authorization: Bearer <CRON_SECRET>`:
 | `GET /api/cron/close-registration` | tiap jam | Tutup event `published` yang `registration_close_at` lewat |
 | `GET /api/cron/cleanup-drafts` | harian 03:00 WIB | Hapus submission `draft` tanpa aktivitas 7 hari |
 
-Di Vercel, daftarkan pada `vercel.json` (atau dashboard Cron) memakai header
-Authorization yang menyertakan `CRON_SECRET`. Untuk penjadwalan eksternal:
+Di Vercel, jadwal sudah didaftarkan di `vercel.json` (Production):
+
+| Endpoint | Schedule (UTC) | Setara WIB |
+|---|---|---|
+| `/api/cron/backup` | `0 19 * * *` | 02:00 |
+| `/api/cron/cleanup-drafts` | `0 20 * * *` | 03:00 |
+| `/api/cron/close-registration` | `0 * * * *` | tiap jam |
+
+Pastikan `CRON_SECRET` terpasang; Vercel otomatis mengirim header
+`Authorization: Bearer <CRON_SECRET>` pada request Cron. Sesuaikan jadwal bila
+plan Vercel Anda membatasi jumlah/ frekuensi Cron (mis. Hobby: maksimal 2 job
+dan sekali per hari — `close-registration` tiap jam perlu plan yang mendukung
+atau penjadwal eksternal). Untuk penjadwalan eksternal:
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/backup
