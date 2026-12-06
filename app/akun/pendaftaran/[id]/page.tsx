@@ -6,6 +6,7 @@ import {
   Card,
   Field,
   Input,
+  PageContainer,
   buttonClasses,
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
@@ -91,7 +92,7 @@ export default async function RegistrationDetailPage({
       detail.invoice.status === "rejected");
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+    <PageContainer size="wide">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -148,7 +149,7 @@ export default async function RegistrationDetailPage({
       {detail.invoice ? (
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm text-muted">
+            <p className="break-all text-sm text-muted">
               Invoice {detail.invoice.number}
             </p>
             <p className="text-2xl font-semibold">
@@ -240,7 +241,7 @@ export default async function RegistrationDetailPage({
             />
             <Field htmlFor="reason" label="Alasan pembatalan">
               <Input
-                className="w-72!"
+                className="w-full sm:w-72"
                 id="reason"
                 name="reason"
                 required
@@ -262,6 +263,6 @@ export default async function RegistrationDetailPage({
           Invoice sudah diproses. Hubungi panitia untuk membatalkan pengajuan.
         </Alert>
       ) : null}
-    </main>
+    </PageContainer>
   );
 }

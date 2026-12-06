@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createAthleteAction } from "@/actions/athletes";
-import { Alert, Button, Card, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, PageContainer, Select } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 
 const MESSAGES: Record<string, string> = {
@@ -23,7 +23,7 @@ export default async function NewAthletePage({ searchParams }: PageProps) {
   const message = MESSAGES[first(query.error) ?? ""];
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
+    <PageContainer size="narrow">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -79,6 +79,6 @@ export default async function NewAthletePage({ searchParams }: PageProps) {
           </div>
         </form>
       </Card>
-    </main>
+    </PageContainer>
   );
 }

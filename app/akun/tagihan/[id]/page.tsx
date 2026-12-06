@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   type BadgeTone,
+  PageContainer,
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import {
@@ -82,7 +83,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
     invoice.status === "unpaid" || invoice.status === "rejected";
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
+    <PageContainer>
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -90,7 +91,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
         >
           ← Kembali ke akun
         </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="break-all font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Tagihan {invoice.number}
         </h1>
         <p className="text-muted">{event.name}</p>
@@ -180,7 +181,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
             >
               <input
                 accept="image/jpeg,image/png,application/pdf"
-                className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:text-foreground"
+                className="w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:text-foreground sm:w-auto"
                 name="proof"
                 required
                 type="file"
@@ -205,6 +206,6 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
       {invoice.status === "paid" ? (
         <Alert tone="success">Pembayaran sudah lunas.</Alert>
       ) : null}
-    </main>
+    </PageContainer>
   );
 }

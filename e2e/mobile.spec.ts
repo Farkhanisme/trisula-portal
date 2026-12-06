@@ -160,3 +160,33 @@ test.describe("daftar akun", () => {
     ).toBeHidden();
   });
 });
+
+test.describe("detail akun", () => {
+  test("detail pendaftaran dan tagihan tidak overflow di 320px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await login(page, MF_USERS.reg);
+
+    await page.goto("/akun/pendaftaran/mf-sub");
+    const reason = page.locator('input[name="reason"]');
+    const box = await reason.boundingBox();
+    expect(box?.width ?? 0).toBeLessThanOrEqual(288);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+
+    await page.goto("/akun/tagihan/mf-inv");
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+  });
+});

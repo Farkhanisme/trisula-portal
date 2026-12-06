@@ -8,6 +8,7 @@ import {
   Card,
   Field,
   Input,
+  PageContainer,
   Select,
   buttonClasses,
 } from "@/components/ui";
@@ -65,7 +66,7 @@ export default async function AthleteDetailPage({
   const message = messageKey ? MESSAGES[messageKey] : undefined;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-6 py-12">
+    <PageContainer size="narrow">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -160,6 +161,6 @@ export default async function AthleteDetailPage({
           Hapus atlet
         </button>
       </form>
-    </main>
+    </PageContainer>
   );
 }
