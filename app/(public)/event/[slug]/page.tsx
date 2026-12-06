@@ -5,7 +5,7 @@ import { getAuthContext } from "@/lib/auth/guards";
 import { formatTanggalID } from "@/lib/format/date";
 import { getPublicEventBySlug, getPublicQuota } from "@/lib/public-events";
 import type { QuotaRow } from "@/lib/public-events";
-import { buttonClasses } from "@/components/ui";
+import { buttonClasses, ResponsiveTable } from "@/components/ui";
 
 export const revalidate = 120;
 
@@ -61,37 +61,47 @@ function QuotaTable({ rows }: { rows: QuotaRow[] }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-surface-2 text-muted">
-          <tr>
-            <th className="px-4 py-2 font-medium">Kategori usia</th>
-            <th className="px-4 py-2 font-medium">Nama</th>
-            <th className="px-4 py-2 font-medium">Jenkel</th>
-            <th className="px-4 py-2 font-medium">Sisa kuota</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {rows.map((row) => (
-            <tr key={`${row.discipline}-${row.name}-${row.jenkel}`}>
-              <td className="px-4 py-2 text-muted">{row.ageCategory}</td>
-              <td className="px-4 py-2">
-                {row.name}
-                {row.kategoriSeni ? (
-                  <span className="ml-2 text-xs text-muted">
-                    {row.kategoriSeni}
-                  </span>
-                ) : null}
-              </td>
-              <td className="px-4 py-2 text-muted">{row.jenkel}</td>
-              <td className="px-4 py-2 text-muted">
-                {row.quota == null ? "Tanpa batas" : row.remaining}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ResponsiveTable
+      ariaLabel="Kategori dan sisa kuota"
+      columns={[
+        {
+          key: "ageCategory",
+          header: "Kategori usia",
+          mobileLabel: "Kategori usia",
+        },
+        { key: "name", header: "Nama", hideOnMobile: true },
+        { key: "jenkel", header: "Jenkel", mobileLabel: "Jenkel" },
+        { key: "remaining", header: "Sisa kuota", mobileLabel: "Sisa kuota" },
+      ]}
+      rows={rows.map((row) => ({
+        key: `${row.discipline}-${row.name}-${row.jenkel}`,
+        mobileTitle: (
+          <>
+            {row.name}
+            {row.kategoriSeni ? (
+              <span className="ml-2 text-xs font-normal text-muted">
+                {row.kategoriSeni}
+              </span>
+            ) : null}
+          </>
+        ),
+        cells: {
+          ageCategory: row.ageCategory,
+          name: (
+            <>
+              {row.name}
+              {row.kategoriSeni ? (
+                <span className="ml-2 text-xs text-muted">
+                  {row.kategoriSeni}
+                </span>
+              ) : null}
+            </>
+          ),
+          jenkel: row.jenkel,
+          remaining: row.quota == null ? "Tanpa batas" : row.remaining,
+        },
+      }))}
+    />
   );
 }
 

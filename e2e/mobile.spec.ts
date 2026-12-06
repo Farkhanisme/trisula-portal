@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { noHorizontalScroll } from "./mobile-fixtures";
+import { noHorizontalScroll, seedMobileFixtures } from "./mobile-fixtures";
+
+test.beforeAll(async () => {
+  await seedMobileFixtures();
+});
 
 test.describe("kontrol form ramah sentuh", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -53,5 +57,29 @@ test.describe("navigasi mobile", () => {
     await page.goto("/event");
     await expect(page.getByTestId("mobile-nav-toggle")).toBeHidden();
     await expect(page.getByRole("link", { name: "Beranda" })).toBeVisible();
+  });
+});
+
+test.describe("tabel responsif", () => {
+  test("kuota event tampil sebagai kartu di mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/event/mf-event");
+    await expect(
+      page.getByTestId("responsive-table-mobile").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId("responsive-table-desktop").first(),
+    ).toBeHidden();
+  });
+
+  test("kuota event tampil sebagai tabel di desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto("/event/mf-event");
+    await expect(
+      page.getByTestId("responsive-table-desktop").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId("responsive-table-mobile").first(),
+    ).toBeHidden();
   });
 });
