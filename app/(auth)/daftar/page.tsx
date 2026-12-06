@@ -24,7 +24,7 @@ export default async function DaftarPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold">Daftar akun pendaftar</h2>
+        <h2 className="text-lg font-semibold sm:text-xl">Daftar akun pendaftar</h2>
         <p className="text-sm text-muted">
           Akun ini dipakai untuk mendaftarkan atlet ke event.
         </p>

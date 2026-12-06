@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { buttonClasses } from "@/components/ui";
+import { buttonClasses, PageContainer } from "@/components/ui";
 import { formatTanggalID } from "@/lib/format/date";
 import { listPublicEvents } from "@/lib/public-events";
 
@@ -16,12 +16,15 @@ export default async function HomePage() {
   const events = await listPublicEvents(undefined, 3);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-10 px-6 py-16">
+    <PageContainer
+      className="flex min-h-screen flex-col justify-center gap-10 py-16 sm:py-16"
+      size="wide"
+    >
       <div className="space-y-6">
         <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
           Trisula Navatara
         </p>
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">
           Portal Pendaftaran
         </h1>
         <p className="max-w-xl text-lg leading-relaxed text-muted">
@@ -85,6 +88,6 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
-    </main>
+    </PageContainer>
   );
 }

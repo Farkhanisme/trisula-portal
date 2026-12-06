@@ -26,7 +26,7 @@ export default async function DaftarPenyelenggaraPage({ searchParams }: PageProp
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold">Daftar penyelenggara</h2>
+        <h2 className="text-lg font-semibold sm:text-xl">Daftar penyelenggara</h2>
         <p className="text-sm text-muted">
           Organizer baru berstatus menunggu persetujuan platform admin.
         </p>

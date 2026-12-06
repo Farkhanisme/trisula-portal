@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Badge } from "@/components/ui";
+import { Badge, PageContainer } from "@/components/ui";
 import { formatTanggalID } from "@/lib/format/date";
 import { listPublicEvents } from "@/lib/public-events";
 
@@ -16,12 +16,12 @@ export default async function PublicEventListPage() {
   const events = await listPublicEvents();
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
+    <PageContainer className="space-y-8" size="xwide">
       <div className="space-y-3">
         <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
           Event publik
         </p>
-        <h1 className="text-4xl font-semibold tracking-tight">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           Event Trisula Navatara
         </h1>
         <p className="max-w-2xl text-muted">
@@ -45,7 +45,7 @@ export default async function PublicEventListPage() {
               {event.posterFileId ? (
                 <img
                   alt="Poster event"
-                  className="aspect-[3/4] w-full rounded-xl border border-border object-cover"
+                  className="max-h-56 w-full rounded-xl border border-border object-cover sm:aspect-[3/4] sm:max-h-none"
                   src={`/api/files/${event.posterFileId}`}
                 />
               ) : null}
@@ -79,6 +79,6 @@ export default async function PublicEventListPage() {
           ))}
         </div>
       )}
-    </main>
+    </PageContainer>
   );
 }

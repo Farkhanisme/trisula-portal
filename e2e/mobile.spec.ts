@@ -22,9 +22,9 @@ test.describe("kontrol form ramah sentuh", () => {
   });
 });
 
-test.describe("publik tanpa scroll horizontal", () => {
-  for (const width of [320, 390]) {
-    test(`lebar ${width}px`, async ({ page }) => {
+test.describe("halaman publik", () => {
+  for (const width of [320, 360, 390, 414]) {
+    test(`tanpa overflow di ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       for (const path of [
         "/",
@@ -38,6 +38,27 @@ test.describe("publik tanpa scroll horizontal", () => {
       }
     });
   }
+
+  test("poster kartu event tidak memenuhi layar di 390px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/event");
+    const poster = page.locator("img[alt='Poster event']").first();
+    await expect(poster).toBeVisible();
+    const box = await poster.boundingBox();
+    expect(box?.height ?? 0).toBeLessThanOrEqual(240);
+  });
+
+  test("padding halaman 16px di 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    for (const path of ["/", "/event", "/cara-daftar", "/masuk"]) {
+      await page.goto(path);
+      const padding = await page
+        .locator("main")
+        .last()
+        .evaluate((el) => getComputedStyle(el).paddingLeft);
+      expect(padding, path).toBe("16px");
+    }
+  });
 });
 
 test.describe("navigasi mobile", () => {

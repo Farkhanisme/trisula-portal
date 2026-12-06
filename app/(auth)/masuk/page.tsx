@@ -25,7 +25,7 @@ export default async function MasukPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold">Masuk</h2>
+        <h2 className="text-lg font-semibold sm:text-xl">Masuk</h2>
         <p className="text-sm text-muted">
           Gunakan akun pendaftar atau penyelenggara Anda.
         </p>

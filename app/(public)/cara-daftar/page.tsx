@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { buttonClasses } from "@/components/ui";
+import { buttonClasses, PageContainer } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Cara Daftar | Trisula Navatara",
@@ -33,12 +33,12 @@ const STEPS = [
 
 export default function HowToRegisterPage() {
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-6 py-12">
+    <PageContainer className="space-y-8">
       <div className="space-y-3">
         <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
           Panduan
         </p>
-        <h1 className="text-4xl font-semibold tracking-tight">Cara daftar</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Cara daftar</h1>
         <p className="text-muted">
           Alur singkat dari membuat akun sampai pendaftaran diverifikasi
           penyelenggara.
@@ -75,6 +75,6 @@ export default function HowToRegisterPage() {
           Lihat event
         </Link>
       </div>
-    </main>
+    </PageContainer>
   );
 }

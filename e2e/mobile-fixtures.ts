@@ -88,9 +88,10 @@ export async function seedMobileFixtures(): Promise<void> {
   await client.execute({
     sql: `INSERT INTO events
       (id, organizer_id, slug, name, status, registration_open_at,
-       registration_close_at, fee_per_entry, seni_mode, created_at, updated_at)
+       registration_close_at, fee_per_entry, seni_mode, poster_file_id,
+       created_at, updated_at)
       VALUES (?, ?, ?, 'Event Mobile', 'published', '2026-01-01T08:00',
-       '2099-01-01T08:00', 100000, 'single', ?, ?)`,
+       '2099-01-01T08:00', 100000, 'single', 'mf-poster', ?, ?)`,
     args: [EVENT_ID, ORG_ID, MF_EVENT_SLUG, NOW, NOW],
   });
   await client.execute({
