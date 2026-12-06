@@ -1,6 +1,7 @@
 import initSql from "./migrations/0001_init.sql" with { type: "text" };
 import quotaSql from "./migrations/0002_quota_triggers.sql" with { type: "text" };
 import recommendationLetterSql from "./migrations/0003_recommendation_letter.sql" with { type: "text" };
+import eventPosterSql from "./migrations/0004_event_poster.sql" with { type: "text" };
 import type { Db } from "./client";
 
 /**
@@ -11,4 +12,5 @@ export async function migrate(db: Db): Promise<void> {
   await db.$client.executeMultiple(initSql);
   await db.$client.executeMultiple(quotaSql);
   await db.$client.executeMultiple(recommendationLetterSql);
+  await db.$client.executeMultiple(eventPosterSql);
 }

@@ -130,6 +130,7 @@ export const events = sqliteTable(
     timezone: text("timezone").notNull().default("Asia/Jakarta"),
     status: text("status").notNull().default("draft"),
     logo_file_id: text("logo_file_id"),
+    poster_file_id: text("poster_file_id"),
     contact_name: text("contact_name"),
     contact_phone: text("contact_phone"),
     rules_text: text("rules_text"),

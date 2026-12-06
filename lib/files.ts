@@ -14,6 +14,7 @@ import { uploadToTelegram } from "./telegram";
 export type FileKind =
   | "payment_proof"
   | "event_logo"
+  | "event_poster"
   | "organizer_logo"
   | "recommendation_letter";
 export type FileRow = typeof files.$inferSelect;
@@ -144,8 +145,8 @@ function hasSupportAccess(
 
 /**
  * Resolve a file only if the viewer may see it. `payment_proof` and
- * `recommendation_letter` are private; logos become public based on
- * event/organizer state (Spec §9).
+ * `recommendation_letter` are private; logos and event posters become public
+ * based on event/organizer state (Spec §9).
  */
 export async function getAuthorizedFile(
   fileId: string,
@@ -201,7 +202,7 @@ export async function getAuthorizedFile(
     throw new FileAccessDeniedError();
   }
 
-  if (file.kind === "event_logo") {
+  if (file.kind === "event_logo" || file.kind === "event_poster") {
     if (!file.event_id) {
       throw new FileAccessDeniedError();
     }

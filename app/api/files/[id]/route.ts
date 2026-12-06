@@ -42,14 +42,16 @@ export async function GET(_request: Request, context: RouteContext) {
 
     const file = await getAuthorizedFile(id, viewer);
     const bytes = await downloadFromTelegram(file.telegram_file_id);
-    const isPublicLogo =
-      file.kind === "event_logo" || file.kind === "organizer_logo";
+    const isPublicImage =
+      file.kind === "event_logo" ||
+      file.kind === "event_poster" ||
+      file.kind === "organizer_logo";
 
     return new Response(new Blob([bytes as BlobPart], { type: file.mime }), {
       headers: {
         "Content-Type": file.mime,
         "Content-Length": String(bytes.byteLength),
-        "Cache-Control": isPublicLogo
+        "Cache-Control": isPublicImage
           ? "public, max-age=300"
           : "private, no-store",
         "X-Content-Type-Options": "nosniff",

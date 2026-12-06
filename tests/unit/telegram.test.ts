@@ -193,6 +193,8 @@ async function seedFiles(db: Db) {
       organizer_id: "o2",
       event_id: "e1",
     },
+    { ...base, id: "f7", kind: "event_poster", event_id: "e1", organizer_id: "o1" },
+    { ...base, id: "f8", kind: "event_poster", event_id: "e2", organizer_id: "o1" },
   ]);
 }
 
@@ -267,6 +269,17 @@ describe("otorisasi file", () => {
 
   test("logo event draft ditolak untuk publik", async () => {
     await expect(getAuthorizedFile("f3", null, db)).rejects.toThrow(
+      FileAccessDeniedError,
+    );
+  });
+
+  test("poster event publik bisa diakses tanpa login", async () => {
+    const file = await getAuthorizedFile("f7", null, db);
+    expect(file.id).toBe("f7");
+  });
+
+  test("poster event draft ditolak untuk publik", async () => {
+    await expect(getAuthorizedFile("f8", null, db)).rejects.toThrow(
       FileAccessDeniedError,
     );
   });

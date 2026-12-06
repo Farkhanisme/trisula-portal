@@ -11,6 +11,7 @@ const migrationFiles = [
   "0001_init.sql",
   "0002_quota_triggers.sql",
   "0003_recommendation_letter.sql",
+  "0004_event_poster.sql",
 ];
 
 export default async function globalSetup() {
