@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+import { noHorizontalScroll } from "./mobile-fixtures";
+
+test.describe("kontrol form ramah sentuh", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("input dan tombol memenuhi ukuran minimum", async ({ page }) => {
+    await page.goto("/masuk");
+    const input = page.locator('input[name="username"]');
+    const font = await input.evaluate((el) =>
+      parseFloat(getComputedStyle(el).fontSize),
+    );
+    expect(font).toBeGreaterThanOrEqual(16);
+
+    const button = page.getByRole("button", { name: "Masuk" });
+    const box = await button.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
+});
+
+test.describe("publik tanpa scroll horizontal", () => {
+  for (const width of [320, 390]) {
+    test(`lebar ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      for (const path of [
+        "/",
+        "/event",
+        "/cara-daftar",
+        "/masuk",
+        "/daftar",
+        "/daftar-penyelenggara",
+      ]) {
+        await noHorizontalScroll(page, path);
+      }
+    });
+  }
+});

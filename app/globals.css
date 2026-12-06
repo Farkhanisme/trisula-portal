@@ -91,7 +91,8 @@
 }
 
 @layer base {
-  body { background-color: var(--background); color: var(--foreground); }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background-color: var(--background); color: var(--foreground); min-height: 100dvh; }
   ::selection { background-color: var(--primary-button); color: var(--primary-foreground); }
 
   h1, h2, h3, h4 {

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 import { resolveMetadataBase } from "@/lib/site-url";
@@ -17,6 +17,15 @@ export const metadata: Metadata = {
   title: "Portal Pendaftaran Trisula Navatara",
   description:
     "Portal pendaftaran multi-penyelenggara untuk kejuaraan Trisula Navatara.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1020" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
