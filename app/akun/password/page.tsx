@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { changePasswordAction, logoutAction } from "@/actions/auth";
-import { Alert, Button, Card, Field, Input, PageHeader } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, PageContainer, PageHeader } from "@/components/ui";
 import { PASSWORD_CHANGE_PATH, requireUser } from "@/lib/auth/guards";
 
 const ERRORS: Record<string, string> = {
@@ -24,7 +24,7 @@ export default async function GantiPasswordPage({ searchParams }: PageProps) {
   const mustChange = auth.user.must_change_password === 1;
 
   return (
-    <main className="mx-auto max-w-xl space-y-6 px-6 py-12">
+    <PageContainer size="narrow">
       <PageHeader eyebrow="Akun" title="Ganti password" />
 
       {mustChange ? (
@@ -86,6 +86,6 @@ export default async function GantiPasswordPage({ searchParams }: PageProps) {
           </button>
         </form>
       </div>
-    </main>
+    </PageContainer>
   );
 }

@@ -4,6 +4,7 @@ import {
   Alert,
   buttonClasses,
   EmptyState,
+  PageContainer,
   PageHeader,
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
@@ -43,7 +44,7 @@ export default async function AkunPage({ searchParams }: PageProps) {
   const submissions = await listUserSubmissions(auth.user.id, undefined, 5);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
+    <PageContainer>
       <PageHeader
         description={
           <>
@@ -133,6 +134,6 @@ export default async function AkunPage({ searchParams }: PageProps) {
           </div>
         )}
       </section>
-    </main>
+    </PageContainer>
   );
 }

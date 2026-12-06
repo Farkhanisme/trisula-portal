@@ -130,3 +130,33 @@ test.describe("wizard pendaftaran", () => {
     expect(cbox?.height ?? 0).toBeGreaterThanOrEqual(20);
   });
 });
+
+test.describe("daftar akun", () => {
+  test("atlet dan pendaftaran tampil sebagai kartu di mobile", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, MF_USERS.reg);
+    for (const path of ["/akun/atlet", "/akun/pendaftaran"]) {
+      await page.goto(path);
+      await expect(
+        page.getByTestId("responsive-table-mobile").first(),
+      ).toBeVisible();
+      await expect(
+        page.getByTestId("responsive-table-desktop").first(),
+      ).toBeHidden();
+    }
+  });
+
+  test("atlet tampil sebagai tabel di desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await login(page, MF_USERS.reg);
+    await page.goto("/akun/atlet");
+    await expect(
+      page.getByTestId("responsive-table-desktop").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId("responsive-table-mobile").first(),
+    ).toBeHidden();
+  });
+});

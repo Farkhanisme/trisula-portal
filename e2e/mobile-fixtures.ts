@@ -27,6 +27,8 @@ const EVENT_ID = "mf-event";
 const AGE_ID = "mf-age";
 const CLASS_ID = "mf-class";
 const SENI_ID = "mf-seni";
+const SUBMISSION_ID = "mf-sub";
+const INVOICE_ID = "mf-inv";
 
 async function openDb() {
   const client = createClient({ url: dbFile });
@@ -37,6 +39,8 @@ async function openDb() {
 export async function seedMobileFixtures(): Promise<void> {
   const client = await openDb();
 
+  await client.execute("DELETE FROM invoices WHERE submission_id = ?", [SUBMISSION_ID]);
+  await client.execute("DELETE FROM submissions WHERE id = ?", [SUBMISSION_ID]);
   await client.execute("DELETE FROM event_seni_categories WHERE event_id = ?", [EVENT_ID]);
   await client.execute("DELETE FROM event_tanding_classes WHERE event_id = ?", [EVENT_ID]);
   await client.execute("DELETE FROM event_age_categories WHERE event_id = ?", [EVENT_ID]);
@@ -111,6 +115,18 @@ export async function seedMobileFixtures(): Promise<void> {
       (id, event_id, age_category_id, jenkel, name, kategori_seni, team_size, created_at, updated_at)
       VALUES (?, ?, ?, 'Putra', 'Seni Tunggal', 'Tunggal', 1, ?, ?)`,
     args: [SENI_ID, EVENT_ID, AGE_ID, NOW, NOW],
+  });
+  await client.execute({
+    sql: `INSERT INTO submissions
+      (id, event_id, user_id, status, team_name, submitted_at, created_at, updated_at)
+      VALUES (?, ?, ?, 'submitted', 'Tim Mobile', ?, ?, ?)`,
+    args: [SUBMISSION_ID, EVENT_ID, REG_ID, NOW, NOW, NOW],
+  });
+  await client.execute({
+    sql: `INSERT INTO invoices
+      (id, submission_id, number, amount, status, created_at, updated_at)
+      VALUES (?, ?, 'INV/mf-event/1', 100000, 'unpaid', ?, ?)`,
+    args: [INVOICE_ID, SUBMISSION_ID, NOW, NOW],
   });
 
   await client.close();

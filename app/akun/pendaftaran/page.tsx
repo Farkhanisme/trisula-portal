@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState, PageContainer, PageHeader, ResponsiveTable } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { listUserSubmissions } from "@/lib/registration/queries";
 
@@ -25,7 +25,7 @@ export default async function MyRegistrationsPage() {
   const rows = await listUserSubmissions(auth.user.id);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+    <PageContainer size="wide">
       <PageHeader
         description="Pantau status pengajuan, invoice, dan pembayaran."
         eyebrow="Akun"
@@ -44,20 +44,41 @@ export default async function MyRegistrationsPage() {
           .
         </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface-2 text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Event</th>
-                <th className="px-4 py-3 font-medium">Pengajuan</th>
-                <th className="px-4 py-3 font-medium">Invoice</th>
-                <th className="px-4 py-3 font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="px-4 py-3">
+        <ResponsiveTable
+          ariaLabel="Pendaftaran saya"
+          columns={[
+            { key: "event", header: "Event", hideOnMobile: true },
+            { key: "status", header: "Pengajuan", mobileLabel: "Pengajuan" },
+            { key: "invoice", header: "Invoice", mobileLabel: "Invoice" },
+            { key: "aksi", header: "Aksi", hideOnMobile: true },
+          ]}
+          rows={rows.map((row) => {
+            const actions = row.invoiceId ? (
+              <Link
+                className="text-xs text-primary-text underline-offset-4 hover:underline"
+                href={`/akun/tagihan/${row.invoiceId}`}
+              >
+                Lihat tagihan
+              </Link>
+            ) : (
+              <span className="text-xs text-muted">—</span>
+            );
+
+            return {
+              key: row.id,
+              mobileTitle: (
+                <>
+                  {row.eventName}
+                  {row.teamName ? (
+                    <span className="block text-xs font-normal text-muted">
+                      {row.teamName}
+                    </span>
+                  ) : null}
+                </>
+              ),
+              cells: {
+                event: (
+                  <>
                     <Link
                       className="font-medium text-foreground underline-offset-4 hover:text-primary-text hover:underline"
                       href={`/akun/pendaftaran/${row.id}`}
@@ -69,11 +90,15 @@ export default async function MyRegistrationsPage() {
                         {row.teamName}
                       </span>
                     ) : null}
-                  </td>
-                  <td className="px-4 py-3 text-muted">
+                  </>
+                ),
+                status: (
+                  <span className="text-muted">
                     {SUBMISSION_STATUS[row.status] ?? row.status}
-                  </td>
-                  <td className="px-4 py-3 text-muted">
+                  </span>
+                ),
+                invoice: (
+                  <span className="break-all text-muted">
                     {row.invoiceStatus
                       ? `${INVOICE_STATUS[row.invoiceStatus] ?? row.invoiceStatus}${
                           row.invoiceAmount != null
@@ -81,25 +106,15 @@ export default async function MyRegistrationsPage() {
                             : ""
                         }`
                       : "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    {row.invoiceId ? (
-                      <Link
-                        className="text-xs text-primary-text underline-offset-4 hover:underline"
-                        href={`/akun/tagihan/${row.invoiceId}`}
-                      >
-                        Lihat tagihan
-                      </Link>
-                    ) : (
-                      <span className="text-xs text-muted">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                ),
+                aksi: actions,
+              },
+              actions,
+            };
+          })}
+        />
       )}
-    </main>
+    </PageContainer>
   );
 }

@@ -5,7 +5,9 @@ import {
   Alert,
   buttonClasses,
   EmptyState,
+  PageContainer,
   PageHeader,
+  ResponsiveTable,
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -47,7 +49,7 @@ export default async function AthleteListPage({ searchParams }: PageProps) {
     .where(eq(athlete_profiles.user_id, auth.user.id));
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+    <PageContainer size="wide">
       <PageHeader
         actions={
           <Link className={buttonClasses()} href="/akun/atlet/baru">
@@ -68,20 +70,54 @@ export default async function AthleteListPage({ searchParams }: PageProps) {
       {rows.length === 0 ? (
         <EmptyState>Belum ada profil atlet.</EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface-2 text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Nama</th>
-                <th className="px-4 py-3 font-medium">NIK</th>
-                <th className="px-4 py-3 font-medium">Jenkel</th>
-                <th className="px-4 py-3 font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="px-4 py-3">
+        <ResponsiveTable
+          ariaLabel="Profil atlet"
+          columns={[
+            { key: "nama", header: "Nama", hideOnMobile: true },
+            { key: "nik", header: "NIK", mobileLabel: "NIK" },
+            { key: "jenkel", header: "Jenkel", mobileLabel: "Jenkel" },
+            { key: "aksi", header: "Aksi", hideOnMobile: true },
+          ]}
+          rows={rows.map((row) => {
+            const actions = (
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  className="text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
+                  href={`/akun/atlet/${row.id}`}
+                >
+                  Edit
+                </Link>
+                <form action={deleteAthleteAction}>
+                  <input name="athlete_id" type="hidden" value={row.id} />
+                  <button
+                    className={buttonClasses({
+                      variant: "danger",
+                      size: "sm",
+                      className: "rounded-full!",
+                    })}
+                    type="submit"
+                  >
+                    Hapus
+                  </button>
+                </form>
+              </div>
+            );
+
+            return {
+              key: row.id,
+              mobileTitle: (
+                <>
+                  {row.nama}
+                  {row.sekolah ? (
+                    <span className="block text-xs font-normal text-muted">
+                      {row.sekolah}
+                    </span>
+                  ) : null}
+                </>
+              ),
+              cells: {
+                nama: (
+                  <>
                     <Link
                       className="font-medium text-foreground underline-offset-4 hover:text-primary-text hover:underline"
                       href={`/akun/atlet/${row.id}`}
@@ -91,44 +127,21 @@ export default async function AthleteListPage({ searchParams }: PageProps) {
                     {row.sekolah ? (
                       <p className="text-xs text-muted">{row.sekolah}</p>
                     ) : null}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-muted">
+                  </>
+                ),
+                nik: (
+                  <span className="break-all font-mono text-xs text-muted">
                     {row.nik.slice(0, 6)}••••{row.nik.slice(-4)}
-                  </td>
-                  <td className="px-4 py-3 text-muted">{row.jenkel}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        className="text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
-                        href={`/akun/atlet/${row.id}`}
-                      >
-                        Edit
-                      </Link>
-                      <form action={deleteAthleteAction}>
-                        <input
-                          name="athlete_id"
-                          type="hidden"
-                          value={row.id}
-                        />
-                        <button
-                          className={buttonClasses({
-                            variant: "danger",
-                            size: "sm",
-                            className: "rounded-full!",
-                          })}
-                          type="submit"
-                        >
-                          Hapus
-                        </button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                ),
+                jenkel: <span className="text-muted">{row.jenkel}</span>,
+                aksi: actions,
+              },
+              actions,
+            };
+          })}
+        />
       )}
-    </main>
+    </PageContainer>
   );
 }
