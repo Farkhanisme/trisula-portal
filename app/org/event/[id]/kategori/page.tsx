@@ -163,7 +163,7 @@ export default async function EventConfigPage({
                       name="name"
                     />
                   </label>
-                  <label className="w-24 space-y-1 text-xs text-muted">
+                  <label className="w-full sm:w-24 space-y-1 text-xs text-muted">
                     <span className="block font-medium text-foreground">
                       Urutan
                     </span>
@@ -210,7 +210,7 @@ export default async function EventConfigPage({
               </span>
               <input className={inputClass} name="name" required />
             </label>
-            <label className="w-24 space-y-1 text-xs text-muted">
+            <label className="w-full sm:w-24 space-y-1 text-xs text-muted">
               <span className="block font-medium text-foreground">Urutan</span>
               <input className={inputClass} name="order_index" type="number" />
             </label>
@@ -230,7 +230,7 @@ export default async function EventConfigPage({
             {tandingClasses.map((row) => (
               <form
                 action={updateTandingClassAction}
-                className="grid items-end gap-2 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-6"
+                className="grid items-end gap-2 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-2 lg:grid-cols-3"
                 key={row.id}
               >
                 <input name="event_id" type="hidden" value={id} />
@@ -296,7 +296,7 @@ export default async function EventConfigPage({
         {!readOnly ? (
           <form
             action={createTandingClassAction}
-            className="grid items-end gap-2 border-t border-border pt-4 sm:grid-cols-6"
+            className="grid items-end gap-2 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3"
           >
             <input name="event_id" type="hidden" value={id} />
             <label className="space-y-1 text-xs text-muted">
@@ -350,7 +350,7 @@ export default async function EventConfigPage({
             {seniCategories.map((row) => (
               <form
                 action={updateSeniCategoryAction}
-                className="grid items-end gap-2 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-6"
+                className="grid items-end gap-2 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-2 lg:grid-cols-3"
                 key={row.id}
               >
                 <input name="event_id" type="hidden" value={id} />
@@ -416,7 +416,7 @@ export default async function EventConfigPage({
         {!readOnly ? (
           <form
             action={createSeniCategoryAction}
-            className="grid items-end gap-2 border-t border-border pt-4 sm:grid-cols-6"
+            className="grid items-end gap-2 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3"
           >
             <input name="event_id" type="hidden" value={id} />
             <label className="space-y-1 text-xs text-muted">

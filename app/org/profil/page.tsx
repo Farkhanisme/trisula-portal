@@ -4,7 +4,7 @@ import {
   updateOrganizerProfileAction,
   uploadOrganizerLogoAction,
 } from "@/actions/organizer";
-import { Alert, Button, Input, PageHeader, Textarea } from "@/components/ui";
+import { Alert, Button, Input, PageContainer, PageHeader, Textarea } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizers } from "@/lib/db/schema";
@@ -59,7 +59,7 @@ export default async function OrganizerProfilePage({ searchParams }: PageProps) 
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
+    <PageContainer className="space-y-8" size="wide">
       <PageHeader
         description="Informasi ini tampil pada halaman publik event Anda."
         eyebrow="Organizer"
@@ -153,6 +153,6 @@ export default async function OrganizerProfilePage({ searchParams }: PageProps) 
           </div>
         </form>
       </section>
-    </main>
+    </PageContainer>
   );
 }

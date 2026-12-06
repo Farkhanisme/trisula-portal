@@ -212,3 +212,29 @@ test.describe("daftar organizer", () => {
     }
   });
 });
+
+test.describe("konfigurasi organizer", () => {
+  test("grid kategori 1 kolom di mobile dan 3 di desktop", async ({
+    page,
+  }) => {
+    await login(page, MF_USERS.owner);
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/org/event/mf-event/kategori");
+
+    const form = page.locator("form", { hasText: "Tambah kelas" });
+    await expect(form).toBeVisible();
+    const mobileCols = await form.evaluate(
+      (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+    );
+    expect(mobileCols).toBe(1);
+
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.reload();
+    const desktopCols = await page
+      .locator("form", { hasText: "Tambah kelas" })
+      .evaluate(
+        (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      );
+    expect(desktopCols).toBe(3);
+  });
+});

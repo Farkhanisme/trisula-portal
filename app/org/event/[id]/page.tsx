@@ -20,6 +20,7 @@ import {
   Button,
   buttonClasses,
   Input,
+  PageContainer,
   Select,
   Textarea,
 } from "@/components/ui";
@@ -115,7 +116,7 @@ export default async function EventDetailPage({
   const labelClass = "space-y-1 text-xs text-muted";
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+    <PageContainer size="wide">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -131,7 +132,7 @@ export default async function EventDetailPage({
             {STATUS_LABEL[event.status] ?? event.status}
           </Badge>
         </div>
-        <p className="font-mono text-xs text-muted">{event.slug}</p>
+        <p className="break-all font-mono text-xs text-muted">{event.slug}</p>
       </div>
 
       {message ? (
@@ -380,6 +381,6 @@ export default async function EventDetailPage({
           </Link>
         </div>
       </section>
-    </main>
+    </PageContainer>
   );
 }

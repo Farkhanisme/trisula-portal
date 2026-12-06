@@ -2,7 +2,7 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { createEventAction } from "@/actions/events";
-import { Alert, Button, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Button, Input, PageContainer, Select, Textarea } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizers } from "@/lib/db/schema";
@@ -38,7 +38,7 @@ export default async function NewEventPage({ searchParams }: PageProps) {
   const labelClass = "space-y-1 text-xs text-muted";
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+    <PageContainer size="wide">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -153,6 +153,6 @@ export default async function NewEventPage({ searchParams }: PageProps) {
           <Button type="submit">Simpan event</Button>
         </div>
       </form>
-    </main>
+    </PageContainer>
   );
 }
