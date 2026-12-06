@@ -1,4 +1,4 @@
-CREATE TRIGGER `event_tanding_classes_quota_full`
+CREATE TRIGGER IF NOT EXISTS `event_tanding_classes_quota_full`
 BEFORE UPDATE OF `used_count` ON `event_tanding_classes`
 FOR EACH ROW
 WHEN NEW.`used_count` > OLD.`used_count`
@@ -9,7 +9,7 @@ BEGIN
 END;
 
 --> statement-breakpoint
-CREATE TRIGGER `event_seni_categories_quota_full`
+CREATE TRIGGER IF NOT EXISTS `event_seni_categories_quota_full`
 BEFORE UPDATE OF `used_count` ON `event_seni_categories`
 FOR EACH ROW
 WHEN NEW.`used_count` > OLD.`used_count`
