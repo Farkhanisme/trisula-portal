@@ -35,3 +35,23 @@ test.describe("publik tanpa scroll horizontal", () => {
     });
   }
 });
+
+test.describe("navigasi mobile", () => {
+  test("menu terbuka dan tertutup di 390px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/event");
+    const toggle = page.getByTestId("mobile-nav-toggle");
+    await expect(toggle).toBeVisible();
+    await toggle.click();
+    await expect(page.getByTestId("mobile-nav-panel")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("mobile-nav-panel")).toBeHidden();
+  });
+
+  test("nav desktop tetap di 1024px", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 844 });
+    await page.goto("/event");
+    await expect(page.getByTestId("mobile-nav-toggle")).toBeHidden();
+    await expect(page.getByRole("link", { name: "Beranda" })).toBeVisible();
+  });
+});

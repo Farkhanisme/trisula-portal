@@ -2,6 +2,7 @@ import Link from "next/link";
 import { logoutAction } from "@/actions/auth";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { buttonClasses } from "@/components/ui";
+import { MobileNav } from "./MobileNav";
 
 export type NavLink = {
   href: string;
@@ -21,8 +22,8 @@ type AppNavProps = {
 
 export function AppNav({ links, user }: AppNavProps) {
   return (
-    <header className="border-b border-border/80 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-4">
+    <header className="relative border-b border-border/80 bg-background/80 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6 sm:py-4">
         <Link className="flex items-center gap-2" href="/">
           <span className="inline-block h-3 w-3 rotate-45 bg-primary" />
           <span className="text-sm font-semibold uppercase tracking-[0.25em] text-foreground">
@@ -30,7 +31,7 @@ export function AppNav({ links, user }: AppNavProps) {
           </span>
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-1 text-sm">
+        <nav className="hidden flex-wrap items-center gap-1 text-sm md:flex">
           {links.map((link) => (
             <Link
               className="rounded-full px-3 py-1.5 text-muted transition hover:bg-surface-2 hover:text-foreground"
@@ -42,7 +43,7 @@ export function AppNav({ links, user }: AppNavProps) {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3 text-sm">
+        <div className="ml-auto hidden items-center gap-3 text-sm md:flex">
           <ThemeToggle />
           {user ? (
             <>
@@ -77,6 +78,10 @@ export function AppNav({ links, user }: AppNavProps) {
               </Link>
             </>
           )}
+        </div>
+
+        <div className="ml-auto md:hidden">
+          <MobileNav links={links} user={user} />
         </div>
       </div>
     </header>
