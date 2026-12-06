@@ -13,7 +13,7 @@ async function seed() {
   await client.execute("DELETE FROM organizers WHERE id = 'poster-pub-org'");
   await client.execute({
     sql: `INSERT INTO organizers (id, name, slug, status, created_at, updated_at)
-      VALUES ('poster-pub-org', 'Organizer Poster', 'organizer-poster', 'approved', ?, ?)`,
+      VALUES ('poster-pub-org', 'Organizer Poster', 'organizer-poster-pub', 'approved', ?, ?)`,
     args: [NOW, NOW],
   });
   await client.execute({
