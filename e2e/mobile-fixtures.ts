@@ -8,6 +8,7 @@ export const MF_PASSWORD = "mobile123";
 export const MF_USERS = {
   admin: "mf.admin",
   owner: "mf.owner",
+  staff: "mf.staff",
   reg: "mf.reg",
 } as const;
 
@@ -19,9 +20,11 @@ const dbFile = `file:${path.join(process.cwd(), "e2e.db")}`;
 
 const ADMIN_ID = "mf-admin";
 const OWNER_ID = "mf-owner";
+const STAFF_ID = "mf-staff";
 const REG_ID = "mf-reg";
 const ORG_ID = "mf-org";
 const MEMBER_ID = "mf-member";
+const STAFF_MEMBER_ID = "mf-staff-member";
 const ATHLETE_ID = "mf-ath";
 const EVENT_ID = "mf-event";
 const AGE_ID = "mf-age";
@@ -47,14 +50,16 @@ export async function seedMobileFixtures(): Promise<void> {
   await client.execute("DELETE FROM events WHERE id = ?", [EVENT_ID]);
   await client.execute("DELETE FROM organizer_members WHERE organizer_id = ?", [ORG_ID]);
   await client.execute("DELETE FROM athlete_profiles WHERE user_id = ?", [REG_ID]);
-  await client.execute("DELETE FROM sessions WHERE user_id IN (?, ?, ?)", [
+  await client.execute("DELETE FROM sessions WHERE user_id IN (?, ?, ?, ?)", [
     ADMIN_ID,
     OWNER_ID,
+    STAFF_ID,
     REG_ID,
   ]);
-  await client.execute("DELETE FROM users WHERE id IN (?, ?, ?)", [
+  await client.execute("DELETE FROM users WHERE id IN (?, ?, ?, ?)", [
     ADMIN_ID,
     OWNER_ID,
+    STAFF_ID,
     REG_ID,
   ]);
   await client.execute("DELETE FROM organizers WHERE id = ?", [ORG_ID]);
@@ -63,6 +68,7 @@ export async function seedMobileFixtures(): Promise<void> {
   for (const [id, username, admin] of [
     [ADMIN_ID, MF_USERS.admin, 1],
     [OWNER_ID, MF_USERS.owner, 0],
+    [STAFF_ID, MF_USERS.staff, 0],
     [REG_ID, MF_USERS.reg, 0],
   ] as const) {
     await client.execute({
@@ -83,6 +89,11 @@ export async function seedMobileFixtures(): Promise<void> {
     sql: `INSERT INTO organizer_members (id, organizer_id, user_id, role, created_at)
       VALUES (?, ?, ?, 'owner', ?)`,
     args: [MEMBER_ID, ORG_ID, OWNER_ID, NOW],
+  });
+  await client.execute({
+    sql: `INSERT INTO organizer_members (id, organizer_id, user_id, role, created_at)
+      VALUES (?, ?, ?, 'admin', ?)`,
+    args: [STAFF_MEMBER_ID, ORG_ID, STAFF_ID, NOW],
   });
   await client.execute({
     sql: `INSERT INTO athlete_profiles (id, user_id, nik, nama, jenkel, ttl, created_at, updated_at)

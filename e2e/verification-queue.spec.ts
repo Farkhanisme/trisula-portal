@@ -129,7 +129,9 @@ test("antrean menampilkan pengajuan dan detail dengan peringatan ekspor", async 
   await login(page, OWNER_A.username);
   await page.goto(`/org/event/${EVENT_A.id}/verifikasi`);
 
-  await expect(page.getByText("Atlet A")).toBeVisible();
+  await expect(
+    page.getByTestId("responsive-table-desktop").getByText("Atlet A"),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Detail" }).first().click();
 
   await expect(page).toHaveURL(new RegExp(`/verifikasi/${SUB_A.id}$`), {

@@ -11,7 +11,9 @@ import {
   buttonClasses,
   EmptyState,
   Input,
+  PageContainer,
   PageHeader,
+  ResponsiveTable,
 } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -73,7 +75,7 @@ export default async function StaffPage({ searchParams }: PageProps) {
     );
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
+    <PageContainer className="space-y-8" size="wide">
       <PageHeader
         description="Buat akun staf, reset password, atau hapus akses mereka."
         eyebrow="Organizer"
@@ -118,50 +120,56 @@ export default async function StaffPage({ searchParams }: PageProps) {
         {staff.length === 0 ? (
           <EmptyState>Belum ada staf.</EmptyState>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface-2 text-muted">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Nama</th>
-                  <th className="px-4 py-3 font-medium">Username</th>
-                  <th className="px-4 py-3 font-medium">Peran</th>
-                  <th className="px-4 py-3 font-medium">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {staff.map((member) => (
-                  <tr key={member.userId}>
-                    <td className="px-4 py-3">{member.displayName}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted">
+          <ResponsiveTable
+            ariaLabel="Daftar staf"
+            columns={[
+              { key: "nama", header: "Nama", hideOnMobile: true },
+              { key: "username", header: "Username", mobileLabel: "Username" },
+              { key: "peran", header: "Peran", mobileLabel: "Peran" },
+              { key: "aksi", header: "Aksi", hideOnMobile: true },
+            ]}
+            rows={staff.map((member) => {
+              const actions = (
+                <div className="space-y-2">
+                  <ResetStaffPasswordForm userId={member.userId} />
+                  <form action={removeStaffAction}>
+                    <input
+                      name="user_id"
+                      type="hidden"
+                      value={member.userId}
+                    />
+                    <button
+                      className={buttonClasses({
+                        variant: "danger",
+                        size: "sm",
+                      })}
+                      type="submit"
+                    >
+                      Hapus
+                    </button>
+                  </form>
+                </div>
+              );
+
+              return {
+                key: member.userId,
+                mobileTitle: member.displayName,
+                cells: {
+                  nama: member.displayName,
+                  username: (
+                    <span className="break-all font-mono text-xs text-muted">
                       {member.username}
-                    </td>
-                    <td className="px-4 py-3 text-muted">{member.role}</td>
-                    <td className="space-y-2 px-4 py-3">
-                      <ResetStaffPasswordForm userId={member.userId} />
-                      <form action={removeStaffAction}>
-                        <input
-                          name="user_id"
-                          type="hidden"
-                          value={member.userId}
-                        />
-                        <button
-                          className={buttonClasses({
-                            variant: "danger",
-                            size: "sm",
-                          })}
-                          type="submit"
-                        >
-                          Hapus
-                        </button>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </span>
+                  ),
+                  peran: <span className="text-muted">{member.role}</span>,
+                  aksi: actions,
+                },
+                actions,
+              };
+            })}
+          />
         )}
       </section>
-    </main>
+    </PageContainer>
   );
 }

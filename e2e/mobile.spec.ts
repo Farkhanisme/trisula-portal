@@ -190,3 +190,25 @@ test.describe("detail akun", () => {
     ).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe("daftar organizer", () => {
+  test("event, staf, dan verifikasi tampil sebagai kartu di mobile", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, MF_USERS.owner);
+    for (const path of [
+      "/org/event",
+      "/org/staf",
+      "/org/event/mf-event/verifikasi",
+    ]) {
+      await page.goto(path);
+      await expect(
+        page.getByTestId("responsive-table-mobile").first(),
+      ).toBeVisible();
+      await expect(
+        page.getByTestId("responsive-table-desktop").first(),
+      ).toBeHidden();
+    }
+  });
+});

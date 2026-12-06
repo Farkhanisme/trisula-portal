@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { PageHeader } from "@/components/ui";
+import { PageContainer, PageHeader } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizers } from "@/lib/db/schema";
@@ -58,7 +58,7 @@ export default async function OrgDashboardPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
+    <PageContainer size="xwide">
       <PageHeader
         description="Kelola event, kategori, dan verifikasi pendaftaran dari sini."
         eyebrow="Dashboard organizer"
@@ -85,6 +85,6 @@ export default async function OrgDashboardPage() {
           </p>
         </Link>
       </div>
-    </main>
+    </PageContainer>
   );
 }

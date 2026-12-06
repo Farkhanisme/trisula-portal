@@ -6,7 +6,9 @@ import {
   type BadgeTone,
   buttonClasses,
   EmptyState,
+  PageContainer,
   PageHeader,
+  ResponsiveTable,
 } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -71,7 +73,7 @@ export default async function EventListPage({ searchParams }: PageProps) {
   const approved = organizer?.status === "approved";
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
+    <PageContainer size="xwide">
       <PageHeader
         actions={
           approved && !context.isSupport ? (
@@ -97,52 +99,70 @@ export default async function EventListPage({ searchParams }: PageProps) {
       {rows.length === 0 ? (
         <EmptyState>Belum ada event.</EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface-2 text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Nama</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Pendaftar</th>
-                <th className="px-4 py-3 font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((event) => (
-                <tr key={event.id}>
-                  <td className="px-4 py-3">
+        <ResponsiveTable
+          ariaLabel="Daftar event"
+          columns={[
+            { key: "nama", header: "Nama", hideOnMobile: true },
+            { key: "status", header: "Status", mobileLabel: "Status" },
+            { key: "pendaftar", header: "Pendaftar", mobileLabel: "Pendaftar" },
+            { key: "aksi", header: "Aksi", hideOnMobile: true },
+          ]}
+          rows={rows.map((event) => {
+            const actions = (
+              <Link
+                className="text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
+                href={`/org/event/${event.id}`}
+              >
+                Kelola
+              </Link>
+            );
+
+            return {
+              key: event.id,
+              mobileTitle: (
+                <>
+                  <Link
+                    className="underline-offset-4 hover:text-primary-text hover:underline"
+                    href={`/org/event/${event.id}`}
+                  >
+                    {event.name}
+                  </Link>
+                  <span className="block break-all font-mono text-xs font-normal text-muted">
+                    {event.slug}
+                  </span>
+                </>
+              ),
+              cells: {
+                nama: (
+                  <>
                     <Link
                       className="font-medium text-foreground underline-offset-4 hover:text-primary-text hover:underline"
                       href={`/org/event/${event.id}`}
                     >
                       {event.name}
                     </Link>
-                    <p className="font-mono text-xs text-muted">
+                    <p className="break-all font-mono text-xs text-muted">
                       {event.slug}
                     </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone={STATUS_TONE[event.status] ?? "neutral"}>
-                      {STATUS_LABEL[event.status] ?? event.status}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-muted">
+                  </>
+                ),
+                status: (
+                  <Badge tone={STATUS_TONE[event.status] ?? "neutral"}>
+                    {STATUS_LABEL[event.status] ?? event.status}
+                  </Badge>
+                ),
+                pendaftar: (
+                  <span className="text-muted">
                     {countMap.get(event.id) ?? 0}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link
-                      className="text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
-                      href={`/org/event/${event.id}`}
-                    >
-                      Kelola
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                ),
+                aksi: actions,
+              },
+              actions,
+            };
+          })}
+        />
       )}
-    </main>
+    </PageContainer>
   );
 }

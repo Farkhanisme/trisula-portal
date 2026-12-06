@@ -7,6 +7,8 @@ import {
   type BadgeTone,
   Button,
   EmptyState,
+  PageContainer,
+  ResponsiveTable,
 } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -89,7 +91,7 @@ export default async function VerificationQueuePage({
   });
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
+    <PageContainer size="xwide">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -149,64 +151,75 @@ export default async function VerificationQueuePage({
       {rows.length === 0 ? (
         <EmptyState>Tidak ada pengajuan yang cocok.</EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface-2 text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Atlet</th>
-                <th className="px-4 py-3 font-medium">Pengajuan</th>
-                <th className="px-4 py-3 font-medium">Invoice</th>
-                <th className="px-4 py-3 font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="px-4 py-3 text-foreground">
+        <ResponsiveTable
+          ariaLabel="Antrean verifikasi"
+          columns={[
+            { key: "atlet", header: "Atlet", hideOnMobile: true },
+            { key: "pengajuan", header: "Pengajuan", mobileLabel: "Pengajuan" },
+            { key: "invoice", header: "Invoice", mobileLabel: "Invoice" },
+            { key: "aksi", header: "Aksi", hideOnMobile: true },
+          ]}
+          rows={rows.map((row) => {
+            const actions = (
+              <Link
+                className="text-xs text-primary-text underline-offset-4 hover:underline"
+                href={`/org/event/${id}/verifikasi/${row.id}`}
+              >
+                Detail
+              </Link>
+            );
+
+            return {
+              key: row.id,
+              mobileTitle: (
+                <>
+                  {row.names || "Pengajuan"}
+                  {row.teamName ? (
+                    <span className="block text-xs font-normal text-muted">
+                      {row.teamName}
+                    </span>
+                  ) : null}
+                </>
+              ),
+              cells: {
+                atlet: (
+                  <>
                     {row.names}
                     {row.teamName ? (
                       <span className="block text-xs text-muted">
                         {row.teamName}
                       </span>
                     ) : null}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone={SUBMISSION_TONE[row.status] ?? "neutral"}>
-                      {SUBMISSION_STATUS[row.status] ?? row.status}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3">
-                    {row.invoiceStatus ? (
-                      <span className="flex flex-wrap items-center gap-1">
-                        <Badge
-                          tone={INVOICE_TONE[row.invoiceStatus] ?? "neutral"}
-                        >
-                          {INVOICE_STATUS[row.invoiceStatus] ?? row.invoiceStatus}
-                        </Badge>
-                        {row.amount != null ? (
-                          <span className="text-muted">
-                            · Rp {row.amount.toLocaleString("id-ID")}
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : (
-                      <span className="text-muted">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link
-                      className="text-xs text-primary-text underline-offset-4 hover:underline"
-                      href={`/org/event/${id}/verifikasi/${row.id}`}
+                  </>
+                ),
+                pengajuan: (
+                  <Badge tone={SUBMISSION_TONE[row.status] ?? "neutral"}>
+                    {SUBMISSION_STATUS[row.status] ?? row.status}
+                  </Badge>
+                ),
+                invoice: row.invoiceStatus ? (
+                  <span className="flex flex-wrap items-center gap-1">
+                    <Badge
+                      tone={INVOICE_TONE[row.invoiceStatus] ?? "neutral"}
                     >
-                      Detail
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      {INVOICE_STATUS[row.invoiceStatus] ?? row.invoiceStatus}
+                    </Badge>
+                    {row.amount != null ? (
+                      <span className="text-muted">
+                        · Rp {row.amount.toLocaleString("id-ID")}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : (
+                  <span className="text-muted">—</span>
+                ),
+                aksi: actions,
+              },
+              actions,
+            };
+          })}
+        />
       )}
-    </main>
+    </PageContainer>
   );
 }
