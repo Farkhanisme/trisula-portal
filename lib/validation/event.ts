@@ -18,6 +18,13 @@ export const EVENT_LOGO_MIME_TYPES = new Set([
   "image/webp",
 ]);
 
+export const EVENT_POSTER_MAX_BYTES = 4 * 1024 * 1024;
+export const EVENT_POSTER_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
 export const PUBLIC_EVENT_STATUSES = new Set([
   "published",
   "registration_closed",

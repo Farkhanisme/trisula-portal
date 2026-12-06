@@ -12,6 +12,7 @@ import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { events } from "@/lib/db/schema";
 import { LogoUpload } from "@/components/event/LogoUpload";
+import { PosterUpload } from "@/components/event/PosterUpload";
 import {
   Alert,
   Badge,
@@ -58,6 +59,13 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
     tone: "error",
     text: "Logo harus berupa JPEG, PNG, atau WebP.",
   },
+  poster: { tone: "ok", text: "Poster event berhasil diperbarui." },
+  poster_file: { tone: "error", text: "Pilih file poster terlebih dahulu." },
+  poster_ukuran: { tone: "error", text: "Poster maksimal 4 MB." },
+  poster_mime: {
+    tone: "error",
+    text: "Poster harus berupa JPEG, PNG, atau WebP.",
+  },
   akses: { tone: "error", text: "Anda tidak berhak mengelola event ini." },
   gagal: { tone: "error", text: "Aksi event gagal. Coba lagi." },
 };
@@ -83,7 +91,15 @@ export default async function EventDetailPage({
   const context = await requireOrganizerMember(id, `/org/event/${id}`);
   const query = await searchParams;
 
-  const messageKey = ["updated", "published", "closed", "finished", "archived", "logo"]
+  const messageKey = [
+    "updated",
+    "published",
+    "closed",
+    "finished",
+    "archived",
+    "logo",
+    "poster",
+  ]
     .find((key) => first(query[key]))
     ?? first(query.error);
   const message = messageKey ? MESSAGES[messageKey] : undefined;
@@ -163,6 +179,12 @@ export default async function EventDetailPage({
         disabled={context.isSupport || event.status === "archived"}
         eventId={event.id}
         logoFileId={event.logo_file_id}
+      />
+
+      <PosterUpload
+        disabled={context.isSupport || event.status === "archived"}
+        eventId={event.id}
+        posterFileId={event.poster_file_id}
       />
 
       <form
