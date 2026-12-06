@@ -42,6 +42,11 @@ export async function GET(_request: Request, context: RouteContext) {
 
     const file = await getAuthorizedFile(id, viewer);
     const bytes = await downloadFromTelegram(file.telegram_file_id);
+    // Event logos/posters are marked `public, max-age=300` for parity with the
+    // existing logo flow. On the stated platform (Vercel), `max-age` without
+    // `s-maxage` is a browser cache (per-user), and the origin re-authorizes
+    // cache misses, so images for non-public (draft/archived) events are not
+    // served cross-user.
     const isPublicImage =
       file.kind === "event_logo" ||
       file.kind === "event_poster" ||

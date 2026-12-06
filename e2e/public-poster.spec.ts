@@ -41,7 +41,21 @@ test("poster tampil di kartu daftar event publik", async ({ page }) => {
   await expect(card.locator('img[alt="Poster event"]')).toBeVisible();
 });
 
-test("poster tampil di halaman detail event", async ({ page }) => {
+test("poster tampil di halaman detail event", async ({ page, request }) => {
   await page.goto(`/event/${EVENT.slug}`);
   await expect(page.locator('img[alt="Poster event"]')).toBeVisible();
+
+  const response = await request.get(`/event/${EVENT.slug}`);
+  const html = await response.text();
+  expect(html).toContain("og:image");
+  expect(html).toContain("/api/files/poster-pub-file");
+});
+
+test("file poster event publik bisa diakses tanpa login", async ({
+  request,
+}) => {
+  const response = await request.get("/api/files/poster-pub-file");
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/png");
 });

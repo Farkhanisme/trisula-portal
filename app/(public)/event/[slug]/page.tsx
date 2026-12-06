@@ -175,7 +175,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
       {event.posterFileId ? (
         <img
           alt="Poster event"
-          className="w-full rounded-2xl border border-border object-cover"
+          className="mx-auto block max-h-[70vh] w-auto max-w-full rounded-2xl border border-border object-contain"
           src={`/api/files/${event.posterFileId}`}
         />
       ) : null}
