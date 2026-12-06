@@ -13,6 +13,8 @@ import {
   Button,
   EmptyState,
   Input,
+  PageContainer,
+  ResponsiveTable,
 } from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { getOrganizerDetail } from "@/lib/organizer-admin";
@@ -61,7 +63,7 @@ export default async function OrganizerDetailPage({
   const supportGranted = first(query.dukungan) === "aktif";
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
+    <PageContainer size="wide">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <Link
@@ -73,7 +75,9 @@ export default async function OrganizerDetailPage({
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {organizer.name}
           </h1>
-          <p className="font-mono text-xs text-muted">{organizer.slug}</p>
+          <p className="break-all font-mono text-xs text-muted">
+            {organizer.slug}
+          </p>
         </div>
         <Badge tone={STATUS_TONE[organizer.status] ?? "neutral"}>
           {STATUS_LABEL[organizer.status] ?? organizer.status}
@@ -119,7 +123,7 @@ export default async function OrganizerDetailPage({
         {organizer.status === "approved" ? (
           <form
             action={suspendOrganizerAction}
-            className="flex flex-wrap items-end gap-2 rounded-2xl border border-danger/20 bg-danger-soft p-3"
+            className="flex w-full flex-wrap items-end gap-2 rounded-2xl border border-danger/20 bg-danger-soft p-3"
           >
             <input name="organizer_id" type="hidden" value={organizer.id} />
             <label className="w-72 max-w-full space-y-1 text-xs text-danger-foreground">
@@ -147,7 +151,7 @@ export default async function OrganizerDetailPage({
         </div>
         <form
           action={`/platform/penyelenggara/${organizer.id}/dukungan`}
-          className="flex flex-wrap items-end gap-2"
+          className="flex w-full flex-wrap items-end gap-2"
           method="post"
         >
           <label className="w-80 max-w-full space-y-1 text-xs text-muted">
@@ -160,36 +164,47 @@ export default async function OrganizerDetailPage({
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Akun organizer</h2>
-        <div className="overflow-hidden rounded-2xl border border-border">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface-2 text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Nama</th>
-                <th className="px-4 py-3 font-medium">Username</th>
-                <th className="px-4 py-3 font-medium">Peran</th>
-                <th className="px-4 py-3 font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {members.map((member) => (
-                <tr key={member.userId}>
-                  <td className="px-4 py-3">{member.displayName}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-muted">
+        <ResponsiveTable
+          ariaLabel="Akun organizer"
+          columns={[
+            { key: "nama", header: "Nama", hideOnMobile: true },
+            { key: "peran", header: "Peran", mobileLabel: "Peran" },
+            { key: "aksi", header: "Aksi", hideOnMobile: true },
+          ]}
+          rows={members.map((member) => {
+            const actions =
+              member.role === "owner" ? (
+                <ResetPasswordForm userId={member.userId} />
+              ) : (
+                <span className="text-xs text-muted">—</span>
+              );
+
+            return {
+              key: member.userId,
+              mobileTitle: (
+                <>
+                  {member.displayName}
+                  <span className="mt-1 block break-all font-mono text-xs font-normal text-muted">
                     {member.username}
-                  </td>
-                  <td className="px-4 py-3 text-muted">{member.role}</td>
-                  <td className="px-4 py-3">
-                    {member.role === "owner" ? (
-                      <ResetPasswordForm userId={member.userId} />
-                    ) : (
-                      <span className="text-xs text-muted">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                </>
+              ),
+              cells: {
+                nama: (
+                  <>
+                    {member.displayName}
+                    <span className="mt-1 block break-all font-mono text-xs text-muted">
+                      {member.username}
+                    </span>
+                  </>
+                ),
+                peran: <span className="text-muted">{member.role}</span>,
+                aksi: actions,
+              },
+              actions,
+            };
+          })}
+        />
       </section>
 
       <section className="space-y-3">
@@ -210,6 +225,6 @@ export default async function OrganizerDetailPage({
           </ul>
         )}
       </section>
-    </main>
+    </PageContainer>
   );
 }

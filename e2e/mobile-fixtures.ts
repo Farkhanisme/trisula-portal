@@ -32,6 +32,7 @@ const CLASS_ID = "mf-class";
 const SENI_ID = "mf-seni";
 const SUBMISSION_ID = "mf-sub";
 const INVOICE_ID = "mf-inv";
+const AUDIT_ID = "mf-audit";
 
 async function openDb() {
   const client = createClient({ url: dbFile });
@@ -44,6 +45,7 @@ export async function seedMobileFixtures(): Promise<void> {
 
   await client.execute("DELETE FROM invoices WHERE submission_id = ?", [SUBMISSION_ID]);
   await client.execute("DELETE FROM submissions WHERE id = ?", [SUBMISSION_ID]);
+  await client.execute("DELETE FROM audit_logs WHERE id = ?", [AUDIT_ID]);
   await client.execute("DELETE FROM event_seni_categories WHERE event_id = ?", [EVENT_ID]);
   await client.execute("DELETE FROM event_tanding_classes WHERE event_id = ?", [EVENT_ID]);
   await client.execute("DELETE FROM event_age_categories WHERE event_id = ?", [EVENT_ID]);
@@ -138,6 +140,14 @@ export async function seedMobileFixtures(): Promise<void> {
       (id, submission_id, number, amount, status, created_at, updated_at)
       VALUES (?, ?, 'INV/mf-event/1', 100000, 'unpaid', ?, ?)`,
     args: [INVOICE_ID, SUBMISSION_ID, NOW, NOW],
+  });
+  await client.execute({
+    sql: `INSERT INTO audit_logs
+      (id, actor_user_id, actor_role, organizer_id, event_id, action,
+       target_type, target_id, meta_json, created_at)
+      VALUES (?, ?, 'platform_admin', ?, ?, 'mf.audit.seed',
+       'event', ?, '{"source":"mobile-fixture"}', ?)`,
+    args: [AUDIT_ID, ADMIN_ID, ORG_ID, EVENT_ID, EVENT_ID, NOW],
   });
 
   await client.close();

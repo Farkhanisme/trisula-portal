@@ -1,4 +1,10 @@
-import { Button, EmptyState, Input, PageHeader } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  Input,
+  PageContainer,
+  PageHeader,
+} from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { listAuditLogs } from "@/lib/audit-query";
 import { formatWaktuID } from "@/lib/format/date";
@@ -29,7 +35,7 @@ export default async function PlatformAuditPage({ searchParams }: PageProps) {
   });
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
+    <PageContainer size="xwide">
       <PageHeader
         description="Riwayat aksi lintas organizer dan event. NIK ditampilkan tersamar."
         eyebrow="Platform admin"
@@ -65,7 +71,7 @@ export default async function PlatformAuditPage({ searchParams }: PageProps) {
         <EmptyState>Tidak ada audit yang cocok.</EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Waktu</th>
@@ -99,6 +105,6 @@ export default async function PlatformAuditPage({ searchParams }: PageProps) {
           </table>
         </div>
       )}
-    </main>
+    </PageContainer>
   );
 }

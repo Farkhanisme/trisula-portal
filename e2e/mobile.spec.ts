@@ -288,3 +288,50 @@ test.describe("platform", () => {
     ).toBeHidden();
   });
 });
+
+test.describe("detail platform", () => {
+  test("detail penyelenggara dan audit ramah mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await login(page, MF_USERS.admin);
+
+    await page.goto("/platform/penyelenggara/mf-org");
+    await expect(
+      page.getByTestId("responsive-table-mobile").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId("responsive-table-desktop").first(),
+    ).toBeHidden();
+
+    const viewportWidth = await page.evaluate(
+      () => document.documentElement.clientWidth,
+    );
+    for (const input of await page.locator('input[name="reason"]').all()) {
+      const box = await input.boundingBox();
+      expect(box).not.toBeNull();
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+        viewportWidth,
+      );
+    }
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+
+    await page.goto("/platform/audit");
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    const scrollable = await page
+      .locator("div.overflow-x-auto")
+      .first()
+      .evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(scrollable).toBe(true);
+  });
+});
