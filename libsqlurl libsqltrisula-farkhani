@@ -1,0 +1,14 @@
+libsqlurl: libsql://trisula-farkhanisme.aws-ap-southeast-1.turso.io
+libsqltoken: eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTY1Mzk4ODgsImlkIjoiMDFhMjRhMWQtNWEwMS03MTgxLWExYTMtMjg2YTkxNTc5ZjY0Iiwia2lkIjoiYXUyY1hFUjZ1VVN2NUljMVF0Y1loLWFXaXBJZ1hkckJJVGplamEtcC1tUSIsInJpZCI6ImY4YjdiOWI5LTNiMjMtNDViYy1hNWYyLTBlYmM4NTYwZjUxNyJ9.Ag3oWDxLLLVtjjaQycAbD5HeJT9t0_mjnkzaAM1OkPzILs7gfpm2ilN1f1AAQTxNG9HxtWHbIW-SkefVrc4SAQ
+
+farkhan@fedora:~/Projects/Developtment/web/pagarnusa/trisula-portal$ curl "https://api.telegram.org/bot9041767721:AAHdy6St7dwAEuktm3duCoDZ6t47yLyAY-s/getUpdates"
+{"ok":true,"result":[]}farkhan@fedora:~/Projects/Developtment/web/pagarnusa/trisula-portal$ curl "https://api.telegram.org/bot9041767721:AAHdy6St7dwAEuktm3duCoDZ6t47yLyAY-s/getUpdates"
+{"ok":true,"result":[{"update_id":777020251,
+"channel_post":{"message_id":2,"sender_chat":{"id":-1005681753290,"title":"trisulanavataramedia","type":"channel"},"chat":{"id":-1005681753290,"title":"trisulanavataramedia","type":"channel"},"date":1796540063,"text":"tes"}}]}farkhan@fedora:~/Projects/Developtment/web/pagarnusa/trisula-portal$ curl "https://api.telegram.org/bot9041767721:AAHdy6St7dwAEuktm3duCoDZ6t47yLyAY-s/getUpdates"
+{"ok":true,"result":[{"update_id":777020251,
+"channel_post":{"message_id":2,"sender_chat":{"id":-1005681753290,"title":"trisulanavataramedia","type":"channel"},"chat":{"id":-1005681753290,"title":"trisulanavataramedia","type":"channel"},"date":1796540063,"text":"tes"}},{"update_id":777020252,
+"channel_post":{"message_id":2,"sender_chat":{"id":-1005730905975,"title":"trisulanavatarabackup","type":"channel"},"chat":{"id":-1005730905975,"title":"trisulanavatarabackup","type":"channel"},"date":1796540084,"text":"tes"}}]}farkhan@fedora:~/Projects/Developtment/web/pagarnusa/trisula-portal$
+
+git remote add origin https://github.com/Farkhanisme/trisula-portal.git
+git branch -M main
+git push -u origin main
