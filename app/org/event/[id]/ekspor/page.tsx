@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { Alert, buttonClasses } from "@/components/ui";
+import { Alert, buttonClasses, PageContainer } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -76,7 +76,7 @@ export default async function ExportPage({ params, searchParams }: PageProps) {
   const unpaidCount = Number(unpaid?.total ?? 0);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-6 py-12">
+    <PageContainer>
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -151,6 +151,6 @@ export default async function ExportPage({ params, searchParams }: PageProps) {
           </p>
         ) : null}
       </section>
-    </main>
+    </PageContainer>
   );
 }

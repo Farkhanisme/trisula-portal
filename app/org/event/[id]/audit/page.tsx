@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, PageContainer } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { listAuditLogs } from "@/lib/audit-query";
 import { getDb } from "@/lib/db/client";
@@ -53,7 +53,7 @@ export default async function EventAuditPage({
   });
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-6 py-12">
+    <PageContainer size="xwide">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -106,7 +106,7 @@ export default async function EventAuditPage({
         <EmptyState>Tidak ada audit yang cocok.</EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Waktu</th>
@@ -141,6 +141,6 @@ export default async function EventAuditPage({
           </table>
         </div>
       )}
-    </main>
+    </PageContainer>
   );
 }

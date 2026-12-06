@@ -238,3 +238,31 @@ test.describe("konfigurasi organizer", () => {
     expect(desktopCols).toBe(3);
   });
 });
+
+test.describe("verifikasi organizer", () => {
+  test("detail verifikasi, ekspor, dan audit ramah mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await login(page, MF_USERS.owner);
+
+    for (const path of [
+      "/org/event/mf-event/verifikasi/mf-sub",
+      "/org/event/mf-event/ekspor",
+      "/org/event/mf-event/audit",
+    ]) {
+      await page.goto(path);
+      const padding = await page
+        .locator("main")
+        .last()
+        .evaluate((el) => getComputedStyle(el).paddingLeft);
+      expect(padding, path).toBe("16px");
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+        path,
+      ).toBeLessThanOrEqual(1);
+    }
+  });
+});

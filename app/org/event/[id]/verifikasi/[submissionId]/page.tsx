@@ -11,7 +11,7 @@ import {
 import { markCashPaidAction, markCashRejectedAction } from "@/actions/invoices";
 import { ProofViewer } from "@/components/invoice/ProofViewer";
 import { CorrectEntry } from "@/components/verification/CorrectEntry";
-import { Alert, Badge, type BadgeTone, Button } from "@/components/ui";
+import { Alert, Badge, type BadgeTone, Button, PageContainer } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -87,9 +87,9 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
 };
 
 const reasonInputClass =
-  "w-56 rounded-[10px] border border-danger/30 bg-surface px-2 py-1.5 text-xs text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "w-full rounded-[10px] border border-danger/30 bg-surface px-2 py-1.5 text-xs text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56";
 const cancelInputClass =
-  "w-72 rounded-[10px] border border-danger/30 bg-surface px-3 py-2 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "w-full rounded-[10px] border border-danger/30 bg-surface px-3 py-2 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-72";
 
 type PageProps = {
   params: Promise<{ id: string; submissionId: string }>;
@@ -170,7 +170,7 @@ export default async function VerificationDetailPage({
   const canCancel = detail.submission.status !== "cancelled";
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+    <PageContainer size="wide">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -492,7 +492,7 @@ export default async function VerificationDetailPage({
                 type="hidden"
                 value={detail.submission.id}
               />
-              <label className="space-y-1 text-xs text-danger-foreground">
+              <label className="w-full space-y-1 text-xs text-danger-foreground sm:w-auto">
                 <span className="block font-medium">Alasan pembatalan</span>
                 <input
                   className={cancelInputClass}
@@ -507,6 +507,6 @@ export default async function VerificationDetailPage({
           )}
         </section>
       ) : null}
-    </main>
+    </PageContainer>
   );
 }
