@@ -62,31 +62,36 @@ Password admin ditampilkan sekali dan wajib diganti saat login pertama
 
 ## 4. Cron
 
-Tiga endpoint dilindungi header `Authorization: Bearer <CRON_SECRET>`:
+Endpoint cron dilindungi header `Authorization: Bearer <CRON_SECRET>`:
 
-| Endpoint | Jadwal disarankan | Fungsi |
-|---|---|---|
-| `GET /api/cron/backup` | harian 02:00 WIB | Dump semua tabel, gzip, kirim ke channel arsip, catat `backup_runs` |
-| `GET /api/cron/close-registration` | tiap jam | Tutup event `published` yang `registration_close_at` lewat |
-| `GET /api/cron/cleanup-drafts` | harian 03:00 WIB | Hapus submission `draft` tanpa aktivitas 7 hari |
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/cron/backup` | Dump semua tabel, gzip, kirim ke channel arsip, catat `backup_runs` |
+| `GET /api/cron/maintenance` | Tutup event `published` yang `registration_close_at` lewat **dan** hapus submission `draft` tanpa aktivitas 7 hari |
+| `GET /api/cron/close-registration` | Hanya menutup event (untuk pemanggilan manual/eksternal) |
+| `GET /api/cron/cleanup-drafts` | Hanya menghapus draft (untuk pemanggilan manual/eksternal) |
 
-Di Vercel, jadwal sudah didaftarkan di `vercel.json` (Production):
+Di Vercel Hobby (maksimal 2 cron, sekali sehari), `vercel.json` menjadwalkan:
 
 | Endpoint | Schedule (UTC) | Setara WIB |
 |---|---|---|
 | `/api/cron/backup` | `0 19 * * *` | 02:00 |
-| `/api/cron/cleanup-drafts` | `0 20 * * *` | 03:00 |
-| `/api/cron/close-registration` | `0 * * * *` | tiap jam |
+| `/api/cron/maintenance` | `0 20 * * *` | 03:00 |
 
-Pastikan `CRON_SECRET` terpasang; Vercel otomatis mengirim header
-`Authorization: Bearer <CRON_SECRET>` pada request Cron. Sesuaikan jadwal bila
-plan Vercel Anda membatasi jumlah/ frekuensi Cron (mis. Hobby: maksimal 2 job
-dan sekali per hari — `close-registration` tiap jam perlu plan yang mendukung
-atau penjadwal eksternal). Untuk penjadwalan eksternal:
+Status event “pendaftaran ditutup” karena itu diperbarui sekali sehari. Ini
+tidak membuka pendaftaran terlambat: submit tetap divalidasi terhadap
+`registration_close_at` di server.
+
+Jika ingin `close-registration` berjalan tiap jam, gunakan Vercel Pro lalu
+tambahkan `{ "path": "/api/cron/close-registration", "schedule": "0 * * * *" }`,
+atau panggil endpoint itu dari penjadwal eksternal:
 
 ```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/backup
+curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/close-registration
 ```
+
+Pastikan `CRON_SECRET` terpasang; Vercel otomatis mengirim header
+`Authorization: Bearer <CRON_SECRET>` pada request Cron.
 
 ## 5. Backup & retensi
 
