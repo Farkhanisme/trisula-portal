@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { noHorizontalScroll, seedMobileFixtures } from "./mobile-fixtures";
+import {
+  login,
+  MF_EVENT_SLUG,
+  MF_USERS,
+  noHorizontalScroll,
+  seedMobileFixtures,
+} from "./mobile-fixtures";
 
 test.beforeAll(async () => {
   await seedMobileFixtures();
@@ -102,5 +108,25 @@ test.describe("tabel responsif", () => {
     await expect(
       page.getByTestId("responsive-table-mobile").first(),
     ).toBeHidden();
+  });
+});
+
+test.describe("wizard pendaftaran", () => {
+  test("action bar dan checkbox ramah sentuh di mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, MF_USERS.reg);
+    await page.goto(`/event/${MF_EVENT_SLUG}/daftar`);
+    await page.getByRole("checkbox").first().check();
+    await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
+
+    const bar = page.getByTestId("action-bar");
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const box = await bar.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
+
+    const checkbox = page.getByRole("checkbox").first();
+    const cbox = await checkbox.boundingBox();
+    expect(cbox?.height ?? 0).toBeGreaterThanOrEqual(20);
   });
 });

@@ -7,6 +7,7 @@ import {
   type RegistrationActionState,
 } from "@/actions/registrations";
 import {
+  ActionBar,
   Alert,
   buttonClasses,
   Card,
@@ -296,6 +297,7 @@ export function Wizard({
               >
                 <input
                   checked={selectedIds.includes(athlete.id)}
+                  className="h-5 w-5 shrink-0"
                   onChange={() => toggleAthlete(athlete.id)}
                   type="checkbox"
                 />
@@ -310,7 +312,8 @@ export function Wizard({
               </label>
             ))}
           </div>
-          <div className="flex justify-end">
+          <ActionBar>
+            <span aria-hidden="true" />
             <button
               className={primaryButtonClass}
               disabled={selectedIds.length === 0}
@@ -319,7 +322,7 @@ export function Wizard({
             >
               Lanjut pilih kategori
             </button>
-          </div>
+          </ActionBar>
         </section>
       ) : null}
 
@@ -371,7 +374,9 @@ export function Wizard({
                   <label className="space-y-1 text-xs text-foreground">
                     <span className="block font-medium">No. pelatih</span>
                     <input
+                      autoComplete="tel"
                       className={inputClasses}
+                      inputMode="tel"
                       onChange={(event) =>
                         patchDetail(athlete.id, {
                           noPelatih: event.target.value,
@@ -433,6 +438,7 @@ export function Wizard({
                           <label className="flex items-center gap-2 text-sm text-foreground">
                             <input
                               checked={checked}
+                              className="h-5 w-5 shrink-0"
                               onChange={() =>
                                 toggleSeni(athlete.id, category.id)
                               }
@@ -457,6 +463,7 @@ export function Wizard({
                                     checked={(
                                       detail.seni[category.id] ?? []
                                     ).includes(member.id)}
+                                    className="h-5 w-5 shrink-0"
                                     onChange={(event) => {
                                       const current =
                                         detail.seni[category.id] ?? [];
@@ -487,7 +494,7 @@ export function Wizard({
             );
           })}
 
-          <div className="flex justify-between">
+          <ActionBar>
             <button
               className={subtleButtonClass}
               onClick={() => setStep(1)}
@@ -502,7 +509,7 @@ export function Wizard({
             >
               Lanjut tinjau
             </button>
-          </div>
+          </ActionBar>
         </section>
       ) : null}
 
@@ -627,17 +634,22 @@ export function Wizard({
             ) : null}
           </section>
 
-          <div className="flex flex-wrap justify-between gap-2">
-            <button
-              className={subtleButtonClass}
-              onClick={() => {
-                setStep(2);
-                setLetterSelected(false);
-              }}
-              type="button"
-            >
-              Kembali
-            </button>
+          <ActionBar>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                className={subtleButtonClass}
+                onClick={() => {
+                  setStep(2);
+                  setLetterSelected(false);
+                }}
+                type="button"
+              >
+                Kembali
+              </button>
+              <span className="text-sm font-semibold text-primary-text">
+                Total: Rp {total.toLocaleString("id-ID")}
+              </span>
+            </div>
             <div className="flex flex-wrap gap-2">
               {isEdit && submissionStatus !== "draft" ? (
                 <button
@@ -672,7 +684,7 @@ export function Wizard({
                 </>
               )}
             </div>
-          </div>
+          </ActionBar>
         </form>
       ) : null}
     </div>
