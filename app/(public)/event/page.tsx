@@ -42,6 +42,13 @@ export default async function PublicEventListPage() {
               href={`/event/${event.slug}`}
               key={event.id}
             >
+              {event.posterFileId ? (
+                <img
+                  alt="Poster event"
+                  className="aspect-[3/4] w-full rounded-xl border border-border object-cover"
+                  src={`/api/files/${event.posterFileId}`}
+                />
+              ) : null}
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs uppercase tracking-wide text-primary-text">
                   {event.organizerName}

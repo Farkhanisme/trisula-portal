@@ -23,6 +23,7 @@ export type PublicEventRow = {
   registrationCloseAt: string | null;
   status: string;
   logoFileId: string | null;
+  posterFileId: string | null;
   feePerEntry: number;
   seniMode: string;
   recommendationLetterRequired: number;
@@ -59,6 +60,7 @@ export async function listPublicEvents(
       registrationCloseAt: events.registration_close_at,
       status: events.status,
       logoFileId: events.logo_file_id,
+      posterFileId: events.poster_file_id,
       feePerEntry: events.fee_per_entry,
       seniMode: events.seni_mode,
       recommendationLetterRequired: events.recommendation_letter_required,
@@ -97,6 +99,7 @@ export async function getPublicEventBySlug(
       registrationCloseAt: events.registration_close_at,
       status: events.status,
       logoFileId: events.logo_file_id,
+      posterFileId: events.poster_file_id,
       feePerEntry: events.fee_per_entry,
       seniMode: events.seni_mode,
       recommendationLetterRequired: events.recommendation_letter_required,

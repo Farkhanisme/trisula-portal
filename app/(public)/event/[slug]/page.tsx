@@ -35,6 +35,9 @@ export async function generateMetadata({
         `Informasi pendaftaran ${event.name} oleh ${event.organizerName}.`,
       type: "website",
       url: `/event/${event.slug}`,
+      images: event.posterFileId
+        ? [{ url: `/api/files/${event.posterFileId}` }]
+        : undefined,
     },
   };
 }
@@ -168,6 +171,14 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
           </span>
         </p>
       </div>
+
+      {event.posterFileId ? (
+        <img
+          alt="Poster event"
+          className="w-full rounded-2xl border border-border object-cover"
+          src={`/api/files/${event.posterFileId}`}
+        />
+      ) : null}
 
       {event.description ? (
         <section className="space-y-2">
