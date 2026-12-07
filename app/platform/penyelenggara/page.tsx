@@ -46,6 +46,7 @@ export default async function OrganizerListPage() {
           ariaLabel="Daftar penyelenggara"
           columns={[
             { key: "nama", header: "Nama", hideOnMobile: true },
+            { key: "slug", header: "Slug", hideOnMobile: true },
             { key: "status", header: "Status", mobileLabel: "Status" },
             { key: "aksi", header: "Aksi", hideOnMobile: true },
           ]}
@@ -107,10 +108,12 @@ export default async function OrganizerListPage() {
                     href={`/platform/penyelenggara/${row.id}`}
                   >
                     {row.name}
-                    <span className="mt-1 block break-all font-mono text-xs font-normal text-muted">
-                      {row.slug}
-                    </span>
                   </Link>
+                ),
+                slug: (
+                  <span className="font-mono text-xs text-muted">
+                    {row.slug}
+                  </span>
                 ),
                 status: (
                   <Badge tone={STATUS_TONE[row.status] ?? "neutral"}>

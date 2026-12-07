@@ -127,7 +127,9 @@ test("antrean menampilkan pengajuan dan detail dengan peringatan ekspor", async 
   page,
 }) => {
   await login(page, OWNER_A.username);
-  await page.goto(`/org/event/${EVENT_A.id}/verifikasi`);
+  await page.goto(`/org/event/${EVENT_A.id}/verifikasi`, {
+    waitUntil: "domcontentloaded",
+  });
 
   await expect(
     page.getByTestId("responsive-table-desktop").getByText("Atlet A"),
@@ -147,13 +149,17 @@ test("organizer event A tidak bisa membuka submission event B", async ({
   await login(page, OWNER_A.username);
   const response = await page.goto(
     `/org/event/${EVENT_A.id}/verifikasi/${SUB_B.id}`,
+    { waitUntil: "domcontentloaded" },
   );
   expect(response?.status()).toBe(404);
 });
 
 test("organizer event B tidak bisa membuka antrean event A", async ({ page }) => {
   await login(page, OWNER_B.username);
-  const response = await page.goto(`/org/event/${EVENT_A.id}/verifikasi`);
+  const response = await page.goto(
+    `/org/event/${EVENT_A.id}/verifikasi`,
+    { waitUntil: "domcontentloaded" },
+  );
   expect(response?.status()).toBe(404);
 });
 
@@ -161,7 +167,9 @@ test("organizer membatalkan submission paid dan menulis audit", async ({
   page,
 }) => {
   await login(page, OWNER_A.username);
-  await page.goto(`/org/event/${EVENT_A.id}/verifikasi/${SUB_A.id}`);
+  await page.goto(`/org/event/${EVENT_A.id}/verifikasi/${SUB_A.id}`, {
+    waitUntil: "domcontentloaded",
+  });
 
   const cancelForm = page.locator("form").filter({
     has: page.getByRole("button", { name: "Batalkan pengajuan" }),
@@ -217,7 +225,9 @@ test("organizer menandai pembayaran tunai ditolak lalu lunas", async ({ page }) 
   await client.close();
 
   await login(page, OWNER_B.username);
-  await page.goto(`/org/event/${EVENT_B.id}/verifikasi/${SUB_B.id}`);
+  await page.goto(`/org/event/${EVENT_B.id}/verifikasi/${SUB_B.id}`, {
+    waitUntil: "domcontentloaded",
+  });
 
   const rejectForm = page.locator("form").filter({
     has: page.getByRole("button", { name: "Tolak tunai" }),

@@ -139,7 +139,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
               <input name="invoice_id" type="hidden" value={invoice.id} />
               <input name="method" type="hidden" value="cash" />
               <button
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition ${
                   invoice.method === "cash"
                     ? "border-primary bg-primary-soft text-primary-text"
                     : "border-border text-foreground hover:border-muted"
@@ -153,7 +153,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
               <input name="invoice_id" type="hidden" value={invoice.id} />
               <input name="method" type="hidden" value="transfer" />
               <button
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition ${
                   invoice.method === "transfer"
                     ? "border-primary bg-primary-soft text-primary-text"
                     : "border-border text-foreground hover:border-muted"

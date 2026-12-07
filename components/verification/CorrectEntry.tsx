@@ -32,12 +32,12 @@ export function CorrectEntry({
         <input name="event_id" type="hidden" value={eventId} />
         <input name="submission_id" type="hidden" value={submissionId} />
         <input name="entry_id" type="hidden" value={entryId} />
-        <label className="space-y-1 text-xs text-muted">
+        <label className="w-full space-y-1 text-xs text-muted sm:w-auto">
           <span className="block font-medium text-foreground">
             Kategori baru
           </span>
           <select
-            className="rounded-[10px] border border-border bg-surface px-2 py-1.5 text-xs text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-11 w-full rounded-[10px] border border-border bg-surface px-2 py-1.5 text-base text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-10 sm:w-auto sm:text-sm"
             defaultValue={currentId ?? ""}
             name="new_category_id"
           >

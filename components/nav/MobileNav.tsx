@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { logoutAction } from "@/actions/auth";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { buttonClasses } from "@/components/ui";
@@ -15,6 +15,8 @@ type MobileNavProps = {
 export function MobileNav({ links, user }: MobileNavProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) {
@@ -24,11 +26,25 @@ export function MobileNav({ links, user }: MobileNavProps) {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpen(false);
+        toggleRef.current?.focus();
+      }
+    }
+
+    function onPointerDown(event: PointerEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
       }
     }
 
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [open]);
 
   function close() {
@@ -36,14 +52,15 @@ export function MobileNav({ links, user }: MobileNavProps) {
   }
 
   return (
-    <div className="md:hidden">
+    <div className="md:hidden" ref={containerRef}>
       <button
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         aria-expanded={open}
         aria-label={open ? "Tutup menu navigasi" : "Buka menu navigasi"}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border text-muted transition hover:text-foreground"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         data-testid="mobile-nav-toggle"
         onClick={() => setOpen((value) => !value)}
+        ref={toggleRef}
         type="button"
       >
         {open ? (
@@ -79,63 +96,63 @@ export function MobileNav({ links, user }: MobileNavProps) {
           data-testid="mobile-nav-panel"
           id={panelId}
         >
-          <nav className="flex flex-col gap-1 text-sm">
-            {links.map((link) => (
+        <nav className="flex flex-col gap-1 text-sm">
+          {links.map((link) => (
+            <Link
+              className="rounded-xl px-3 py-3 text-muted transition hover:bg-surface-2 hover:text-foreground"
+              href={link.href}
+              key={link.href}
+              onClick={close}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm">
+          <ThemeToggle />
+          {user ? (
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <p className="font-medium text-foreground">
+                  {user.displayName}
+                </p>
+                <p className="text-xs uppercase tracking-wide text-primary-text">
+                  {user.roleLabel}
+                </p>
+              </div>
+              <form action={logoutAction}>
+                <button
+                  className={buttonClasses({
+                    variant: "secondary",
+                    size: "sm",
+                  })}
+                  onClick={close}
+                  type="submit"
+                >
+                  Keluar
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
               <Link
-                className="rounded-xl px-3 py-3 text-muted transition hover:bg-surface-2 hover:text-foreground"
-                href={link.href}
-                key={link.href}
+                className="rounded-full px-3 py-2 text-muted transition hover:text-foreground"
+                href="/masuk"
                 onClick={close}
               >
-                {link.label}
+                Masuk
               </Link>
-            ))}
-          </nav>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm">
-            <ThemeToggle />
-            {user ? (
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <p className="font-medium text-foreground">
-                    {user.displayName}
-                  </p>
-                  <p className="text-xs uppercase tracking-wide text-primary-text">
-                    {user.roleLabel}
-                  </p>
-                </div>
-                <form action={logoutAction}>
-                  <button
-                    className={buttonClasses({
-                      variant: "secondary",
-                      size: "sm",
-                    })}
-                    onClick={close}
-                    type="submit"
-                  >
-                    Keluar
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  className="rounded-full px-3 py-2 text-muted transition hover:text-foreground"
-                  href="/masuk"
-                  onClick={close}
-                >
-                  Masuk
-                </Link>
-                <Link
-                  className={buttonClasses({ size: "sm" })}
-                  href="/daftar"
-                  onClick={close}
-                >
-                  Daftar
-                </Link>
-              </div>
-            )}
-          </div>
+              <Link
+                className={buttonClasses({ size: "sm" })}
+                href="/daftar"
+                onClick={close}
+              >
+                Daftar
+              </Link>
+            </div>
+          )}
+        </div>
         </div>
       ) : null}
     </div>

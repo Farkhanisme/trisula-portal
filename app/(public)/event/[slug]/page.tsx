@@ -5,7 +5,7 @@ import { getAuthContext } from "@/lib/auth/guards";
 import { formatTanggalID } from "@/lib/format/date";
 import { getPublicEventBySlug, getPublicQuota } from "@/lib/public-events";
 import type { QuotaRow } from "@/lib/public-events";
-import { buttonClasses, ResponsiveTable } from "@/components/ui";
+import { buttonClasses, PageContainer, ResponsiveTable } from "@/components/ui";
 
 export const revalidate = 120;
 
@@ -143,7 +143,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
   };
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8 px-6 py-12">
+    <PageContainer className="space-y-8" size="wide">
       <script
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
@@ -161,7 +161,9 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
         <p className="text-xs uppercase tracking-wide text-primary-text">
           {event.organizerName}
         </p>
-        <h1 className="text-4xl font-semibold tracking-tight">{event.name}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          {event.name}
+        </h1>
         <p className="text-muted">
           {formatTanggalID(event.eventDate)}
           {event.eventEndDate && event.eventEndDate !== event.eventDate
@@ -185,7 +187,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
       {event.posterFileId ? (
         <img
           alt="Poster event"
-          className="mx-auto block max-h-[70vh] w-auto max-w-full rounded-2xl border border-border object-contain"
+          className="mx-auto block max-h-[50vh] w-auto max-w-full rounded-2xl border border-border object-contain sm:max-h-[70vh]"
           src={`/api/files/${event.posterFileId}`}
         />
       ) : null}
@@ -262,6 +264,6 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
           </p>
         )}
       </section>
-    </main>
+    </PageContainer>
   );
 }

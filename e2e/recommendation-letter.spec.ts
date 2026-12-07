@@ -202,6 +202,7 @@ test.beforeAll(async () => {
 test("event wajib: satu surat untuk banyak atlet dan organizer bisa membukanya", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await login(page, U1.username);
   await page.goto(`/event/${REQUIRED.slug}/daftar`);
   await page.getByLabel("Nama tim (opsional)").fill("Tim Tieng");

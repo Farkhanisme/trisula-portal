@@ -59,7 +59,7 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 const fieldClass =
-  "rounded-[10px] border border-border bg-surface px-3 py-2 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "min-h-11 rounded-[10px] border border-border bg-surface px-3 py-2 text-base text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-10 sm:text-sm";
 
 export default async function VerificationQueuePage({
   params,

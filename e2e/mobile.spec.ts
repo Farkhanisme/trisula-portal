@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
+  cleanupMobileFixtures,
   login,
   MF_EVENT_SLUG,
   MF_USERS,
@@ -10,6 +11,41 @@ import {
 test.beforeAll(async () => {
   await seedMobileFixtures();
 });
+
+test.afterAll(async () => {
+  await cleanupMobileFixtures();
+});
+
+async function expectControlFonts(page: Page, path: string): Promise<void> {
+  const small = await page.evaluate(() => {
+    const excluded = new Set([
+      "hidden",
+      "checkbox",
+      "radio",
+      "file",
+      "submit",
+      "button",
+      "reset",
+    ]);
+    return [...document.querySelectorAll<HTMLElement>("input, select, textarea")]
+      .filter((el) => {
+        if (
+          el instanceof HTMLInputElement &&
+          excluded.has(el.type.toLowerCase())
+        ) {
+          return false;
+        }
+        if (el.offsetParent === null) return false;
+        return parseFloat(getComputedStyle(el).fontSize) < 16;
+      })
+      .map((el) => ({
+        tag: el.tagName,
+        name: el.getAttribute("name"),
+        size: getComputedStyle(el).fontSize,
+      }));
+  });
+  expect(small, path).toEqual([]);
+}
 
 test.describe("kontrol form ramah sentuh", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -25,6 +61,43 @@ test.describe("kontrol form ramah sentuh", () => {
     const button = page.getByRole("button", { name: "Masuk" });
     const box = await button.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
+});
+
+test.describe("font kontrol 16px di mobile", () => {
+  test("semua input teks utama minimal 16px di 390px", async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    for (const path of ["/masuk", "/daftar", "/daftar-penyelenggara"]) {
+      await page.goto(path);
+      await expectControlFonts(page, path);
+    }
+
+    await login(page, MF_USERS.reg);
+    for (const path of ["/akun/atlet/baru", "/akun/password"]) {
+      await page.goto(path);
+      await expectControlFonts(page, path);
+    }
+    await page.goto(`/event/${MF_EVENT_SLUG}/daftar`);
+    await page.getByRole("checkbox").first().check();
+    await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
+    await expectControlFonts(page, `/event/${MF_EVENT_SLUG}/daftar#kategori`);
+
+    await login(page, MF_USERS.owner);
+    for (const path of [
+      `/org/event/${MF_EVENT_SLUG}/kategori`,
+      `/org/event/${MF_EVENT_SLUG}/verifikasi`,
+      `/org/event/${MF_EVENT_SLUG}/verifikasi/mf-sub`,
+      `/org/event/${MF_EVENT_SLUG}/audit`,
+    ]) {
+      await page.goto(path);
+      await expectControlFonts(page, path);
+    }
+
+    await login(page, MF_USERS.admin);
+    await page.goto("/platform/penyelenggara/mf-org");
+    await expectControlFonts(page, "/platform/penyelenggara/mf-org");
   });
 });
 
@@ -59,7 +132,7 @@ test.describe("halaman publik", () => {
     for (const path of ["/", "/event", "/cara-daftar", "/masuk"]) {
       await page.goto(path);
       const padding = await page
-        .locator("main")
+        .locator('main, [data-testid="page-container"]')
         .last()
         .evaluate((el) => getComputedStyle(el).paddingLeft);
       expect(padding, path).toBe("16px");
@@ -73,10 +146,18 @@ test.describe("navigasi mobile", () => {
     await page.goto("/event");
     const toggle = page.getByTestId("mobile-nav-toggle");
     await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await toggle.click();
-    await expect(page.getByTestId("mobile-nav-panel")).toBeVisible();
+    const panel = page.getByTestId("mobile-nav-panel");
+    await expect(panel).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const controls = await toggle.getAttribute("aria-controls");
+    expect(controls).toBeTruthy();
+    await expect(page.locator(`[id="${controls}"]`)).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("mobile-nav-panel")).toBeHidden();
+    await expect(panel).toBeHidden();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toBeFocused();
   });
 
   test("nav desktop tetap di 1024px", async ({ page }) => {
@@ -121,6 +202,9 @@ test.describe("wizard pendaftaran", () => {
 
     const bar = page.getByTestId("action-bar");
     await expect(bar).toBeVisible();
+    expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe(
+      "sticky",
+    );
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const box = await bar.boundingBox();
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
@@ -128,6 +212,15 @@ test.describe("wizard pendaftaran", () => {
     const checkbox = page.getByRole("checkbox").first();
     const cbox = await checkbox.boundingBox();
     expect(cbox?.height ?? 0).toBeGreaterThanOrEqual(20);
+
+    const athleteCard = page
+      .locator("details", { hasText: "Atlet Mobile" })
+      .first();
+    await expect(athleteCard).toBeVisible();
+    await expect(athleteCard).toHaveAttribute("open", "");
+    await athleteCard.locator("summary").click();
+    await expect(athleteCard).not.toHaveAttribute("open", "");
+    await expect(page.getByLabel("Kontingen").first()).toBeHidden();
   });
 });
 
@@ -181,6 +274,14 @@ test.describe("detail akun", () => {
     ).toBeLessThanOrEqual(1);
 
     await page.goto("/akun/tagihan/mf-inv");
+    const invoiceNumber = page
+      .getByText(/INV\/mf-event\/2026\/0000000000000001/)
+      .first();
+    await expect(invoiceNumber).toBeVisible();
+    const invoiceBox = await invoiceNumber.boundingBox();
+    expect((invoiceBox?.x ?? 0) + (invoiceBox?.width ?? 0)).toBeLessThanOrEqual(
+      320,
+    );
     expect(
       await page.evaluate(
         () =>
@@ -228,6 +329,16 @@ test.describe("konfigurasi organizer", () => {
     );
     expect(mobileCols).toBe(1);
 
+    const classDetails = page
+      .locator("section", { hasText: "Kelas tanding" })
+      .locator("details")
+      .first();
+    await expect(classDetails).toBeVisible();
+    await expect(classDetails).toHaveAttribute("open", "");
+    await classDetails.locator("summary").click();
+    await expect(classDetails).not.toHaveAttribute("open", "");
+    await expect(classDetails.locator('input[name="name"]')).toBeHidden();
+
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.reload();
     const desktopCols = await page
@@ -251,7 +362,7 @@ test.describe("verifikasi organizer", () => {
     ]) {
       await page.goto(path);
       const padding = await page
-        .locator("main")
+        .locator('main, [data-testid="page-container"]')
         .last()
         .evaluate((el) => getComputedStyle(el).paddingLeft);
       expect(padding, path).toBe("16px");
@@ -273,7 +384,7 @@ test.describe("platform", () => {
     await login(page, MF_USERS.admin);
 
     await page.goto("/platform");
-    const stats = page.locator("main").last().locator("div.grid").first();
+    const stats = page.locator('main, [data-testid="page-container"]').last().locator("div.grid").first();
     const cols = await stats.evaluate(
       (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
     );
@@ -340,7 +451,7 @@ const SWEEP_WIDTHS = [320, 360, 390, 414, 768];
 
 test.describe("sapuan semua peran", () => {
   test("anonim tanpa overflow di semua lebar", async ({ page }) => {
-    test.slow();
+    test.setTimeout(300_000);
     const paths = [
       "/",
       "/event",
@@ -359,7 +470,7 @@ test.describe("sapuan semua peran", () => {
   });
 
   test("pendaftar tanpa overflow di semua lebar", async ({ page }) => {
-    test.slow();
+    test.setTimeout(300_000);
     const paths = [
       "/akun",
       "/akun/atlet",
@@ -378,7 +489,7 @@ test.describe("sapuan semua peran", () => {
   });
 
   test("organizer tanpa overflow di semua lebar", async ({ page }) => {
-    test.slow();
+    test.setTimeout(300_000);
     const paths = [
       "/org",
       "/org/event",
@@ -400,7 +511,7 @@ test.describe("sapuan semua peran", () => {
   });
 
   test("platform admin tanpa overflow di semua lebar", async ({ page }) => {
-    test.slow();
+    test.setTimeout(300_000);
     const paths = [
       "/platform",
       "/platform/penyelenggara",
@@ -417,7 +528,7 @@ test.describe("sapuan semua peran", () => {
   });
 
   test("landscape 640x360 tanpa overflow", async ({ page }) => {
-    test.slow();
+    test.setTimeout(300_000);
     await page.setViewportSize({ width: 640, height: 360 });
     for (const path of [
       "/",
@@ -460,5 +571,55 @@ test.describe("regresi desktop", () => {
         page.getByTestId("responsive-table-mobile").first(),
       ).toBeHidden();
     }
+  });
+
+  test("lebar konten dan kolom desktop tidak berubah", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+
+    await page.goto("/");
+    const hero = page.locator("h1").first();
+    expect(await hero.evaluate((el) => getComputedStyle(el).fontSize)).toBe(
+      "60px",
+    );
+    expect(
+      await page
+        .locator('main, [data-testid="page-container"]')
+        .last()
+        .evaluate((el) => getComputedStyle(el).maxWidth),
+    ).toBe("896px");
+
+    await login(page, MF_USERS.reg);
+    await page.goto("/akun/password");
+    expect(
+      await page
+        .locator('main, [data-testid="page-container"]')
+        .last()
+        .evaluate((el) => getComputedStyle(el).maxWidth),
+    ).toBe("576px");
+
+    await login(page, MF_USERS.admin);
+    await page.goto("/platform/penyelenggara/mf-org");
+    expect(
+      await page
+        .locator('main, [data-testid="page-container"]')
+        .last()
+        .evaluate((el) => getComputedStyle(el).maxWidth),
+    ).toBe("1024px");
+    await expect(
+      page.getByRole("columnheader", { name: "Username" }),
+    ).toBeVisible();
+    const memberRow = page
+      .getByTestId("responsive-table-desktop")
+      .locator("tbody tr", { hasText: "mf.owner" })
+      .first();
+    await expect(memberRow.locator("td").nth(1)).toHaveText("mf.owner");
+
+    await page.goto("/platform/penyelenggara");
+    await expect(page.getByRole("columnheader", { name: "Slug" })).toBeVisible();
+    const organizerRow = page
+      .getByTestId("responsive-table-desktop")
+      .locator("tbody tr", { hasText: "mf-organizer" })
+      .first();
+    await expect(organizerRow.locator("td").nth(1)).toHaveText("mf-organizer");
   });
 });

@@ -11,7 +11,7 @@ import {
   updateSeniCategoryAction,
   updateTandingClassAction,
 } from "@/actions/config";
-import { Alert, Badge, Button, buttonClasses } from "@/components/ui";
+import { Alert, Badge, Button, buttonClasses, PageContainer } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -39,7 +39,7 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 const inputClass =
-  "w-full rounded-[10px] border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-11 w-full rounded-[10px] border border-border bg-surface px-2.5 py-1.5 text-base text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10 sm:text-sm";
 const subtleButtonClass = buttonClasses({ variant: "secondary", size: "sm" });
 
 export default async function EventConfigPage({
@@ -80,7 +80,7 @@ export default async function EventConfigPage({
   const categoryName = new Map(ageCategories.map((row) => [row.id, row.name]));
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
+    <PageContainer className="space-y-8" size="xwide">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -142,10 +142,16 @@ export default async function EventConfigPage({
             <p className="text-sm text-muted">Belum ada kategori usia.</p>
           ) : (
             ageCategories.map((category) => (
-              <div
-                className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-surface-2 p-3"
+              <details
+                className="rounded-xl border border-border bg-surface-2"
                 key={category.id}
+                open
               >
+                <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-foreground">
+                  {category.name} ·{" "}
+                  {category.is_active === 1 ? "aktif" : "nonaktif"}
+                </summary>
+                <div className="flex flex-wrap items-end gap-2 px-3 pb-3">
                 <form
                   action={updateAgeCategoryAction}
                   className="flex flex-wrap items-end gap-2"
@@ -193,7 +199,8 @@ export default async function EventConfigPage({
                     </button>
                   </form>
                 ) : null}
-              </div>
+                </div>
+              </details>
             ))
           )}
         </div>
@@ -228,11 +235,20 @@ export default async function EventConfigPage({
         ) : (
           <div className="space-y-2">
             {tandingClasses.map((row) => (
-              <form
-                action={updateTandingClassAction}
-                className="grid items-end gap-2 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-2 lg:grid-cols-3"
+              <details
+                className="rounded-xl border border-border bg-surface-2"
                 key={row.id}
+                open
               >
+                <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-foreground">
+                  {row.name} ·{" "}
+                  {categoryName.get(row.age_category_id) ?? "Kategori"} ·{" "}
+                  {row.jenkel}
+                </summary>
+                <form
+                  action={updateTandingClassAction}
+                  className="grid items-end gap-2 px-3 pb-3 sm:grid-cols-2 lg:grid-cols-3"
+                >
                 <input name="event_id" type="hidden" value={id} />
                 <input name="class_id" type="hidden" value={row.id} />
                 <label className="space-y-1 text-xs text-muted sm:col-span-2">
@@ -289,6 +305,7 @@ export default async function EventConfigPage({
                   </button>
                 ) : null}
               </form>
+              </details>
             ))}
           </div>
         )}
@@ -348,11 +365,20 @@ export default async function EventConfigPage({
         ) : (
           <div className="space-y-2">
             {seniCategories.map((row) => (
-              <form
-                action={updateSeniCategoryAction}
-                className="grid items-end gap-2 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-2 lg:grid-cols-3"
+              <details
+                className="rounded-xl border border-border bg-surface-2"
                 key={row.id}
+                open
               >
+                <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-foreground">
+                  {row.name} ·{" "}
+                  {categoryName.get(row.age_category_id) ?? "Kategori"} ·{" "}
+                  {row.jenkel} · {row.kategori_seni}
+                </summary>
+                <form
+                  action={updateSeniCategoryAction}
+                  className="grid items-end gap-2 px-3 pb-3 sm:grid-cols-2 lg:grid-cols-3"
+                >
                 <input name="event_id" type="hidden" value={id} />
                 <input name="category_id" type="hidden" value={row.id} />
                 <label className="space-y-1 text-xs text-muted sm:col-span-2">
@@ -409,6 +435,7 @@ export default async function EventConfigPage({
                   </button>
                 ) : null}
               </form>
+              </details>
             ))}
           </div>
         )}
@@ -482,6 +509,6 @@ export default async function EventConfigPage({
           </form>
         ) : null}
       </section>
-    </main>
+    </PageContainer>
   );
 }

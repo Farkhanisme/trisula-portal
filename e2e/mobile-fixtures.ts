@@ -148,7 +148,7 @@ export async function seedMobileFixtures(): Promise<void> {
   await client.execute({
     sql: `INSERT INTO invoices
       (id, submission_id, number, amount, status, created_at, updated_at)
-      VALUES (?, ?, 'INV/mf-event/1', 100000, 'unpaid', ?, ?)`,
+      VALUES (?, ?, 'INV/mf-event/2026/0000000000000001', 100000, 'unpaid', ?, ?)`,
     args: [INVOICE_ID, SUBMISSION_ID, NOW, NOW],
   });
   await client.execute({
@@ -159,6 +159,36 @@ export async function seedMobileFixtures(): Promise<void> {
        'event', ?, '{"source":"mobile-fixture"}', ?)`,
     args: [AUDIT_ID, ADMIN_ID, ORG_ID, EVENT_ID, EVENT_ID, NOW],
   });
+
+  await client.close();
+}
+
+export async function cleanupMobileFixtures(): Promise<void> {
+  const client = await openDb();
+
+  await client.execute("DELETE FROM invoices WHERE submission_id = ?", [SUBMISSION_ID]);
+  await client.execute("DELETE FROM submissions WHERE id = ?", [SUBMISSION_ID]);
+  await client.execute("DELETE FROM audit_logs WHERE id = ?", [AUDIT_ID]);
+  await client.execute("DELETE FROM event_seni_categories WHERE event_id = ?", [EVENT_ID]);
+  await client.execute("DELETE FROM event_tanding_classes WHERE event_id = ?", [EVENT_ID]);
+  await client.execute("DELETE FROM event_age_categories WHERE event_id = ?", [EVENT_ID]);
+  await client.execute("DELETE FROM events WHERE id = ?", [EVENT_ID]);
+  await client.execute("DELETE FROM files WHERE id = ?", [POSTER_ID]);
+  await client.execute("DELETE FROM organizer_members WHERE organizer_id = ?", [ORG_ID]);
+  await client.execute("DELETE FROM athlete_profiles WHERE user_id = ?", [REG_ID]);
+  await client.execute("DELETE FROM sessions WHERE user_id IN (?, ?, ?, ?)", [
+    ADMIN_ID,
+    OWNER_ID,
+    STAFF_ID,
+    REG_ID,
+  ]);
+  await client.execute("DELETE FROM users WHERE id IN (?, ?, ?, ?)", [
+    ADMIN_ID,
+    OWNER_ID,
+    STAFF_ID,
+    REG_ID,
+  ]);
+  await client.execute("DELETE FROM organizers WHERE id = ?", [ORG_ID]);
 
   await client.close();
 }

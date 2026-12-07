@@ -24,7 +24,7 @@ export default async function GantiPasswordPage({ searchParams }: PageProps) {
   const mustChange = auth.user.must_change_password === 1;
 
   return (
-    <PageContainer size="narrow">
+    <PageContainer className="max-w-xl" size="narrow">
       <PageHeader eyebrow="Akun" title="Ganti password" />
 
       {mustChange ? (

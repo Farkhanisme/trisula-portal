@@ -11,7 +11,7 @@ import {
   event_tanding_classes,
 } from "@/lib/db/schema";
 import { getPublicEventBySlug } from "@/lib/public-events";
-import { Alert, buttonClasses, Card } from "@/components/ui";
+import { Alert, buttonClasses, Card, PageContainer } from "@/components/ui";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -85,7 +85,7 @@ export default async function RegistrationWizardPage({
 
   if (event.status !== "published") {
     return (
-      <main className="mx-auto max-w-2xl space-y-4 px-6 py-16">
+      <PageContainer className="space-y-4 py-16" size="narrow">
         <h1 className="text-3xl font-semibold">Pendaftaran ditutup</h1>
         <p className="text-muted">
           Event ini tidak sedang membuka pendaftaran.
@@ -96,12 +96,12 @@ export default async function RegistrationWizardPage({
         >
           Kembali ke event
         </Link>
-      </main>
+      </PageContainer>
     );
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-12">
+    <PageContainer className="space-y-6" size="wide">
       <div className="space-y-2">
         <Link
           className="text-sm text-primary-text underline-offset-4 hover:underline"
@@ -154,6 +154,6 @@ export default async function RegistrationWizardPage({
           seniMode={event.seniMode === "multiple" ? "multiple" : "single"}
         />
       )}
-    </main>
+    </PageContainer>
   );
 }

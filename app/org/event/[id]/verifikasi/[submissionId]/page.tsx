@@ -87,9 +87,9 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
 };
 
 const reasonInputClass =
-  "w-full rounded-[10px] border border-danger/30 bg-surface px-2 py-1.5 text-xs text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56";
+  "min-h-11 w-full rounded-[10px] border border-danger/30 bg-surface px-2 py-1.5 text-base text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-10 sm:w-56 sm:text-sm";
 const cancelInputClass =
-  "w-full rounded-[10px] border border-danger/30 bg-surface px-3 py-2 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-72";
+  "min-h-11 w-full rounded-[10px] border border-danger/30 bg-surface px-3 py-2 text-base text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-10 sm:w-72 sm:text-sm";
 
 type PageProps = {
   params: Promise<{ id: string; submissionId: string }>;
@@ -226,7 +226,7 @@ export default async function VerificationDetailPage({
           <p className="text-xs uppercase tracking-wide text-muted">Invoice</p>
           {detail.invoice ? (
             <>
-              <p className="mt-1 text-lg font-semibold text-foreground">
+              <p className="mt-1 break-all text-lg font-semibold text-foreground">
                 {detail.invoice.number} ·{" "}
                 <Badge
                   tone={INVOICE_TONE[detail.invoice.status] ?? "neutral"}

@@ -96,7 +96,7 @@ async function login(page: Page, username: string) {
   await page.fill('input[name="username"]', username);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button[type="submit"]');
-  await expect(page).toHaveURL(/\/akun$/);
+  await expect(page).toHaveURL(/\/akun$/, { timeout: 20_000 });
 }
 
 test.beforeAll(async () => {

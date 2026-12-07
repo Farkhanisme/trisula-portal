@@ -82,7 +82,11 @@ export function ResponsiveTable({
         </div>
       </div>
 
-      <ul className="space-y-3 md:hidden" data-testid="responsive-table-mobile">
+      <ul
+        aria-label={ariaLabel}
+        className="space-y-3 md:hidden"
+        data-testid="responsive-table-mobile"
+      >
         {rows.map((row) => (
           <li
             className="rounded-2xl border border-border bg-surface p-4"
@@ -109,7 +113,7 @@ export function ResponsiveTable({
               ))}
             </dl>
             {row.actions ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:px-1">
                 {row.actions}
               </div>
             ) : null}

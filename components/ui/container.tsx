@@ -15,22 +15,41 @@ export type PageContainerProps = {
   children: ReactNode;
 };
 
+function hasToken(className: string | undefined, prefixes: string[]): boolean {
+  if (!className) {
+    return false;
+  }
+
+  return className
+    .split(/\s+/)
+    .some((token) => prefixes.some((prefix) => token.startsWith(prefix)));
+}
+
 export function PageContainer({
   size = "default",
   className,
   children,
 }: PageContainerProps) {
+  // Callers that supply their own width/spacing/padding win deterministically
+  // instead of relying on Tailwind's generated class order.
+  const hasWidth = hasToken(className, ["max-w-"]);
+  const hasSpacing = hasToken(className, ["space-y-"]);
+  const hasPadding = hasToken(className, ["py-", "p-"]);
+
   return (
-    <main
+    <div
       className={[
-        "mx-auto w-full space-y-6 px-4 py-8 sm:px-6 sm:py-12",
-        SIZES[size],
+        "mx-auto w-full px-4 sm:px-6",
+        hasPadding ? "" : "py-8 sm:py-12",
+        hasSpacing ? "" : "space-y-6",
+        hasWidth ? "" : SIZES[size],
         className,
       ]
         .filter(Boolean)
         .join(" ")}
+      data-testid="page-container"
     >
       {children}
-    </main>
+    </div>
   );
 }

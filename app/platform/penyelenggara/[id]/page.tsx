@@ -32,7 +32,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 };
 
 const dangerInputClass =
-  "w-full rounded-[10px] border border-danger/30 bg-surface px-3 py-2 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "min-h-11 w-full rounded-[10px] border border-danger/30 bg-surface px-3 py-2 text-base text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-10 sm:text-sm";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -63,7 +63,7 @@ export default async function OrganizerDetailPage({
   const supportGranted = first(query.dukungan) === "aktif";
 
   return (
-    <PageContainer size="wide">
+    <PageContainer size="xwide">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <Link
@@ -168,6 +168,7 @@ export default async function OrganizerDetailPage({
           ariaLabel="Akun organizer"
           columns={[
             { key: "nama", header: "Nama", hideOnMobile: true },
+            { key: "username", header: "Username", hideOnMobile: true },
             { key: "peran", header: "Peran", mobileLabel: "Peran" },
             { key: "aksi", header: "Aksi", hideOnMobile: true },
           ]}
@@ -190,13 +191,11 @@ export default async function OrganizerDetailPage({
                 </>
               ),
               cells: {
-                nama: (
-                  <>
-                    {member.displayName}
-                    <span className="mt-1 block break-all font-mono text-xs text-muted">
-                      {member.username}
-                    </span>
-                  </>
+                nama: member.displayName,
+                username: (
+                  <span className="font-mono text-xs text-muted">
+                    {member.username}
+                  </span>
                 ),
                 peran: <span className="text-muted">{member.role}</span>,
                 aksi: actions,

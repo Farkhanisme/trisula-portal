@@ -10,7 +10,6 @@ import {
   ActionBar,
   Alert,
   buttonClasses,
-  Card,
   inputClasses,
   selectClasses,
   Stepper,
@@ -338,13 +337,18 @@ export function Wizard({
             );
 
             return (
-              <Card className="space-y-4" key={athlete.id}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-semibold">{athlete.nama}</h2>
-                  <span className="text-xs text-muted">
+              <details
+                className="rounded-2xl border border-border bg-surface shadow-sm"
+                key={athlete.id}
+                open
+              >
+                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-5 text-lg font-semibold">
+                  <span>{athlete.nama}</span>
+                  <span className="text-xs font-normal text-muted">
                     {athlete.jenkel}
                   </span>
-                </div>
+                </summary>
+                <div className="space-y-4 px-5 pb-5">
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className="space-y-1 text-xs text-foreground">
@@ -490,7 +494,8 @@ export function Wizard({
                     })
                   )}
                 </div>
-              </Card>
+                </div>
+              </details>
             );
           })}
 

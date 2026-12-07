@@ -17,14 +17,14 @@ export default async function HomePage() {
 
   return (
     <PageContainer
-      className="flex min-h-screen flex-col justify-center gap-10 py-16 sm:py-16"
+      className="flex min-h-screen flex-col justify-center gap-10 space-y-0 py-16 sm:py-16"
       size="wide"
     >
       <div className="space-y-6">
         <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
           Trisula Navatara
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-6xl">
           Portal Pendaftaran
         </h1>
         <p className="max-w-xl text-lg leading-relaxed text-muted">

@@ -16,15 +16,15 @@ export default async function OrgDashboardPage() {
 
   if (!organizer) {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-12">
+      <PageContainer className="py-12" size="wide">
         <p className="text-muted">Organizer tidak ditemukan.</p>
-      </main>
+      </PageContainer>
     );
   }
 
   if (organizer.status === "pending") {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-12">
+      <PageContainer className="py-12">
         <div className="rounded-2xl border border-warning/30 bg-warning-soft p-6">
           <p className="text-sm font-medium uppercase tracking-[0.25em] text-warning-foreground">
             Menunggu persetujuan
@@ -37,13 +37,13 @@ export default async function OrgDashboardPage() {
             pendaftaran sebelum Anda bisa membuat event.
           </p>
         </div>
-      </main>
+      </PageContainer>
     );
   }
 
   if (organizer.status !== "approved") {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-12">
+      <PageContainer className="py-12">
         <div className="rounded-2xl border border-danger/30 bg-danger-soft p-6">
           <h1 className="text-2xl font-semibold text-foreground">
             {organizer.name}
@@ -53,7 +53,7 @@ export default async function OrgDashboardPage() {
             informasi lebih lanjut.
           </p>
         </div>
-      </main>
+      </PageContainer>
     );
   }
 
