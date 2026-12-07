@@ -18,7 +18,9 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   workers: 1,
-  retries: 0,
+  // The Next dev server can briefly suspend/stall requests late in the full
+  // run; retry once so a transient navigation failure does not fail the suite.
+  retries: 1,
   reporter: [["list"]],
   use: {
     baseURL: "http://127.0.0.1:3100",

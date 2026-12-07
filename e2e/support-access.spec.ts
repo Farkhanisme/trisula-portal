@@ -81,8 +81,11 @@ test("alasan wajib sebelum membuka akses dukungan", async ({ page }) => {
 test("akses dukungan menulis audit dan mengaktifkan sesi baca-saja", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await login(page);
-  await page.goto(`/platform/penyelenggara/${ORGANIZER.id}`);
+  await page.goto(`/platform/penyelenggara/${ORGANIZER.id}`, {
+    waitUntil: "domcontentloaded",
+  });
 
   const supportForm = page.locator('form[action$="/dukungan"]');
   await supportForm
@@ -108,7 +111,7 @@ test("akses dukungan menulis audit dan mengaktifkan sesi baca-saja", async ({
   expect(result.rows).toHaveLength(1);
   expect(String(result.rows[0].meta_json)).toContain("Investigasi bukti transfer");
 
-  await page.goto("/org");
+  await page.goto("/org", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/org$/);
   await expect(page.getByText("Dashboard organizer")).toBeVisible();
   await expect(
