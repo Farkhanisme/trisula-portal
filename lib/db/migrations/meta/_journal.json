@@ -29,6 +29,13 @@
       "when": 1796561370243,
       "tag": "0004_event_poster",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796885221775,
+      "tag": "0005_bored_patriot",
+      "breakpoints": true
     }
   ]
 }

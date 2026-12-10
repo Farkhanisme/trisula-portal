@@ -137,6 +137,7 @@ export const events = sqliteTable(
     fee_per_entry: integer("fee_per_entry").notNull().default(0),
     invoice_seq: integer("invoice_seq").notNull().default(0),
     seni_mode: text("seni_mode").notNull().default("single"),
+    registration_scope: text("registration_scope").notNull().default("open"),
     recommendation_letter_required: integer("recommendation_letter_required")
       .notNull()
       .default(0),
