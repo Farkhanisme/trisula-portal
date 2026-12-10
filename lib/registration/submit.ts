@@ -23,7 +23,10 @@ import {
   type ProposalEntry,
 } from "./eligibility";
 import { isRecommendationLetterUsable } from "./letter";
-import { parseRegistrationScope } from "./scope";
+import {
+  parseRegistrationScope,
+  type RegistrationScope,
+} from "./scope";
 
 export class RegistrationValidationError extends Error {
   errors: EligibilityError[];
@@ -313,11 +316,24 @@ export function validateAthletes(
  */
 export function assertSelectionsHaveEntries(
   athletes: AthleteSelection[],
+  scope: RegistrationScope,
 ): void {
-  if (
-    athletes.length === 0 ||
-    athletes.some((selection) => selection.entries.length === 0)
-  ) {
+  const teamMemberIds = new Set<string>();
+  for (const selection of athletes) {
+    for (const entry of selection.entries) {
+      if (entry.discipline === "seni") {
+        for (const id of entry.participantIds) teamMemberIds.add(id);
+      }
+    }
+  }
+
+  const invalid = athletes.filter(
+    (selection) =>
+      selection.entries.length === 0 &&
+      (scope === "open" || !teamMemberIds.has(selection.athleteId)),
+  );
+
+  if (athletes.length === 0 || invalid.length > 0) {
     throw new RegistrationValidationError([
       {
         code: "ENTRY_KOSONG",
@@ -331,7 +347,22 @@ export function planEntries(
   config: LoadedConfig,
   athletes: AthleteSelection[],
 ): PlannedRegistration[] {
-  return athletes.map((selection) => {
+  const teamParticipantIds = new Set<string>();
+  for (const selection of athletes) {
+    for (const entry of selection.entries) {
+      if (entry.discipline === "seni") {
+        for (const id of entry.participantIds) teamParticipantIds.add(id);
+      }
+    }
+  }
+
+  return athletes
+    .filter(
+      (selection) =>
+        selection.entries.length > 0 ||
+        !teamParticipantIds.has(selection.athleteId),
+    )
+    .map((selection) => {
     const athlete = config.athleteById.get(selection.athleteId);
     if (!athlete) {
       throw new RegistrationValidationError([
@@ -746,7 +777,10 @@ export async function submitRegistration(
   const config = await loadConfig(input.userId, input.eventId, db);
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
-  assertSelectionsHaveEntries(input.athletes);
+  assertSelectionsHaveEntries(
+    input.athletes,
+    parseRegistrationScope(config.event.registration_scope) ?? "open",
+  );
 
   const plan = planEntries(config, input.athletes);
   assertQuota(config, plan);

@@ -26,6 +26,7 @@ import {
   type AthleteSelection,
 } from "./submit";
 import { isRecommendationLetterUsable } from "./letter";
+import { parseRegistrationScope } from "./scope";
 
 export class SubmissionStateError extends Error {
   constructor(message = "Pengajuan tidak bisa diubah pada status ini") {
@@ -108,7 +109,10 @@ export async function updateSubmission(
   const config = await loadConfig(input.userId, submission.event_id, db);
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
-  assertSelectionsHaveEntries(input.athletes);
+  assertSelectionsHaveEntries(
+    input.athletes,
+    parseRegistrationScope(config.event.registration_scope) ?? "open",
+  );
 
   const recommendationFileId =
     input.recommendationFileId ?? submission.recommendation_file_id;

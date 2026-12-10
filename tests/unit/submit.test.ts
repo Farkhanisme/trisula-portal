@@ -20,6 +20,7 @@ import {
 import {
   RegistrationClaimError,
   RegistrationQuotaError,
+  RegistrationValidationError,
   saveDraft,
   submitRegistration,
   type AthleteSelection,
@@ -198,6 +199,13 @@ async function submit(athletes: AthleteSelection[], userId = "u1") {
     now: new Date(NOW),
     db,
   });
+}
+
+async function setScope(scope: string) {
+  await db
+    .update(events)
+    .set({ registration_scope: scope })
+    .where(eq(events.id, "e1"));
 }
 
 describe("submit pendaftaran", () => {
@@ -513,5 +521,79 @@ describe("submit pendaftaran", () => {
       .from(submissions)
       .where(eq(submissions.id, result.submissionId));
     expect(submission.recommendation_file_id).toBeNull();
+  });
+
+  test("single_entry mengizinkan anggota tim murni", async () => {
+    await setScope("single_entry");
+    const result = await submit([
+      selection("a1", [
+        {
+          discipline: "seni",
+          seniCategoryId: "s2",
+          participantIds: ["a1", "a2"],
+        },
+      ]),
+      selection("a2", []),
+    ]);
+
+    const rows = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, result.submissionId));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].athlete_profile_id).toBe("a1");
+
+    const claims = await db
+      .select()
+      .from(event_athlete_claims)
+      .where(eq(event_athlete_claims.event_id, "e1"));
+    expect(claims.map((claim) => claim.nik).sort()).toEqual([
+      "1111111111111111",
+      "2222222222222222",
+    ]);
+    expect(claims[0].registration_entry_id).toBe(
+      claims[1].registration_entry_id,
+    );
+  });
+
+  test("single_entry menolak atlet tanpa entri yang bukan anggota tim", async () => {
+    await setScope("single_entry");
+    await expect(
+      submit([
+        selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+        selection("a2", []),
+      ]),
+    ).rejects.toThrow(RegistrationValidationError);
+  });
+
+  test("single_entry menolak atlet dengan tanding dan seni", async () => {
+    await setScope("single_entry");
+    await expect(
+      submit([
+        selection("a1", [
+          { discipline: "tanding", classId: "c1" },
+          {
+            discipline: "seni",
+            seniCategoryId: "s1",
+            participantIds: ["a1"],
+          },
+        ]),
+      ]),
+    ).rejects.toThrow(RegistrationValidationError);
+  });
+
+  test("nilai cakupan tak dikenal diperlakukan open", async () => {
+    await setScope("tidak_dikenal");
+    const result = await submit([
+      selection("a1", [
+        { discipline: "tanding", classId: "c1" },
+        {
+          discipline: "seni",
+          seniCategoryId: "s1",
+          participantIds: ["a1"],
+        },
+      ]),
+    ]);
+    expect(result.submissionId).toBeTruthy();
   });
 });
