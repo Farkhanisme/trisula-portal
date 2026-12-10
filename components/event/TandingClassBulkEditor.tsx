@@ -29,7 +29,7 @@ type Props = {
 };
 
 const inputClass =
-  "min-h-10 w-full rounded-[10px] border border-border bg-surface px-2 py-1 text-sm text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-10 w-full rounded-[10px] border border-border bg-surface px-2 py-1 text-base text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
 
 function normalizeName(name: string): string {
   return name.replace(/\s+/g, " ").trim();
