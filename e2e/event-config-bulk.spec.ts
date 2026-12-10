@@ -150,6 +150,53 @@ test("penyelenggara menempel dan menyimpan kelas massal", async ({ page }) => {
   expect(Number(rows.rows[0].n)).toBe(6);
 });
 
+test("satu jenkel duplikat tidak membatalkan jenkel lainnya", async ({
+  page,
+}) => {
+  const client = await openDb();
+  await client.execute(
+    "DELETE FROM event_tanding_classes WHERE event_id = ? AND name = 'Kelas A' AND jenkel = 'Putri'",
+    [EVENT.id],
+  );
+  await client.close();
+
+  await login(page, OWNER.username);
+  await page.goto(`/org/event/${EVENT.id}/kategori`);
+  await page.getByLabel("Tempel daftar kelas").fill(PASTE);
+  await page.getByRole("button", { name: "Proses tempelan" }).click();
+
+  await expect(
+    page.getByText("Sudah ada untuk Putra & Putri", { exact: false }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Simpan 1 kelas" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Simpan 1 kelas" }).click();
+  await expect(page.getByText("1 kelas ditambahkan, 0 dilewati.")).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
+test("baris dengan rentang salah bisa diperbaiki di pratinjau", async ({
+  page,
+}) => {
+  await login(page, OWNER.username);
+  await page.goto(`/org/event/${EVENT.id}/kategori`);
+  await page.getByLabel("Tempel daftar kelas").fill("Kelas Z (80 – 70 Kg)");
+  await page.getByRole("button", { name: "Proses tempelan" }).click();
+
+  await expect(
+    page.getByText("Berat minimum harus lebih kecil dari maksimum"),
+  ).toBeVisible();
+
+  await page.getByLabel("Berat maksimum baris 1").fill("85");
+  await expect(page.getByRole("button", { name: "Simpan 2 kelas" })).toBeVisible();
+  await page.getByRole("button", { name: "Simpan 2 kelas" }).click();
+
+  await expect(page.getByText("2 kelas ditambahkan, 0 dilewati.")).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
 test("bobot kelas tampil di halaman publik dan wizard", async ({ page }) => {
   await page.goto(`/event/${EVENT.slug}`);
   await expect(page.getByText("24–26 Kg", { exact: false }).first())

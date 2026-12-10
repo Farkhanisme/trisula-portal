@@ -18,7 +18,6 @@ type EditorRow = {
   putra: boolean;
   putri: boolean;
   occurrences: number;
-  problem: string | null;
 };
 
 type Props = {
@@ -79,7 +78,6 @@ function rowIssues(row: EditorRow): string[] {
   }
 
   if (!row.putra && !row.putri) issues.push("Pilih minimal satu jenkel");
-  if (row.problem) issues.push(row.problem);
 
   return issues;
 }
@@ -117,16 +115,17 @@ export function TandingClassBulkEditor({
     let count = 0;
     const states = rows.map((row) => {
       const issues = rowIssues(row);
-      const duplicate =
-        issues.length === 0 &&
-        ((row.putra &&
-          existingKeys.has(duplicateKey("Putra", row.name))) ||
-          (row.putri && existingKeys.has(duplicateKey("Putri", row.name))));
+      const dupPutra =
+        row.putra && existingKeys.has(duplicateKey("Putra", row.name));
+      const dupPutri =
+        row.putri && existingKeys.has(duplicateKey("Putri", row.name));
 
-      if (issues.length === 0 && !duplicate) {
-        for (const jenkel of ["Putra", "Putri"] as const) {
-          const checked = jenkel === "Putra" ? row.putra : row.putri;
-          if (!checked) continue;
+      if (issues.length === 0) {
+        for (const [jenkel, checked, duplicate] of [
+          ["Putra", row.putra, dupPutra],
+          ["Putri", row.putri, dupPutri],
+        ] as const) {
+          if (!checked || duplicate) continue;
           const key = duplicateKey(jenkel, row.name);
           if (seen.has(key)) continue;
           seen.add(key);
@@ -134,7 +133,7 @@ export function TandingClassBulkEditor({
         }
       }
 
-      return { issues, duplicate };
+      return { issues, dupPutra, dupPutri };
     });
 
     return { states, count };
@@ -165,7 +164,6 @@ export function TandingClassBulkEditor({
         fee: "",
         quota: "",
         occurrences: item.occurrences,
-        problem: item.problem,
         ...flags,
       })),
     );
@@ -187,7 +185,6 @@ export function TandingClassBulkEditor({
         fee: "",
         quota: "",
         occurrences: 1,
-        problem: null,
         ...flags,
       },
     ]);
@@ -215,14 +212,27 @@ export function TandingClassBulkEditor({
       });
       return;
     }
+    if (rowState.count > 200) {
+      setMessage({
+        tone: "danger",
+        text: "Maksimal 200 kelas per simpan. Kurangi baris atau bagi menjadi beberapa kali simpan.",
+      });
+      return;
+    }
 
     const payload = [];
+    const seenPayload = new Set<string>();
     for (const [index, row] of rows.entries()) {
-      const { issues, duplicate } = rowState.states[index];
-      if (issues.length > 0 || duplicate) continue;
-      for (const jenkel of ["Putra", "Putri"] as const) {
-        const checked = jenkel === "Putra" ? row.putra : row.putri;
-        if (!checked) continue;
+      const state = rowState.states[index];
+      if (state.issues.length > 0) continue;
+      for (const [jenkel, checked, duplicate] of [
+        ["Putra", row.putra, state.dupPutra],
+        ["Putri", row.putri, state.dupPutri],
+      ] as const) {
+        if (!checked || duplicate) continue;
+        const key = duplicateKey(jenkel, row.name);
+        if (seenPayload.has(key)) continue;
+        seenPayload.add(key);
         payload.push({
           name: normalizeName(row.name),
           jenkel,
@@ -247,13 +257,25 @@ export function TandingClassBulkEditor({
         return;
       }
 
-      setRows([]);
-      setText("");
+      const remaining = rows.filter(
+        (_, index) => rowState.states[index].issues.length > 0,
+      );
+      setRows(remaining);
+      if (remaining.length === 0) setText("");
       setMessage({
         tone: "success",
-        text: `${result.created} kelas ditambahkan, ${result.skipped} dilewati.`,
+        text: `${result.created} kelas ditambahkan, ${result.skipped} dilewati.${
+          remaining.length > 0
+            ? ` ${remaining.length} baris bermasalah belum disimpan.`
+            : ""
+        }`,
       });
       router.refresh();
+    } catch {
+      setMessage({
+        tone: "danger",
+        text: "Gagal menyimpan kelas. Coba lagi.",
+      });
     } finally {
       setBusy(false);
     }
@@ -381,9 +403,16 @@ export function TandingClassBulkEditor({
                         }
                         value={row.name}
                       />
-                      {state.duplicate ? (
+                      {state.dupPutra || state.dupPutri ? (
                         <p className="mt-1 text-xs text-warning-foreground">
-                          Sudah ada — akan dilewati
+                          Sudah ada untuk{" "}
+                          {[
+                            state.dupPutra ? "Putra" : null,
+                            state.dupPutri ? "Putri" : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" & ")}{" "}
+                          — dilewati
                         </p>
                       ) : null}
                       {row.occurrences === 1 ? (

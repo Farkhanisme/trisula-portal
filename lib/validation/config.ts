@@ -67,6 +67,35 @@ function configNameKey(name: string): string {
   return normalizeConfigName(name).toLowerCase();
 }
 
+function normalizeWeightPair(
+  weightMin: number | null | undefined,
+  weightMax: number | null | undefined,
+  prefix = "",
+): { weightMin: number | null; weightMax: number | null } {
+  const hasMin = weightMin != null;
+  const hasMax = weightMax != null;
+  if (hasMin !== hasMax) {
+    throw new ConfigValidationError(
+      `${prefix}Berat minimum dan maksimum harus diisi berpasangan`,
+    );
+  }
+  if (!hasMin) {
+    return { weightMin: null, weightMax: null };
+  }
+  if (!Number.isInteger(weightMin) || !Number.isInteger(weightMax)) {
+    throw new ConfigValidationError(`${prefix}Berat harus bilangan bulat`);
+  }
+  if ((weightMin as number) <= 0 || (weightMax as number) <= 0) {
+    throw new ConfigValidationError(`${prefix}Berat harus lebih dari nol`);
+  }
+  if ((weightMin as number) >= (weightMax as number)) {
+    throw new ConfigValidationError(
+      `${prefix}Berat minimum harus lebih kecil dari maksimum`,
+    );
+  }
+  return { weightMin: weightMin as number, weightMax: weightMax as number };
+}
+
 type ActorOptions = {
   actorUserId: string;
   db?: Db;
@@ -375,13 +404,7 @@ export async function createTandingClass(input: CreateTandingClassInput) {
   if (!name || !input.jenkel.trim()) {
     throw new ConfigValidationError("Nama kelas dan jenkel wajib diisi");
   }
-  if (
-    input.weightMin != null &&
-    input.weightMax != null &&
-    input.weightMin > input.weightMax
-  ) {
-    throw new ConfigValidationError("Berat minimum melebihi maksimum");
-  }
+  const weight = normalizeWeightPair(input.weightMin, input.weightMax);
 
   const { frozen, event, role } = await assertConfigMutable(input.eventId, {
     actorUserId: input.actorUserId,
@@ -399,8 +422,8 @@ export async function createTandingClass(input: CreateTandingClassInput) {
       age_category_id: input.ageCategoryId,
       jenkel: input.jenkel.trim(),
       name,
-      weight_min: input.weightMin ?? null,
-      weight_max: input.weightMax ?? null,
+      weight_min: weight.weightMin,
+      weight_max: weight.weightMax,
       fee_override: input.feeOverride ?? null,
       quota: input.quota ?? null,
       created_at: now,
@@ -453,35 +476,11 @@ function validateBulkRow(
     );
   }
 
-  const hasMin = row.weightMin != null;
-  const hasMax = row.weightMax != null;
-  if (hasMin !== hasMax) {
-    throw new ConfigValidationError(
-      "Berat minimum dan maksimum harus diisi berpasangan",
-    );
-  }
-
-  let weightMin: number | null = null;
-  let weightMax: number | null = null;
-  if (hasMin && hasMax) {
-    if (!Number.isInteger(row.weightMin) || !Number.isInteger(row.weightMax)) {
-      throw new ConfigValidationError(
-        `Baris ${index + 1}: berat harus bilangan bulat`,
-      );
-    }
-    weightMin = row.weightMin as number;
-    weightMax = row.weightMax as number;
-    if (weightMin <= 0 || weightMax <= 0) {
-      throw new ConfigValidationError(
-        `Baris ${index + 1}: berat harus lebih dari nol`,
-      );
-    }
-    if (weightMin >= weightMax) {
-      throw new ConfigValidationError(
-        "Berat minimum harus lebih kecil dari maksimum",
-      );
-    }
-  }
+  const weight = normalizeWeightPair(
+    row.weightMin,
+    row.weightMax,
+    `Baris ${index + 1}: `,
+  );
 
   for (const value of [row.feeOverride, row.quota]) {
     if (value != null && (!Number.isInteger(value) || value < 0)) {
@@ -494,8 +493,8 @@ function validateBulkRow(
   return {
     name,
     jenkel,
-    weightMin,
-    weightMax,
+    weightMin: weight.weightMin,
+    weightMax: weight.weightMax,
     feeOverride: row.feeOverride ?? null,
     quota: row.quota ?? null,
   };
@@ -725,22 +724,10 @@ export async function updateTandingClass(
     input.feeOverride !== undefined &&
     input.feeOverride !== current.fee_override;
 
-  const nextWeightMin =
-    input.weightMin !== undefined ? input.weightMin : current.weight_min;
-  const nextWeightMax =
-    input.weightMax !== undefined ? input.weightMax : current.weight_max;
-  if ((nextWeightMin == null) !== (nextWeightMax == null)) {
-    throw new ConfigValidationError(
-      "Berat minimum dan maksimum harus diisi berpasangan",
-    );
-  }
-  if (
-    nextWeightMin != null &&
-    nextWeightMax != null &&
-    nextWeightMin >= nextWeightMax
-  ) {
-    throw new ConfigValidationError(
-      "Berat minimum harus lebih kecil dari maksimum",
+  if (input.weightMin !== undefined || input.weightMax !== undefined) {
+    normalizeWeightPair(
+      input.weightMin !== undefined ? input.weightMin : current.weight_min,
+      input.weightMax !== undefined ? input.weightMax : current.weight_max,
     );
   }
 

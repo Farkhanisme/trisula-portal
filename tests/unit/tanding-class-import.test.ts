@@ -53,6 +53,33 @@ describe("parseTandingClassText", () => {
 
     expect(rows[0].name).toBe("C");
   });
+
+  test("menerima huruf besar dan kecil", () => {
+    expect(parseTandingClassText("KELAS A (24-26 KG)")[0].name).toBe(
+      "KELAS A",
+    );
+    expect(parseTandingClassText("kelas a (24-26 kg)")[0].name).toBe("kelas a");
+  });
+
+  test("menormalkan NBSP, em dash, dan minus", () => {
+    const rows = parseTandingClassText("Kelas A\u00a0(26\u201328 Kg)\nKelas B (30\u221232 Kg)");
+
+    expect(rows.map((row) => [row.weightMin, row.weightMax])).toEqual([
+      [26, 28],
+      [30, 32],
+    ]);
+  });
+
+  test("menerima tanda kurung tutup yang hilang", () => {
+    const rows = parseTandingClassText("Kelas I (85 – 90 Kg");
+
+    expect(rows[0].name).toBe("Kelas I");
+    expect(rows[0].weightMax).toBe(90);
+  });
+
+  test("tidak salah membaca kata yang diikuti rentang", () => {
+    expect(parseTandingClassText("Tanding (24-26 Kg)")).toEqual([]);
+  });
 });
 
 describe("formatClassWeight", () => {

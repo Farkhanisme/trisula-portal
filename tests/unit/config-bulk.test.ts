@@ -152,6 +152,46 @@ describe("createTandingClassesBulk", () => {
     ).rejects.toThrow(ConfigValidationError);
   });
 
+  test("create kelas satu per satu juga menolak berat tidak berpasangan", async () => {
+    await expect(
+      createTandingClass({
+        eventId: "e1",
+        actorUserId: "owner",
+        ageCategoryId: "ac1",
+        jenkel: "Putra",
+        name: "Kelas X",
+        weightMin: 24,
+        db,
+      }),
+    ).rejects.toThrow("Berat minimum dan maksimum harus diisi berpasangan");
+
+    await expect(
+      createTandingClass({
+        eventId: "e1",
+        actorUserId: "owner",
+        ageCategoryId: "ac1",
+        jenkel: "Putra",
+        name: "Kelas Y",
+        weightMin: 0,
+        weightMax: 24,
+        db,
+      }),
+    ).rejects.toThrow("Berat harus lebih dari nol");
+
+    await expect(
+      createTandingClass({
+        eventId: "e1",
+        actorUserId: "owner",
+        ageCategoryId: "ac1",
+        jenkel: "Putra",
+        name: "Kelas Z",
+        weightMin: 24,
+        weightMax: 24,
+        db,
+      }),
+    ).rejects.toThrow("Berat minimum harus lebih kecil dari maksimum");
+  });
+
   test("event beku menulis satu audit per kelas baru", async () => {
     await freeze();
 

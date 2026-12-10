@@ -7,10 +7,12 @@ export type ParsedTandingClass = {
   problem: string | null;
 };
 
-// Case-sensitive class letter keeps stray words such as "Tanding (24-26 Kg)"
-// from being parsed as a class, while the keywords stay tolerant.
+// Case-insensitive keywords keep all-caps PDF exports working, while the
+// letter lookbehind stops stray words such as "Tanding (24-26 Kg)" from being
+// read as a class. The closing parenthesis is optional because PDF columns are
+// often clipped.
 const CLASS_PATTERN =
-  /((?:[Uu]nder\s+)?(?:[Kk]elas\s+)?[A-Z])\s*\(\s*(\d{1,3})\s*-\s*(\d{1,3})\s*[Kk][Gg]\.?\s*\)/g;
+  /(?<![A-Za-z])((?:under\s+)?(?:kelas\s+)?[A-Za-z])\s*\(\s*(\d{1,3})\s*-\s*(\d{1,3})\s*kg\.?\s*\)?/gi;
 
 const INVALID_RANGE = "Berat minimum harus lebih kecil dari maksimum";
 

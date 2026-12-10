@@ -328,7 +328,9 @@ export default async function EventConfigPage({
           <p className="text-sm text-muted">Belum ada kelas tanding.</p>
         ) : (
           <div className="space-y-2">
-            {tandingClasses.map((row) => (
+            {tandingClasses.map((row) => {
+              const weight = formatClassWeight(row.weight_min, row.weight_max);
+              return (
               <details
                 className="rounded-xl border border-border bg-surface-2"
                 key={row.id}
@@ -336,10 +338,8 @@ export default async function EventConfigPage({
               >
                 <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-foreground">
                   {row.name}
-                  {formatClassWeight(row.weight_min, row.weight_max)
-                    ? ` · ${formatClassWeight(row.weight_min, row.weight_max)}`
-                    : ""}{" "}
-                  · {categoryName.get(row.age_category_id) ?? "Kategori"} ·{" "}
+                  {weight ? ` · ${weight}` : ""} ·{" "}
+                  {categoryName.get(row.age_category_id) ?? "Kategori"} ·{" "}
                   {row.jenkel}
                 </summary>
                 <form
@@ -429,7 +429,8 @@ export default async function EventConfigPage({
                 ) : null}
               </form>
               </details>
-            ))}
+              );
+            })}
           </div>
         )}
 

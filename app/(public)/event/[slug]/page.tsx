@@ -75,44 +75,45 @@ function QuotaTable({ rows }: { rows: QuotaRow[] }) {
         { key: "jenkel", header: "Jenkel", mobileLabel: "Jenkel" },
         { key: "remaining", header: "Sisa kuota", mobileLabel: "Sisa kuota" },
       ]}
-      rows={rows.map((row) => ({
-        key: `${row.discipline}-${row.name}-${row.jenkel}`,
-        mobileTitle: (
-          <>
-            {row.name}
-            {formatClassWeight(row.weightMin, row.weightMax) ? (
-              <span className="ml-2 text-xs font-normal text-muted">
-                {formatClassWeight(row.weightMin, row.weightMax)}
-              </span>
-            ) : null}
-            {row.kategoriSeni ? (
-              <span className="ml-2 text-xs font-normal text-muted">
-                {row.kategoriSeni}
-              </span>
-            ) : null}
-          </>
-        ),
-        cells: {
-          ageCategory: row.ageCategory,
-          name: (
+      rows={rows.map((row) => {
+        const weight = formatClassWeight(row.weightMin, row.weightMax);
+        return {
+          key: `${row.discipline}-${row.name}-${row.jenkel}`,
+          mobileTitle: (
             <>
               {row.name}
-              {formatClassWeight(row.weightMin, row.weightMax) ? (
-                <span className="ml-2 text-xs text-muted">
-                  {formatClassWeight(row.weightMin, row.weightMax)}
+              {weight ? (
+                <span className="ml-2 text-xs font-normal text-muted">
+                  {weight}
                 </span>
               ) : null}
               {row.kategoriSeni ? (
-                <span className="ml-2 text-xs text-muted">
+                <span className="ml-2 text-xs font-normal text-muted">
                   {row.kategoriSeni}
                 </span>
               ) : null}
             </>
           ),
-          jenkel: row.jenkel,
-          remaining: row.quota == null ? "Tanpa batas" : row.remaining,
-        },
-      }))}
+          cells: {
+            ageCategory: row.ageCategory,
+            name: (
+              <>
+                {row.name}
+                {weight ? (
+                  <span className="ml-2 text-xs text-muted">{weight}</span>
+                ) : null}
+                {row.kategoriSeni ? (
+                  <span className="ml-2 text-xs text-muted">
+                    {row.kategoriSeni}
+                  </span>
+                ) : null}
+              </>
+            ),
+            jenkel: row.jenkel,
+            remaining: row.quota == null ? "Tanpa batas" : row.remaining,
+          },
+        };
+      })}
     />
   );
 }
