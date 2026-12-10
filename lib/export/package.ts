@@ -326,6 +326,7 @@ export async function buildExportPackage(
       `${JSON.stringify(
         {
           seni_mode: event.seni_mode,
+          registration_scope: event.registration_scope,
           age_categories: ageCategories.map((category) => ({
             key: category.id,
             name: category.name,

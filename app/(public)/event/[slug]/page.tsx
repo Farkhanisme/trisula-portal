@@ -5,6 +5,7 @@ import { getAuthContext } from "@/lib/auth/guards";
 import { formatTanggalID } from "@/lib/format/date";
 import { getPublicEventBySlug, getPublicQuota } from "@/lib/public-events";
 import type { QuotaRow } from "@/lib/public-events";
+import { registrationScopeLabel } from "@/lib/registration/scope";
 import { buttonClasses, PageContainer, ResponsiveTable } from "@/components/ui";
 
 export const revalidate = 120;
@@ -180,6 +181,12 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
           Surat rekomendasi kontingen:{" "}
           <span className="font-medium text-foreground">
             {event.recommendationLetterRequired === 1 ? "Wajib" : "Opsional"}
+          </span>
+        </p>
+        <p className="text-sm text-muted">
+          Cakupan pendaftaran:{" "}
+          <span className="font-medium text-foreground">
+            {registrationScopeLabel(event.registrationScope)}
           </span>
         </p>
       </div>
