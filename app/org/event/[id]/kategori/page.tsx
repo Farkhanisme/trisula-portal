@@ -24,6 +24,7 @@ import {
   events,
 } from "@/lib/db/schema";
 import { registrationScopeLabel } from "@/lib/registration/scope";
+import { formatClassWeight } from "@/lib/format/weight";
 import { isFrozen } from "@/lib/validation/config";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -334,8 +335,11 @@ export default async function EventConfigPage({
                 open
               >
                 <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-foreground">
-                  {row.name} ·{" "}
-                  {categoryName.get(row.age_category_id) ?? "Kategori"} ·{" "}
+                  {row.name}
+                  {formatClassWeight(row.weight_min, row.weight_max)
+                    ? ` · ${formatClassWeight(row.weight_min, row.weight_max)}`
+                    : ""}{" "}
+                  · {categoryName.get(row.age_category_id) ?? "Kategori"} ·{" "}
                   {row.jenkel}
                 </summary>
                 <form

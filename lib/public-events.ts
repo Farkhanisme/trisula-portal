@@ -38,6 +38,8 @@ export type QuotaRow = {
   name: string;
   jenkel: string;
   kategoriSeni: string | null;
+  weightMin: number | null;
+  weightMax: number | null;
   quota: number | null;
   used: number;
   remaining: number | null;
@@ -130,6 +132,8 @@ export async function getPublicQuota(
       ageCategory: event_age_categories.name,
       name: event_tanding_classes.name,
       jenkel: event_tanding_classes.jenkel,
+      weightMin: event_tanding_classes.weight_min,
+      weightMax: event_tanding_classes.weight_max,
       quota: event_tanding_classes.quota,
       used: event_tanding_classes.used_count,
     })
@@ -177,6 +181,8 @@ export async function getPublicQuota(
     seni: seni.map((row) => ({
       ...row,
       discipline: "seni" as const,
+      weightMin: null,
+      weightMax: null,
       remaining: remaining(row.quota, row.used),
     })),
   };

@@ -5,6 +5,7 @@ import { getAuthContext } from "@/lib/auth/guards";
 import { formatTanggalID } from "@/lib/format/date";
 import { getPublicEventBySlug, getPublicQuota } from "@/lib/public-events";
 import type { QuotaRow } from "@/lib/public-events";
+import { formatClassWeight } from "@/lib/format/weight";
 import { registrationScopeLabel } from "@/lib/registration/scope";
 import { buttonClasses, PageContainer, ResponsiveTable } from "@/components/ui";
 
@@ -79,6 +80,11 @@ function QuotaTable({ rows }: { rows: QuotaRow[] }) {
         mobileTitle: (
           <>
             {row.name}
+            {formatClassWeight(row.weightMin, row.weightMax) ? (
+              <span className="ml-2 text-xs font-normal text-muted">
+                {formatClassWeight(row.weightMin, row.weightMax)}
+              </span>
+            ) : null}
             {row.kategoriSeni ? (
               <span className="ml-2 text-xs font-normal text-muted">
                 {row.kategoriSeni}
@@ -91,6 +97,11 @@ function QuotaTable({ rows }: { rows: QuotaRow[] }) {
           name: (
             <>
               {row.name}
+              {formatClassWeight(row.weightMin, row.weightMax) ? (
+                <span className="ml-2 text-xs text-muted">
+                  {formatClassWeight(row.weightMin, row.weightMax)}
+                </span>
+              ) : null}
               {row.kategoriSeni ? (
                 <span className="ml-2 text-xs text-muted">
                   {row.kategoriSeni}
