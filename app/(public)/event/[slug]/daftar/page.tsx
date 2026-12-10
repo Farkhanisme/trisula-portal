@@ -11,6 +11,7 @@ import {
   event_tanding_classes,
 } from "@/lib/db/schema";
 import { getPublicEventBySlug } from "@/lib/public-events";
+import { parseRegistrationScope } from "@/lib/registration/scope";
 import { Alert, buttonClasses, Card, PageContainer } from "@/components/ui";
 
 type PageProps = {
@@ -149,6 +150,9 @@ export default async function RegistrationWizardPage({
           feePerEntry={event.feePerEntry}
           recommendationLetterRequired={
             event.recommendationLetterRequired === 1
+          }
+          registrationScope={
+            parseRegistrationScope(event.registrationScope) ?? "open"
           }
           seniCategories={wizardSeni}
           seniMode={event.seniMode === "multiple" ? "multiple" : "single"}
