@@ -56,6 +56,46 @@ const SENI_TEAM_SIZE: Record<string, number> = {
   BEREGU: 3,
 };
 
+const MAX_BULK_CLASSES = 200;
+const MAX_BULK_AGE_CATEGORIES = 100;
+
+function normalizeConfigName(name: string): string {
+  return name.replace(/\s+/g, " ").trim();
+}
+
+function configNameKey(name: string): string {
+  return normalizeConfigName(name).toLowerCase();
+}
+
+function normalizeWeightPair(
+  weightMin: number | null | undefined,
+  weightMax: number | null | undefined,
+  prefix = "",
+): { weightMin: number | null; weightMax: number | null } {
+  const hasMin = weightMin != null;
+  const hasMax = weightMax != null;
+  if (hasMin !== hasMax) {
+    throw new ConfigValidationError(
+      `${prefix}Berat minimum dan maksimum harus diisi berpasangan`,
+    );
+  }
+  if (!hasMin) {
+    return { weightMin: null, weightMax: null };
+  }
+  if (!Number.isInteger(weightMin) || !Number.isInteger(weightMax)) {
+    throw new ConfigValidationError(`${prefix}Berat harus bilangan bulat`);
+  }
+  if ((weightMin as number) <= 0 || (weightMax as number) <= 0) {
+    throw new ConfigValidationError(`${prefix}Berat harus lebih dari nol`);
+  }
+  if ((weightMin as number) >= (weightMax as number)) {
+    throw new ConfigValidationError(
+      `${prefix}Berat minimum harus lebih kecil dari maksimum`,
+    );
+  }
+  return { weightMin: weightMin as number, weightMax: weightMax as number };
+}
+
 type ActorOptions = {
   actorUserId: string;
   db?: Db;
@@ -364,13 +404,7 @@ export async function createTandingClass(input: CreateTandingClassInput) {
   if (!name || !input.jenkel.trim()) {
     throw new ConfigValidationError("Nama kelas dan jenkel wajib diisi");
   }
-  if (
-    input.weightMin != null &&
-    input.weightMax != null &&
-    input.weightMin > input.weightMax
-  ) {
-    throw new ConfigValidationError("Berat minimum melebihi maksimum");
-  }
+  const weight = normalizeWeightPair(input.weightMin, input.weightMax);
 
   const { frozen, event, role } = await assertConfigMutable(input.eventId, {
     actorUserId: input.actorUserId,
@@ -388,8 +422,8 @@ export async function createTandingClass(input: CreateTandingClassInput) {
       age_category_id: input.ageCategoryId,
       jenkel: input.jenkel.trim(),
       name,
-      weight_min: input.weightMin ?? null,
-      weight_max: input.weightMax ?? null,
+      weight_min: weight.weightMin,
+      weight_max: weight.weightMax,
       fee_override: input.feeOverride ?? null,
       quota: input.quota ?? null,
       created_at: now,
@@ -406,6 +440,240 @@ export async function createTandingClass(input: CreateTandingClassInput) {
   }
 
   return row;
+}
+
+export type BulkTandingClassInput = {
+  name: string;
+  jenkel: string;
+  weightMin?: number | null;
+  weightMax?: number | null;
+  feeOverride?: number | null;
+  quota?: number | null;
+};
+
+function validateBulkRow(
+  row: BulkTandingClassInput,
+  index: number,
+): {
+  name: string;
+  jenkel: "Putra" | "Putri";
+  weightMin: number | null;
+  weightMax: number | null;
+  feeOverride: number | null;
+  quota: number | null;
+} {
+  const name = normalizeConfigName(row.name ?? "");
+  if (!name) {
+    throw new ConfigValidationError(
+      `Baris ${index + 1}: nama kelas wajib diisi`,
+    );
+  }
+
+  const jenkel = row.jenkel?.trim();
+  if (jenkel !== "Putra" && jenkel !== "Putri") {
+    throw new ConfigValidationError(
+      `Baris ${index + 1}: jenkel harus Putra atau Putri`,
+    );
+  }
+
+  const weight = normalizeWeightPair(
+    row.weightMin,
+    row.weightMax,
+    `Baris ${index + 1}: `,
+  );
+
+  for (const value of [row.feeOverride, row.quota]) {
+    if (value != null && (!Number.isInteger(value) || value < 0)) {
+      throw new ConfigValidationError(
+        `Baris ${index + 1}: fee dan kuota harus bilangan bulat tidak negatif`,
+      );
+    }
+  }
+
+  return {
+    name,
+    jenkel,
+    weightMin: weight.weightMin,
+    weightMax: weight.weightMax,
+    feeOverride: row.feeOverride ?? null,
+    quota: row.quota ?? null,
+  };
+}
+
+export async function createTandingClassesBulk(input: {
+  eventId: string;
+  ageCategoryId: string;
+  actorUserId: string;
+  rows: BulkTandingClassInput[];
+  db?: Db;
+}): Promise<{ created: number; skipped: number }> {
+  const db = input.db ?? getDb();
+  if (input.rows.length === 0) {
+    throw new ConfigValidationError("Tidak ada kelas untuk disimpan");
+  }
+  if (input.rows.length > MAX_BULK_CLASSES) {
+    throw new ConfigValidationError(
+      `Maksimal ${MAX_BULK_CLASSES} kelas per simpan`,
+    );
+  }
+
+  const rows = input.rows.map((row, index) => validateBulkRow(row, index));
+
+  await assertAgeCategory(input.eventId, input.ageCategoryId, db);
+
+  const { frozen, event, role } = await assertConfigMutable(input.eventId, {
+    actorUserId: input.actorUserId,
+    type: "create",
+    entity: "tanding_class",
+    db,
+  });
+
+  const existingRows = await db
+    .select({
+      name: event_tanding_classes.name,
+      jenkel: event_tanding_classes.jenkel,
+    })
+    .from(event_tanding_classes)
+    .where(
+      and(
+        eq(event_tanding_classes.event_id, input.eventId),
+        eq(event_tanding_classes.age_category_id, input.ageCategoryId),
+      ),
+    );
+  const existing = new Set(
+    existingRows.map((row) => `${row.jenkel}|${configNameKey(row.name)}`),
+  );
+
+  const seen = new Set<string>();
+  const accepted = [] as typeof rows;
+  let skipped = 0;
+  for (const row of rows) {
+    const key = `${row.jenkel}|${configNameKey(row.name)}`;
+    if (seen.has(key) || existing.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    seen.add(key);
+    accepted.push(row);
+  }
+
+  if (accepted.length === 0) {
+    return { created: 0, skipped };
+  }
+
+  const now = new Date().toISOString();
+  const inserted = await db
+    .insert(event_tanding_classes)
+    .values(
+      accepted.map((row) => ({
+        id: ulid(),
+        event_id: input.eventId,
+        age_category_id: input.ageCategoryId,
+        jenkel: row.jenkel,
+        name: row.name,
+        weight_min: row.weightMin,
+        weight_max: row.weightMax,
+        fee_override: row.feeOverride,
+        quota: row.quota,
+        created_at: now,
+        updated_at: now,
+      })),
+    )
+    .returning();
+
+  if (frozen) {
+    for (const row of inserted) {
+      await auditConfigChange(event, input.actorUserId, role, db, {
+        entity: "tanding_class",
+        action: "create",
+        id: row.id,
+      });
+    }
+  }
+
+  return { created: inserted.length, skipped };
+}
+
+export async function createAgeCategoriesBulk(input: {
+  eventId: string;
+  actorUserId: string;
+  names: string[];
+  db?: Db;
+}): Promise<{ created: number; skipped: number }> {
+  const db = input.db ?? getDb();
+  if (input.names.length === 0) {
+    throw new ConfigValidationError("Tidak ada kategori untuk disimpan");
+  }
+  if (input.names.length > MAX_BULK_AGE_CATEGORIES) {
+    throw new ConfigValidationError(
+      `Maksimal ${MAX_BULK_AGE_CATEGORIES} kategori per simpan`,
+    );
+  }
+
+  const { frozen, event, role } = await assertConfigMutable(input.eventId, {
+    actorUserId: input.actorUserId,
+    type: "create",
+    entity: "age_category",
+    db,
+  });
+
+  const existingRows = await db
+    .select()
+    .from(event_age_categories)
+    .where(eq(event_age_categories.event_id, input.eventId));
+  const existing = new Set(
+    existingRows.map((row) => configNameKey(row.name)),
+  );
+  let nextOrder = existingRows.reduce(
+    (max, row) => Math.max(max, row.order_index),
+    -1,
+  ) + 1;
+
+  const accepted: Array<{ name: string; orderIndex: number }> = [];
+  let skipped = 0;
+  for (const raw of input.names) {
+    const name = normalizeConfigName(raw ?? "");
+    if (!name) continue;
+    const key = configNameKey(name);
+    if (existing.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    existing.add(key);
+    accepted.push({ name, orderIndex: nextOrder });
+    nextOrder += 1;
+  }
+
+  if (accepted.length === 0) {
+    return { created: 0, skipped };
+  }
+
+  const now = new Date().toISOString();
+  const inserted = await db
+    .insert(event_age_categories)
+    .values(
+      accepted.map((row) => ({
+        id: ulid(),
+        event_id: input.eventId,
+        name: row.name,
+        order_index: row.orderIndex,
+        created_at: now,
+        updated_at: now,
+      })),
+    )
+    .returning();
+
+  if (frozen) {
+    for (const row of inserted) {
+      await auditConfigChange(event, input.actorUserId, role, db, {
+        entity: "age_category",
+        action: "create",
+        id: row.id,
+      });
+    }
+  }
+
+  return { created: inserted.length, skipped };
 }
 
 async function loadTandingClass(eventId: string, classId: string, db: Db) {
@@ -455,6 +723,13 @@ export async function updateTandingClass(
   const feeChanged =
     input.feeOverride !== undefined &&
     input.feeOverride !== current.fee_override;
+
+  if (input.weightMin !== undefined || input.weightMax !== undefined) {
+    normalizeWeightPair(
+      input.weightMin !== undefined ? input.weightMin : current.weight_min,
+      input.weightMax !== undefined ? input.weightMax : current.weight_max,
+    );
+  }
 
   const { frozen, event, role } = await assertConfigMutable(eventId, {
     actorUserId: input.actorUserId,

@@ -10,14 +10,17 @@ import {
   EventConfigForbiddenError,
   EventConfigNotFoundError,
   createAgeCategory,
+  createAgeCategoriesBulk,
   createSeniCategory,
   createTandingClass,
+  createTandingClassesBulk,
   deactivateAgeCategory,
   setRegistrationScope,
   setSeniMode,
   updateAgeCategory,
   updateSeniCategory,
   updateTandingClass,
+  type BulkTandingClassInput,
 } from "../lib/validation/config";
 import type { RegistrationScope } from "../lib/registration/scope";
 import type { SeniMode } from "../lib/validation/config";
@@ -74,6 +77,33 @@ export async function createAgeCategoryAction(formData: FormData): Promise<void>
       actorUserId: context.user.id,
       name: field(formData, "name"),
       orderIndex: optionalInt(formData, "order_index"),
+    });
+  } catch (error) {
+    mapError(error, path);
+  }
+
+  revalidatePath(path);
+  redirect(`${path}?saved=1`);
+}
+
+export async function createAgeCategoriesBulkAction(
+  formData: FormData,
+): Promise<void> {
+  const eventId = field(formData, "event_id");
+  const path = basePath(eventId);
+  const context = await guard(path);
+  if (!eventId) redirect("/org/event");
+
+  const names = field(formData, "names")
+    .split(/\r?\n/)
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+  try {
+    await createAgeCategoriesBulk({
+      eventId,
+      actorUserId: context.user.id,
+      names,
     });
   } catch (error) {
     mapError(error, path);
@@ -153,6 +183,44 @@ export async function createTandingClassAction(
   redirect(`${path}?saved=1`);
 }
 
+export type BulkClassResult =
+  | { ok: true; created: number; skipped: number }
+  | { ok: false; message: string };
+
+export async function createTandingClassesBulkAction(input: {
+  eventId: string;
+  ageCategoryId: string;
+  rows: BulkTandingClassInput[];
+}): Promise<BulkClassResult> {
+  if (!input.eventId) {
+    return { ok: false, message: "Event tidak valid." };
+  }
+
+  const context = await requireOrganizerMutation(input.eventId);
+
+  try {
+    const result = await createTandingClassesBulk({
+      eventId: input.eventId,
+      ageCategoryId: input.ageCategoryId,
+      actorUserId: context.user.id,
+      rows: input.rows,
+    });
+    revalidatePath(basePath(input.eventId));
+    return { ok: true, ...result };
+  } catch (error) {
+    if (
+      error instanceof ConfigValidationError ||
+      error instanceof ConfigFrozenError ||
+      error instanceof ConfigDuplicateError ||
+      error instanceof EventConfigForbiddenError ||
+      error instanceof EventConfigNotFoundError
+    ) {
+      return { ok: false, message: error.message };
+    }
+    throw error;
+  }
+}
+
 export async function updateTandingClassAction(
   formData: FormData,
 ): Promise<void> {
@@ -164,9 +232,13 @@ export async function updateTandingClassAction(
 
   try {
     const hasFee = formData.has("fee_override");
+    const hasWeight =
+      formData.has("weight_min") && formData.has("weight_max");
     await updateTandingClass(eventId, classId, {
       actorUserId: context.user.id,
       name: field(formData, "name") || undefined,
+      weightMin: hasWeight ? optionalNumber(formData, "weight_min") : undefined,
+      weightMax: hasWeight ? optionalNumber(formData, "weight_max") : undefined,
       feeOverride: hasFee ? optionalNumber(formData, "fee_override") : undefined,
       quota: optionalNumber(formData, "quota"),
       isActive: field(formData, "is_active") === "1" ? true : undefined,

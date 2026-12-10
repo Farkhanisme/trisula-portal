@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import type { AthleteSelection } from "@/lib/registration/submit";
 import type { RegistrationScope } from "@/lib/registration/scope";
+import { formatClassWeight } from "@/lib/format/weight";
 import {
   emptyState,
   stateFromPayload,
@@ -33,6 +34,8 @@ export type WizardClass = {
   name: string;
   jenkel: string;
   ageCategory: string;
+  weightMin: number | null;
+  weightMax: number | null;
   feeOverride: number | null;
   quota: number | null;
   used: number;
@@ -42,6 +45,13 @@ export type WizardSeni = WizardClass & {
   kategoriSeni: string;
   teamSize: number;
 };
+
+function tandingLabel(sportClass: WizardClass): string {
+  const parts = [sportClass.ageCategory, sportClass.name];
+  const weight = formatClassWeight(sportClass.weightMin, sportClass.weightMax);
+  if (weight) parts.push(weight);
+  return parts.filter(Boolean).join(" · ");
+}
 
 type WizardProps = {
   eventSlug: string;
@@ -441,8 +451,7 @@ export function Wizard({
                             key={`tanding-${sportClass.id}`}
                             value={`tanding:${sportClass.id}`}
                           >
-                            Tanding · {sportClass.ageCategory} ·{" "}
-                            {sportClass.name} (sisa{" "}
+                            Tanding · {tandingLabel(sportClass)} (sisa{" "}
                             {remaining(sportClass.quota, sportClass.used)})
                           </option>
                         ))}
@@ -543,7 +552,7 @@ export function Wizard({
                         <option value="">Tidak ikut tanding</option>
                         {athleteClasses.map((sportClass) => (
                           <option key={sportClass.id} value={sportClass.id}>
-                            {sportClass.ageCategory} · {sportClass.name} (sisa{" "}
+                            {tandingLabel(sportClass)} (sisa{" "}
                             {remaining(sportClass.quota, sportClass.used)})
                           </option>
                         ))}
@@ -700,8 +709,7 @@ export function Wizard({
                             );
                             return (
                               <li key={index}>
-                                Tanding: {sportClass?.ageCategory} ·{" "}
-                                {sportClass?.name}
+                                Tanding: {sportClass ? tandingLabel(sportClass) : ""}
                               </li>
                             );
                           }
