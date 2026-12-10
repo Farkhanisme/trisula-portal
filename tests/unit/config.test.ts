@@ -22,6 +22,7 @@ import {
   createSeniCategory,
   createTandingClass,
   deactivateAgeCategory,
+  setRegistrationScope,
   setSeniMode,
   updateAgeCategory,
   updateSeniCategory,
@@ -177,8 +178,48 @@ describe("konfigurasi event", () => {
     expect(row.is_active).toBe(0);
   });
 
-  test("seni_mode tidak bisa diubah setelah pengajuan pertama", async () => {
-    await setSeniMode("e1", "multiple", { actorUserId: "owner", db });
+  test("setRegistrationScope mengubah nilai sebelum beku", async () => {
+    await setRegistrationScope("e1", "single_entry", {
+      actorUserId: "owner",
+      db,
+    });
+    const [row] = await db.select().from(events).where(eq(events.id, "e1"));
+    expect(row.registration_scope).toBe("single_entry");
+  });
+
+  test("setRegistrationScope menolak nilai tak dikenal", async () => {
+    await expect(
+      setRegistrationScope("e1", "bebas" as never, {
+        actorUserId: "owner",
+        db,
+      }),
+    ).rejects.toThrow(ConfigValidationError);
+  });
+
+  test("setRegistrationScope terkunci setelah pengajuan pertama", async () => {
+    await setRegistrationScope("e1", "single_entry", {
+      actorUserId: "owner",
+      db,
+    });
+    await db.insert(submissions).values({
+      id: "s-scope",
+      event_id: "e1",
+      user_id: "outsider",
+      status: "submitted",
+      submitted_at: NOW,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+
+    await expect(
+      setRegistrationScope("e1", "open", { actorUserId: "owner", db }),
+    ).rejects.toThrow(ConfigFrozenError);
+
+    const [row] = await db.select().from(events).where(eq(events.id, "e1"));
+    expect(row.registration_scope).toBe("single_entry");
+  });
+
+  test("seni_mode tidak bisa diubah setelah pengajuan pertama", async () => {    await setSeniMode("e1", "multiple", { actorUserId: "owner", db });
     const [afterAllowed] = await db
       .select()
       .from(events)
