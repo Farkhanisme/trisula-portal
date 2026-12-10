@@ -1,0 +1,60 @@
+1
+00:00:00,500 --> 00:00:05,108
+Panduan mendaftarkan atlet di portal Trisula Navatara.
+
+2
+00:00:06,308 --> 00:00:10,172
+Buka portal, lalu pilih menu Event.
+
+3
+00:00:11,372 --> 00:00:15,500
+Pilih kejuaraan dengan pendaftaran yang masih dibuka.
+
+4
+00:00:16,700 --> 00:00:22,172
+Cek tanggal, lokasi, dan ketentuan surat rekomendasi.
+
+5
+00:00:23,372 --> 00:00:27,956
+Perhatikan kelas, bobot, dan sisa kuota.
+
+6
+00:00:29,156 --> 00:00:34,388
+Buat akun dengan format nama-kontingen, misalnya budi-trisula.
+
+7
+00:00:35,588 --> 00:00:38,228
+Masuk dengan akun tersebut.
+
+8
+00:00:39,428 --> 00:00:44,564
+Lengkapi profil atlet. NIK wajib enam belas digit.
+
+9
+00:00:45,764 --> 00:00:49,724
+Centang atlet, isi nama tim bila perlu.
+
+10
+00:00:50,924 --> 00:00:55,532
+Isi kontingen dan pelatih, lalu pilih kelas sesuai bobot.
+
+11
+00:00:56,732 --> 00:01:02,684
+Periksa biaya, unggah surat rekomendasi bila wajib, lalu ajukan.
+
+12
+00:01:03,884 --> 00:01:08,492
+Pengajuan terkirim dan invoice dibuat otomatis.
+
+13
+00:01:09,692 --> 00:01:15,284
+Pilih metode bayar, unggah bukti transfer, tunggu verifikasi.
+
+14
+00:01:16,484 --> 00:01:20,276
+Status dapat dipantau di Pendaftaran saya.
+
+15
+00:01:21,476 --> 00:01:26,372
+Siap? Buka portal dan mulai dari menu Event.
+
