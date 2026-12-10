@@ -6,6 +6,7 @@
  *   bun scripts/tutorial/capture.ts desktop
  *
  * Server demo harus berjalan di http://127.0.0.1:3200 dengan database demo.
+ * Set TUTORIAL_DEMO_PASSWORD untuk password akun demo (tidak disimpan di repo).
  */
 import { createClient } from "@libsql/client";
 import { chromium, type Page } from "playwright";
@@ -16,7 +17,10 @@ const mode = process.argv[2] === "mobile" ? "mobile" : "desktop";
 const BASE = "http://127.0.0.1:3200";
 const OUT = `/tmp/opencode/tutorial/shots/${mode}`;
 const EVENT_SLUG = "kejuaraan-nusantara-2026";
-const PASSWORD = "Trisula2026!";
+const DEMO_PASSWORD = process.env.TUTORIAL_DEMO_PASSWORD ?? "";
+if (!DEMO_PASSWORD) {
+  throw new Error("Set TUTORIAL_DEMO_PASSWORD sebelum menjalankan capture.");
+}
 
 const profiles = {
   mobile: {
@@ -117,14 +121,14 @@ async function main() {
   await page.fill('input[name="username"]', data.username);
   await page.fill('input[name="display_name"]', data.displayName);
   await page.fill('input[name="contact_phone"]', data.phone);
-  await page.fill('input[name="password"]', PASSWORD);
+  await page.fill('input[name="password"]', DEMO_PASSWORD);
   await shot(page, "05-buat-akun");
   await page.getByRole("button", { name: "Daftar", exact: true }).click();
   await page.waitForURL(/\/masuk\?daftar=1/);
 
   // 6. Masuk
   await page.fill('input[name="username"]', data.username);
-  await page.fill('input[name="password"]', PASSWORD);
+  await page.fill('input[name="password"]', DEMO_PASSWORD);
   await shot(page, "06-masuk");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await page.waitForURL(/\/akun$/);
