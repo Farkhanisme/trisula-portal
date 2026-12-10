@@ -1,9 +1,10 @@
+import type { RegistrationScope } from "./scope";
+
 export type EligibilityError = {
   code: string;
   message: string;
   entryIndex?: number;
 };
-
 export type EligibilityResult = {
   ok: boolean;
   errors: EligibilityError[];
@@ -45,6 +46,7 @@ export type ProposalEntry = TandingProposal | SeniProposal;
 export type EligibilityInput = {
   event: { id: string };
   seniMode: "single" | "multiple";
+  registrationScope: RegistrationScope;
   entries: ProposalEntry[];
   athletes: AthleteRef[];
   classes: ClassRef[];
@@ -87,6 +89,7 @@ export function evaluateSelection(input: EligibilityInput): EligibilityResult {
   const tandingCount = new Map<string, number>();
   const seniCount = new Map<string, number>();
   const seniByCategory = new Map<string, number>();
+  const entryCount = new Map<string, number>();
 
   input.entries.forEach((entry, index) => {
     if (entry.discipline === "tanding") {
@@ -125,6 +128,10 @@ export function evaluateSelection(input: EligibilityInput): EligibilityResult {
       tandingCount.set(
         entry.athleteId,
         (tandingCount.get(entry.athleteId) ?? 0) + 1,
+      );
+      entryCount.set(
+        entry.athleteId,
+        (entryCount.get(entry.athleteId) ?? 0) + 1,
       );
       return;
     }
@@ -183,6 +190,10 @@ export function evaluateSelection(input: EligibilityInput): EligibilityResult {
       }
 
       seniCount.set(participantId, (seniCount.get(participantId) ?? 0) + 1);
+      entryCount.set(
+        participantId,
+        (entryCount.get(participantId) ?? 0) + 1,
+      );
 
       if (input.seniMode === "multiple") {
         const key = `${participantId}:${category.id}`;
@@ -190,6 +201,19 @@ export function evaluateSelection(input: EligibilityInput): EligibilityResult {
       }
     }
   });
+
+  if (input.registrationScope === "single_entry") {
+    for (const [, total] of entryCount) {
+      if (total > 1) {
+        errors.push(
+          error(
+            "SATU_ENTRI_SAJA",
+            "Atlet hanya boleh terdaftar di satu kategori pada event ini",
+          ),
+        );
+      }
+    }
+  }
 
   for (const [athleteId, total] of tandingCount) {
     if (total > 1) {

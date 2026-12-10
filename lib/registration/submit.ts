@@ -23,6 +23,7 @@ import {
   type ProposalEntry,
 } from "./eligibility";
 import { isRecommendationLetterUsable } from "./letter";
+import { parseRegistrationScope } from "./scope";
 
 export class RegistrationValidationError extends Error {
   errors: EligibilityError[];
@@ -568,9 +569,13 @@ export function assertEligibility(
   athletes: AthleteSelection[],
   claimErrors: EligibilityError[],
 ): void {
+  const registrationScope =
+    parseRegistrationScope(config.event.registration_scope) ?? "open";
+
   const result = evaluateSelection({
     event: { id: config.event.id },
     seniMode: config.event.seni_mode === "multiple" ? "multiple" : "single",
+    registrationScope,
     entries: proposals(athletes),
     athletes: [...config.athleteById.values()].map((athlete) => ({
       id: athlete.id,
