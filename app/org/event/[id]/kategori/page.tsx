@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import {
   createAgeCategoryAction,
+  createAgeCategoriesBulkAction,
   createSeniCategoryAction,
   createTandingClassAction,
   deactivateAgeCategoryAction,
@@ -13,6 +14,7 @@ import {
   updateTandingClassAction,
 } from "@/actions/config";
 import { Alert, Badge, Button, buttonClasses, PageContainer } from "@/components/ui";
+import { TandingClassBulkEditor } from "@/components/event/TandingClassBulkEditor";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -273,10 +275,54 @@ export default async function EventConfigPage({
             </Button>
           </form>
         ) : null}
+
+        {!readOnly ? (
+          <form
+            action={createAgeCategoriesBulkAction}
+            className="space-y-2 border-t border-border pt-4"
+          >
+            <input name="event_id" type="hidden" value={id} />
+            <label className="block space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Tambah banyak kategori usia
+              </span>
+              <textarea
+                aria-label="Nama kategori baru per baris"
+                className={inputClass}
+                name="names"
+                placeholder={"Usia Dini\nPra Remaja\nRemaja\nDewasa"}
+                required
+                rows={4}
+              />
+            </label>
+            <p className="text-xs text-muted">
+              Satu nama per baris. Urutan mengikuti baris dan duplikat dilewati.
+            </p>
+            <Button size="sm" type="submit">
+              Tambah banyak kategori
+            </Button>
+          </form>
+        ) : null}
       </section>
 
       <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
         <h2 className="text-lg font-semibold text-foreground">Kelas tanding</h2>
+
+        {!readOnly ? (
+          <TandingClassBulkEditor
+            ageCategories={activeCategories.map((category) => ({
+              id: category.id,
+              name: category.name,
+            }))}
+            eventId={id}
+            existingClasses={tandingClasses.map((row) => ({
+              ageCategoryId: row.age_category_id,
+              jenkel: row.jenkel,
+              name: row.name,
+            }))}
+          />
+        ) : null}
+
         {tandingClasses.length === 0 ? (
           <p className="text-sm text-muted">Belum ada kelas tanding.</p>
         ) : (
@@ -308,6 +354,32 @@ export default async function EventConfigPage({
                     defaultValue={row.name}
                     disabled={readOnly}
                     name="name"
+                  />
+                </label>
+                <label className="space-y-1 text-xs text-muted">
+                  <span className="block font-medium text-foreground">
+                    Berat min (Kg)
+                  </span>
+                  <input
+                    className={inputClass}
+                    defaultValue={row.weight_min ?? ""}
+                    disabled={readOnly}
+                    min={1}
+                    name="weight_min"
+                    type="number"
+                  />
+                </label>
+                <label className="space-y-1 text-xs text-muted">
+                  <span className="block font-medium text-foreground">
+                    Berat max (Kg)
+                  </span>
+                  <input
+                    className={inputClass}
+                    defaultValue={row.weight_max ?? ""}
+                    disabled={readOnly}
+                    min={1}
+                    name="weight_max"
+                    type="number"
                   />
                 </label>
                 <label className="space-y-1 text-xs text-muted">
@@ -387,6 +459,18 @@ export default async function EventConfigPage({
                 Nama kelas
               </span>
               <input className={inputClass} name="name" required />
+            </label>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Berat min (Kg)
+              </span>
+              <input className={inputClass} min={1} name="weight_min" type="number" />
+            </label>
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">
+                Berat max (Kg)
+              </span>
+              <input className={inputClass} min={1} name="weight_max" type="number" />
             </label>
             <label className="space-y-1 text-xs text-muted">
               <span className="block font-medium text-foreground">
