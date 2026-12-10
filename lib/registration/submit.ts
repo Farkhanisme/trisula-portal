@@ -525,12 +525,57 @@ export async function assertClaimsAvailable(
       .map((claim) => `${claim.nik}:${claim.scope_key}`),
   );
 
-  return proposed
+  const errors: EligibilityError[] = proposed
     .filter((item) => taken.has(`${item.nik}:${item.scopeKey}`))
     .map((item) => ({
       code: "KLAIM_NIK_TERPAKAI",
       message: `NIK ${item.nik} sudah terdaftar pada kategori ini`,
     }));
+
+  const scope =
+    parseRegistrationScope(config.event.registration_scope) ?? "open";
+
+  if (scope === "single_entry") {
+    const activeClaims = await db
+      .select({
+        nik: event_athlete_claims.nik,
+        entryId: event_athlete_claims.registration_entry_id,
+      })
+      .from(event_athlete_claims)
+      .innerJoin(
+        registration_entries,
+        eq(event_athlete_claims.registration_entry_id, registration_entries.id),
+      )
+      .innerJoin(
+        registrations,
+        eq(registration_entries.registration_id, registrations.id),
+      )
+      .innerJoin(submissions, eq(registrations.submission_id, submissions.id))
+      .where(
+        and(
+          eq(event_athlete_claims.event_id, config.event.id),
+          inArray(event_athlete_claims.nik, niks),
+          inArray(submissions.status, ["submitted", "verified", "completed"]),
+        ),
+      );
+
+    const claimed = new Set(
+      activeClaims
+        .filter((claim) => !exclude.has(claim.entryId))
+        .map((claim) => claim.nik),
+    );
+    const proposedNiks = new Set(proposed.map((item) => item.nik));
+
+    for (const nik of claimed) {
+      if (!proposedNiks.has(nik)) continue;
+      errors.push({
+        code: "SATU_ENTRI_SAJA",
+        message: "Atlet hanya boleh terdaftar di satu kategori pada event ini",
+      });
+    }
+  }
+
+  return errors;
 }
 
 function submissionStatements(

@@ -182,6 +182,22 @@ function selection(classId: string) {
 }
 
 describe("updateSubmission", () => {
+  test("single_entry tidak menghitung entri pengajuan sendiri saat edit", async () => {
+    await db
+      .update(events)
+      .set({ registration_scope: "single_entry" })
+      .where(eq(events.id, "e1"));
+
+    const result = await updateSubmission("s1", {
+      userId: "u1",
+      athletes: selection("c1"),
+      now: new Date(NOW),
+      db,
+    });
+
+    expect(result.amount).toBe(100000);
+  });
+
   test("memindahkan kuota & klaim, menghitung ulang amount, dan menaikkan version", async () => {
     const result = await updateSubmission("s1", {
       userId: "u1",

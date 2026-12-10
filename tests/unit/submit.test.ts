@@ -596,4 +596,57 @@ describe("submit pendaftaran", () => {
     ]);
     expect(result.submissionId).toBeTruthy();
   });
+
+  test("single_entry menolak entri kedua lewat pengajuan terpisah", async () => {
+    await setScope("single_entry");
+    await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+    ]);
+
+    await expect(
+      submit([selection("a1", [{ discipline: "tanding", classId: "c4" }])]),
+    ).rejects.toThrow(/satu kategori/i);
+  });
+
+  test("pengajuan rejected tidak mengunci entri baru", async () => {
+    await setScope("single_entry");
+    const first = await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+    ]);
+
+    await db
+      .update(submissions)
+      .set({ status: "rejected" })
+      .where(eq(submissions.id, first.submissionId));
+
+    const second = await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c4" }]),
+    ]);
+    expect(second.submissionId).toBeTruthy();
+  });
+
+  test("single_entry menolak NIK yang sama dari akun lain", async () => {
+    await setScope("single_entry");
+    await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+    ]);
+
+    await db.insert(athlete_profiles).values({
+      id: "a-x",
+      user_id: "u2",
+      nik: "1111111111111111",
+      nama: "Atlet Lintas Akun",
+      jenkel: "Putra",
+      ttl: "Bandung, 04-04-2010",
+      created_at: NOW,
+      updated_at: NOW,
+    });
+
+    await expect(
+      submit(
+        [selection("a-x", [{ discipline: "tanding", classId: "c4" }])],
+        "u2",
+      ),
+    ).rejects.toThrow(/satu kategori/i);
+  });
 });
