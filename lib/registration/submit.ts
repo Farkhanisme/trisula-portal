@@ -347,6 +347,8 @@ export function planEntries(
   config: LoadedConfig,
   athletes: AthleteSelection[],
 ): PlannedRegistration[] {
+  const scope =
+    parseRegistrationScope(config.event.registration_scope) ?? "open";
   const teamParticipantIds = new Set<string>();
   for (const selection of athletes) {
     for (const entry of selection.entries) {
@@ -360,6 +362,7 @@ export function planEntries(
     .filter(
       (selection) =>
         selection.entries.length > 0 ||
+        scope !== "single_entry" ||
         !teamParticipantIds.has(selection.athleteId),
     )
     .map((selection) => {
@@ -676,11 +679,15 @@ export function assertEligibility(
   });
 
   if (!result.ok) {
-    if (
-      claimErrors.length > 0 ||
-      result.errors.some((error) => error.code === "KLAIM_NIK_TERPAKAI")
-    ) {
-      throw new RegistrationClaimError(claimErrors[0]?.message);
+    const conflictingClaims = claimErrors.filter(
+      (error) => error.code === "KLAIM_NIK_TERPAKAI",
+    );
+
+    if (conflictingClaims.length > 0) {
+      throw new RegistrationClaimError(conflictingClaims[0]?.message);
+    }
+    if (claimErrors.length > 0) {
+      throw new RegistrationValidationError(claimErrors);
     }
     throw new RegistrationValidationError(result.errors);
   }

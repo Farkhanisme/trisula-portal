@@ -375,6 +375,7 @@ export function Wizard({
                 </summary>
                 <div className="space-y-4 px-5 pb-5">
 
+                {isPureTeamMember ? null : (
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className="space-y-1 text-xs text-foreground">
                     <span className="block font-medium">Kontingen</span>
@@ -415,6 +416,7 @@ export function Wizard({
                     />
                   </label>
                 </div>
+                )}
 
                 {isPureTeamMember ? (
                   <p className="text-sm text-muted">

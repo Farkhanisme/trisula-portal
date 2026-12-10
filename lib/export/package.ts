@@ -19,6 +19,7 @@ import {
   registrations,
 } from "../db/schema";
 import type { FileRow } from "../files";
+import { parseRegistrationScope } from "../registration/scope";
 import { downloadFromTelegram } from "../telegram";
 import { buildManifest, sha256Hex, type ExportCounts } from "./manifest";
 import {
@@ -326,7 +327,8 @@ export async function buildExportPackage(
       `${JSON.stringify(
         {
           seni_mode: event.seni_mode,
-          registration_scope: event.registration_scope,
+          registration_scope:
+            parseRegistrationScope(event.registration_scope) ?? "open",
           age_categories: ageCategories.map((category) => ({
             key: category.id,
             name: category.name,

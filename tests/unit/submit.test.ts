@@ -649,4 +649,49 @@ describe("submit pendaftaran", () => {
       ),
     ).rejects.toThrow(/satu kategori/i);
   });
+
+  test("open tetap membuat baris registrasi untuk anggota tim murni", async () => {
+    await setScope("open");
+    const draft = await saveDraft({
+      userId: "u1",
+      eventId: "e1",
+      athletes: [
+        selection("a1", [
+          {
+            discipline: "seni",
+            seniCategoryId: "s2",
+            participantIds: ["a1", "a2"],
+          },
+        ]),
+        selection("a2", []),
+      ],
+      now: new Date(NOW),
+      db,
+    });
+
+    const rows = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, draft.submissionId));
+    expect(rows.map((row) => row.athlete_profile_id).sort()).toEqual([
+      "a1",
+      "a2",
+    ]);
+  });
+
+  test("open tetap menolak anggota tim murni saat submit", async () => {
+    await setScope("open");
+    await expect(
+      submit([
+        selection("a1", [
+          {
+            discipline: "seni",
+            seniCategoryId: "s2",
+            participantIds: ["a1", "a2"],
+          },
+        ]),
+        selection("a2", []),
+      ]),
+    ).rejects.toThrow(RegistrationValidationError);
+  });
 });

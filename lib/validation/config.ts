@@ -99,7 +99,7 @@ async function loadEventForActor(
   return { event, role: membership.role };
 }
 
-async function isFrozen(
+export async function isFrozen(
   event: typeof events.$inferSelect,
   db: Db,
 ): Promise<boolean> {

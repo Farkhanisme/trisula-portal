@@ -219,7 +219,8 @@ describe("konfigurasi event", () => {
     expect(row.registration_scope).toBe("single_entry");
   });
 
-  test("seni_mode tidak bisa diubah setelah pengajuan pertama", async () => {    await setSeniMode("e1", "multiple", { actorUserId: "owner", db });
+  test("seni_mode tidak bisa diubah setelah pengajuan pertama", async () => {
+    await setSeniMode("e1", "multiple", { actorUserId: "owner", db });
     const [afterAllowed] = await db
       .select()
       .from(events)

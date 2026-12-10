@@ -102,7 +102,10 @@ export async function getUserSubmissionDetail(
           .select()
           .from(registration_entries)
           .where(inArray(registration_entries.registration_id, registrationIds))
-          .orderBy(asc(registration_entries.created_at));
+          .orderBy(
+            asc(registration_entries.created_at),
+            asc(registration_entries.id),
+          );
 
   const entryIds = entryRows.map((entry) => entry.id);
   const memberRows =
