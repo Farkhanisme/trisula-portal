@@ -1,0 +1,100 @@
+1
+00:00:00,500 --> 00:00:09,956
+Versi lengkap: panduan mendaftarkan atlet di portal Trisula Navatara, dari membuat akun sampai bukti pembayaran diverifikasi.
+
+2
+00:00:11,156 --> 00:00:24,860
+Di halaman utama, navigasi ada di bagian atas. Di desktop, klik menu Event. Di ponsel, ketuk ikon menu di kanan atas, lalu pilih Event.
+
+3
+00:00:26,060 --> 00:00:38,468
+Halaman Event menampilkan daftar kejuaraan. Perhatikan status pendaftaran. Klik kartu Kejuaraan Pencak Silat Nusantara 2026.
+
+4
+00:00:39,668 --> 00:00:52,700
+Di halaman detail, periksa tanggal, lokasi, cakupan pendaftaran, dan ketentuan surat rekomendasi. Semua informasi ini menentukan syarat pendaftaran.
+
+5
+00:00:53,900 --> 00:01:05,420
+Gulir ke bawah. Tabel kategori tanding menampilkan kelas, bobot, dan sisa kuota. Pastikan kelas yang dituju masih tersedia.
+
+6
+00:01:06,620 --> 00:01:23,876
+Isi formulir akun. Username memakai format nama-kontingen, misalnya budi-trisula. Isi nama tampil, nomor HP, dan password minimal delapan karakter. Setelah lengkap, klik Daftar.
+
+7
+00:01:25,076 --> 00:01:32,756
+Anda diarahkan ke halaman masuk. Isi username dan password yang sama, lalu klik Masuk.
+
+8
+00:01:33,956 --> 00:01:45,428
+Setelah masuk, Anda berada di halaman Akun. Buka menu Atlet di navigasi atas, atau klik tombol Profil atlet, untuk mengelola profil.
+
+9
+00:01:46,628 --> 00:01:54,500
+Halaman Atlet menampilkan daftar profil. Untuk atlet baru, klik tombol Tambah atlet.
+
+10
+00:01:55,700 --> 00:02:07,628
+Isi nama lengkap, NIK enam belas digit, jenis kelamin, tempat dan tanggal lahir, serta sekolah. Periksa kembali, lalu klik Simpan atlet.
+
+11
+00:02:08,828 --> 00:02:19,292
+Kembali ke halaman event. Karena sudah masuk, tombol Daftar sekarang tersedia. Klik tombol itu di kanan atas.
+
+12
+00:02:20,492 --> 00:02:30,500
+Di langkah Atlet, centang atlet yang akan didaftarkan. Isi nama tim bila perlu, lalu klik Lanjut pilih kategori.
+
+13
+00:02:31,700 --> 00:02:41,492
+Di langkah Kategori, isi Kontingen, Pelatih, dan nomor pelatih. Data ini tampil di laporan panitia.
+
+14
+00:02:42,692 --> 00:02:56,372
+Pilih kelas tanding pada menu dropdown. Setiap kelas menampilkan kategori usia, nama, dan bobot. Untuk event seni, pilih kategori seni di bawahnya.
+
+15
+00:02:57,572 --> 00:03:03,212
+Setelah kategori dipilih, klik Lanjut tinjau untuk melihat ringkasan.
+
+16
+00:03:04,412 --> 00:03:21,500
+Di langkah Tinjau, periksa atlet, kontingen, kelas, dan total biaya. Jika event mewajibkan surat rekomendasi, klik pilih file dan unggah PDF, JPG, atau PNG maksimal empat megabita.
+
+17
+00:03:22,700 --> 00:03:32,468
+Setelah surat terpilih, klik Ajukan pendaftaran. Pastikan semua data benar karena pengajuan akan dikirim ke panitia.
+
+18
+00:03:33,668 --> 00:03:43,244
+Pengajuan berhasil. Invoice otomatis dibuat. Klik Pendaftaran saya untuk melihat detail pengajuan.
+
+19
+00:03:44,444 --> 00:03:50,564
+Di daftar Pendaftaran saya, klik baris event untuk membuka detail pengajuan.
+
+20
+00:03:51,764 --> 00:04:00,356
+Halaman detail menampilkan status dan invoice. Klik Lihat tagihan untuk membuka halaman pembayaran.
+
+21
+00:04:01,556 --> 00:04:12,356
+Pilih metode pembayaran. Untuk transfer, klik Transfer bank. Untuk tunai, klik Tunai ke panitia dan bayar langsung.
+
+22
+00:04:13,556 --> 00:04:27,116
+Setelah metode dipilih, klik pilih file, pilih bukti transfer, lalu klik Unggah bukti. Format PDF, JPG, atau PNG maksimal empat megabita.
+
+23
+00:04:28,316 --> 00:04:36,908
+Bukti berhasil diunggah dan sedang diverifikasi panitia. Entri terkunci sampai verifikasi selesai.
+
+24
+00:04:38,108 --> 00:04:47,204
+Pantau status di Pendaftaran saya. Status invoice dan pengajuan akan berubah setelah panitia memverifikasi.
+
+25
+00:04:48,404 --> 00:04:55,172
+Itulah alur lengkap pendaftaran atlet. Simpan video ini untuk panduan.
+
