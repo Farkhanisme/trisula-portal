@@ -27,6 +27,13 @@ Catatan:
 - Bot hanya admin di dua channel. Pisahkan bukti bayar dan arsip backup.
 - `APP_SECRET` yang dirotasi mematikan semua sesi dukungan aktif.
 - `TELEGRAM_API_BASE` tidak dipakai di produksi.
+- **Scope environment:** pilih **All Environments** (Production, Preview,
+  Development) untuk tujuh variabel wajib. `lib/env.ts` memvalidasi ketujuhnya
+  saat request pertama, jadi deployment **Preview** akan gagal 500
+  (`ZodError: expected string, received undefined`) bila variabel hanya
+  di-scope ke Production.
+- Preview boleh memakai database Turso terpisah, tetapi jalankan migrasi
+  `0001`–`0005` ke database itu bila dipakai.
 
 ## 2. Region
 
