@@ -129,6 +129,19 @@ export default async function NewEventPage({ searchParams }: PageProps) {
           </span>
           <Input min={0} name="fee_per_entry" type="number" />
         </label>
+        <label className={labelClass}>
+          <span className="block font-medium text-foreground">
+            Cakupan pendaftaran
+          </span>
+          <Select defaultValue="open" name="registration_scope">
+            <option value="open">Bebas lintas kategori</option>
+            <option value="single_entry">Hanya satu entri per atlet</option>
+          </Select>
+          <span className="block text-xs text-muted">
+            Bebas: atlet boleh ikut tanding dan seni sekaligus. Satu entri: atlet
+            hanya boleh terdaftar di satu kelas tanding atau satu kategori seni.
+          </span>
+        </label>
         <label className={labelClass + " sm:col-span-2"}>
           <span className="block font-medium text-foreground">
             Surat rekomendasi kontingen
