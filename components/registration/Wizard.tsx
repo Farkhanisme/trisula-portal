@@ -15,6 +15,11 @@ import {
   Stepper,
 } from "@/components/ui";
 import type { AthleteSelection } from "@/lib/registration/submit";
+import {
+  emptyState,
+  stateFromPayload,
+  type AthleteState,
+} from "@/lib/registration/wizard-state";
 
 export type WizardAthlete = {
   id: string;
@@ -54,56 +59,8 @@ type WizardProps = {
   existingRecommendationLetter?: boolean;
 };
 
-type AthleteState = {
-  kontingen: string;
-  pelatih: string;
-  noPelatih: string;
-  tandingClassId: string;
-  seni: Record<string, string[]>;
-};
-
-function emptyState(): AthleteState {
-  return {
-    kontingen: "",
-    pelatih: "",
-    noPelatih: "",
-    tandingClassId: "",
-    seni: {},
-  };
-}
-
 function remaining(quota: number | null, used: number): string {
   return quota == null ? "Tanpa batas" : String(Math.max(quota - used, 0));
-}
-
-function stateFromPayload(payload: AthleteSelection[] | undefined): {
-  ids: string[];
-  details: Record<string, AthleteState>;
-} {
-  const ids: string[] = [];
-  const details: Record<string, AthleteState> = {};
-
-  for (const selection of payload ?? []) {
-    ids.push(selection.athleteId);
-    const state = emptyState();
-    state.kontingen = selection.kontingen ?? "";
-    state.pelatih = selection.pelatih ?? "";
-    state.noPelatih = selection.noPelatih ?? "";
-
-    for (const entry of selection.entries) {
-      if (entry.discipline === "tanding") {
-        state.tandingClassId = entry.classId;
-      } else {
-        state.seni[entry.seniCategoryId] = entry.participantIds.filter(
-          (id) => id !== selection.athleteId,
-        );
-      }
-    }
-
-    details[selection.athleteId] = state;
-  }
-
-  return { ids, details };
 }
 
 export function Wizard({
@@ -124,7 +81,7 @@ export function Wizard({
 }: WizardProps) {
   const isEdit = mode === "edit";
   const initial = useMemo(
-    () => stateFromPayload(initialPayload),
+    () => stateFromPayload(initialPayload, "open"),
     [initialPayload],
   );
   const [state, formAction, pending] = useActionState<
