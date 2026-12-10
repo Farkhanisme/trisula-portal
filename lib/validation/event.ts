@@ -10,6 +10,10 @@ import {
   files,
   organizer_members,
 } from "../db/schema";
+import {
+  parseRegistrationScope,
+  type RegistrationScope,
+} from "../registration/scope";
 
 export const EVENT_LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const EVENT_LOGO_MIME_TYPES = new Set([
@@ -175,6 +179,7 @@ export type CreateEventInput = {
   feePerEntry?: number;
   timezone?: string;
   recommendationLetterRequired?: boolean;
+  registrationScope?: RegistrationScope;
   db?: Db;
 };
 
@@ -217,6 +222,8 @@ export async function createEvent(
     contact_phone: input.contactPhone?.trim() || null,
     rules_text: input.rulesText?.trim() || null,
     fee_per_entry: input.feePerEntry ?? 0,
+    registration_scope:
+      parseRegistrationScope(input.registrationScope) ?? "open",
     recommendation_letter_required: input.recommendationLetterRequired ? 1 : 0,
     created_at: now,
     updated_at: now,

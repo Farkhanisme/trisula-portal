@@ -15,7 +15,6 @@ const e2eEnv = {
 
 export default defineConfig({
   testDir: "./e2e",
-  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   workers: 1,
   // The Next dev server can briefly suspend/stall requests late in the full
@@ -35,7 +34,10 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: "bun run dev --port 3100",
+      // Seed/migrate the E2E database before Next starts. Playwright waits
+      // for the webServer `url` before running globalSetup, so putting this
+      // in globalSetup deadlocks on a database-dependent homepage.
+      command: "bun e2e/prepare-db.ts && bun run dev --port 3100",
       url: "http://127.0.0.1:3100",
       reuseExistingServer: false,
       timeout: 120_000,

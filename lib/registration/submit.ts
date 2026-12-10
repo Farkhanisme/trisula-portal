@@ -23,6 +23,10 @@ import {
   type ProposalEntry,
 } from "./eligibility";
 import { isRecommendationLetterUsable } from "./letter";
+import {
+  parseRegistrationScope,
+  type RegistrationScope,
+} from "./scope";
 
 export class RegistrationValidationError extends Error {
   errors: EligibilityError[];
@@ -312,11 +316,24 @@ export function validateAthletes(
  */
 export function assertSelectionsHaveEntries(
   athletes: AthleteSelection[],
+  scope: RegistrationScope,
 ): void {
-  if (
-    athletes.length === 0 ||
-    athletes.some((selection) => selection.entries.length === 0)
-  ) {
+  const teamMemberIds = new Set<string>();
+  for (const selection of athletes) {
+    for (const entry of selection.entries) {
+      if (entry.discipline === "seni") {
+        for (const id of entry.participantIds) teamMemberIds.add(id);
+      }
+    }
+  }
+
+  const invalid = athletes.filter(
+    (selection) =>
+      selection.entries.length === 0 &&
+      (scope === "open" || !teamMemberIds.has(selection.athleteId)),
+  );
+
+  if (athletes.length === 0 || invalid.length > 0) {
     throw new RegistrationValidationError([
       {
         code: "ENTRY_KOSONG",
@@ -330,7 +347,25 @@ export function planEntries(
   config: LoadedConfig,
   athletes: AthleteSelection[],
 ): PlannedRegistration[] {
-  return athletes.map((selection) => {
+  const scope =
+    parseRegistrationScope(config.event.registration_scope) ?? "open";
+  const teamParticipantIds = new Set<string>();
+  for (const selection of athletes) {
+    for (const entry of selection.entries) {
+      if (entry.discipline === "seni") {
+        for (const id of entry.participantIds) teamParticipantIds.add(id);
+      }
+    }
+  }
+
+  return athletes
+    .filter(
+      (selection) =>
+        selection.entries.length > 0 ||
+        scope !== "single_entry" ||
+        !teamParticipantIds.has(selection.athleteId),
+    )
+    .map((selection) => {
     const athlete = config.athleteById.get(selection.athleteId);
     if (!athlete) {
       throw new RegistrationValidationError([
@@ -493,12 +528,57 @@ export async function assertClaimsAvailable(
       .map((claim) => `${claim.nik}:${claim.scope_key}`),
   );
 
-  return proposed
+  const errors: EligibilityError[] = proposed
     .filter((item) => taken.has(`${item.nik}:${item.scopeKey}`))
     .map((item) => ({
       code: "KLAIM_NIK_TERPAKAI",
       message: `NIK ${item.nik} sudah terdaftar pada kategori ini`,
     }));
+
+  const scope =
+    parseRegistrationScope(config.event.registration_scope) ?? "open";
+
+  if (scope === "single_entry") {
+    const activeClaims = await db
+      .select({
+        nik: event_athlete_claims.nik,
+        entryId: event_athlete_claims.registration_entry_id,
+      })
+      .from(event_athlete_claims)
+      .innerJoin(
+        registration_entries,
+        eq(event_athlete_claims.registration_entry_id, registration_entries.id),
+      )
+      .innerJoin(
+        registrations,
+        eq(registration_entries.registration_id, registrations.id),
+      )
+      .innerJoin(submissions, eq(registrations.submission_id, submissions.id))
+      .where(
+        and(
+          eq(event_athlete_claims.event_id, config.event.id),
+          inArray(event_athlete_claims.nik, niks),
+          inArray(submissions.status, ["submitted", "verified", "completed"]),
+        ),
+      );
+
+    const claimed = new Set(
+      activeClaims
+        .filter((claim) => !exclude.has(claim.entryId))
+        .map((claim) => claim.nik),
+    );
+    const proposedNiks = new Set(proposed.map((item) => item.nik));
+
+    for (const nik of claimed) {
+      if (!proposedNiks.has(nik)) continue;
+      errors.push({
+        code: "SATU_ENTRI_SAJA",
+        message: "Atlet hanya boleh terdaftar di satu kategori pada event ini",
+      });
+    }
+  }
+
+  return errors;
 }
 
 function submissionStatements(
@@ -568,9 +648,13 @@ export function assertEligibility(
   athletes: AthleteSelection[],
   claimErrors: EligibilityError[],
 ): void {
+  const registrationScope =
+    parseRegistrationScope(config.event.registration_scope) ?? "open";
+
   const result = evaluateSelection({
     event: { id: config.event.id },
     seniMode: config.event.seni_mode === "multiple" ? "multiple" : "single",
+    registrationScope,
     entries: proposals(athletes),
     athletes: [...config.athleteById.values()].map((athlete) => ({
       id: athlete.id,
@@ -595,11 +679,15 @@ export function assertEligibility(
   });
 
   if (!result.ok) {
-    if (
-      claimErrors.length > 0 ||
-      result.errors.some((error) => error.code === "KLAIM_NIK_TERPAKAI")
-    ) {
-      throw new RegistrationClaimError(claimErrors[0]?.message);
+    const conflictingClaims = claimErrors.filter(
+      (error) => error.code === "KLAIM_NIK_TERPAKAI",
+    );
+
+    if (conflictingClaims.length > 0) {
+      throw new RegistrationClaimError(conflictingClaims[0]?.message);
+    }
+    if (claimErrors.length > 0) {
+      throw new RegistrationValidationError(claimErrors);
     }
     throw new RegistrationValidationError(result.errors);
   }
@@ -741,7 +829,10 @@ export async function submitRegistration(
   const config = await loadConfig(input.userId, input.eventId, db);
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
-  assertSelectionsHaveEntries(input.athletes);
+  assertSelectionsHaveEntries(
+    input.athletes,
+    parseRegistrationScope(config.event.registration_scope) ?? "open",
+  );
 
   const plan = planEntries(config, input.athletes);
   assertQuota(config, plan);

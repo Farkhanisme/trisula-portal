@@ -6,6 +6,7 @@ import {
   createSeniCategoryAction,
   createTandingClassAction,
   deactivateAgeCategoryAction,
+  setRegistrationScopeAction,
   setSeniModeAction,
   updateAgeCategoryAction,
   updateSeniCategoryAction,
@@ -20,9 +21,12 @@ import {
   event_tanding_classes,
   events,
 } from "@/lib/db/schema";
+import { registrationScopeLabel } from "@/lib/registration/scope";
+import { isFrozen } from "@/lib/validation/config";
 
 const ERROR_MESSAGES: Record<string, string> = {
-  frozen: "Konfigurasi sudah dibekukan; rename dan seni_mode tidak bisa diubah.",
+  frozen:
+    "Konfigurasi sudah dibekukan; rename, seni_mode, dan cakupan pendaftaran tidak bisa diubah.",
   duplikat: "Kombinasi kategori seni sudah ada.",
   validasi: "Konfigurasi tidak valid. Periksa isian.",
   akses: "Anda tidak berhak mengubah konfigurasi event ini.",
@@ -76,6 +80,8 @@ export default async function EventConfigPage({
   ]);
 
   const readOnly = context.isSupport;
+  const frozen = await isFrozen(event, db);
+  const locked = readOnly || frozen;
   const activeCategories = ageCategories.filter((row) => row.is_active === 1);
   const categoryName = new Map(ageCategories.map((row) => [row.id, row.name]));
 
@@ -104,13 +110,20 @@ export default async function EventConfigPage({
         </Alert>
       ) : null}
 
+      {frozen && !readOnly ? (
+        <Alert tone="info">
+          Konfigurasi sudah dibekukan setelah pengajuan pertama. Mode seni dan
+          cakupan pendaftaran hanya bisa dilihat.
+        </Alert>
+      ) : null}
+
       <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
         <h2 className="text-lg font-semibold text-foreground">Mode seni</h2>
         <p className="text-sm text-muted">
           Single: maksimal satu entri seni per atlet. Multiple: satu per
           kategori. Tidak bisa diubah setelah pengajuan pertama.
         </p>
-        {readOnly ? (
+        {locked ? (
           <p className="text-sm text-muted">{event.seni_mode}</p>
         ) : (
           <form action={setSeniModeAction} className="flex items-end gap-2">
@@ -130,6 +143,40 @@ export default async function EventConfigPage({
             </label>
             <Button size="sm" type="submit">
               Simpan mode
+            </Button>
+          </form>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-lg font-semibold text-foreground">
+          Cakupan pendaftaran
+        </h2>
+        <p className="text-sm text-muted">
+          Bebas lintas kategori: atlet boleh ikut tanding dan seni sekaligus.
+          Satu entri per atlet: atlet hanya boleh terdaftar di satu kelas tanding
+          atau satu kategori seni. Tidak bisa diubah setelah pengajuan pertama.
+        </p>
+        {locked ? (
+          <p className="text-sm text-muted">
+            {registrationScopeLabel(event.registration_scope)}
+          </p>
+        ) : (
+          <form action={setRegistrationScopeAction} className="flex items-end gap-2">
+            <input name="event_id" type="hidden" value={id} />
+            <label className="space-y-1 text-xs text-muted">
+              <span className="block font-medium text-foreground">Cakupan</span>
+              <select
+                className={inputClass}
+                defaultValue={event.registration_scope}
+                name="registration_scope"
+              >
+                <option value="open">Bebas lintas kategori</option>
+                <option value="single_entry">Hanya satu entri per atlet</option>
+              </select>
+            </label>
+            <Button size="sm" type="submit">
+              Simpan cakupan
             </Button>
           </form>
         )}

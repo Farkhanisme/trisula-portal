@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `registration_scope` text DEFAULT 'open' NOT NULL;

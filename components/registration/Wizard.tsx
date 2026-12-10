@@ -15,6 +15,12 @@ import {
   Stepper,
 } from "@/components/ui";
 import type { AthleteSelection } from "@/lib/registration/submit";
+import type { RegistrationScope } from "@/lib/registration/scope";
+import {
+  emptyState,
+  stateFromPayload,
+  type AthleteState,
+} from "@/lib/registration/wizard-state";
 
 export type WizardAthlete = {
   id: string;
@@ -42,6 +48,7 @@ type WizardProps = {
   eventName: string;
   feePerEntry: number;
   seniMode: "single" | "multiple";
+  registrationScope: RegistrationScope;
   athletes: WizardAthlete[];
   classes: WizardClass[];
   seniCategories: WizardSeni[];
@@ -54,56 +61,8 @@ type WizardProps = {
   existingRecommendationLetter?: boolean;
 };
 
-type AthleteState = {
-  kontingen: string;
-  pelatih: string;
-  noPelatih: string;
-  tandingClassId: string;
-  seni: Record<string, string[]>;
-};
-
-function emptyState(): AthleteState {
-  return {
-    kontingen: "",
-    pelatih: "",
-    noPelatih: "",
-    tandingClassId: "",
-    seni: {},
-  };
-}
-
 function remaining(quota: number | null, used: number): string {
   return quota == null ? "Tanpa batas" : String(Math.max(quota - used, 0));
-}
-
-function stateFromPayload(payload: AthleteSelection[] | undefined): {
-  ids: string[];
-  details: Record<string, AthleteState>;
-} {
-  const ids: string[] = [];
-  const details: Record<string, AthleteState> = {};
-
-  for (const selection of payload ?? []) {
-    ids.push(selection.athleteId);
-    const state = emptyState();
-    state.kontingen = selection.kontingen ?? "";
-    state.pelatih = selection.pelatih ?? "";
-    state.noPelatih = selection.noPelatih ?? "";
-
-    for (const entry of selection.entries) {
-      if (entry.discipline === "tanding") {
-        state.tandingClassId = entry.classId;
-      } else {
-        state.seni[entry.seniCategoryId] = entry.participantIds.filter(
-          (id) => id !== selection.athleteId,
-        );
-      }
-    }
-
-    details[selection.athleteId] = state;
-  }
-
-  return { ids, details };
 }
 
 export function Wizard({
@@ -111,6 +70,7 @@ export function Wizard({
   eventName,
   feePerEntry,
   seniMode,
+  registrationScope,
   athletes,
   classes,
   seniCategories,
@@ -124,8 +84,8 @@ export function Wizard({
 }: WizardProps) {
   const isEdit = mode === "edit";
   const initial = useMemo(
-    () => stateFromPayload(initialPayload),
-    [initialPayload],
+    () => stateFromPayload(initialPayload, registrationScope),
+    [initialPayload, registrationScope],
   );
   const [state, formAction, pending] = useActionState<
     RegistrationActionState,
@@ -142,6 +102,40 @@ export function Wizard({
   const selected = athletes.filter((athlete) =>
     selectedIds.includes(athlete.id),
   );
+
+  function singleValue(detail: AthleteState): string {
+    if (detail.tandingClassId) return `tanding:${detail.tandingClassId}`;
+    const seniId = Object.keys(detail.seni)[0];
+    return seniId ? `seni:${seniId}` : "";
+  }
+
+  function setSingleEntry(id: string, value: string) {
+    if (!value) {
+      patchDetail(id, { tandingClassId: "", seni: {} });
+      return;
+    }
+    const [kind, categoryId] = value.split(":");
+    if (kind === "tanding") {
+      patchDetail(id, { tandingClassId: categoryId, seni: {} });
+      return;
+    }
+    patchDetail(id, { tandingClassId: "", seni: { [categoryId]: [] } });
+  }
+
+  const membership = new Map<
+    string,
+    { ownerId: string; categoryId: string }
+  >();
+  if (registrationScope === "single_entry") {
+    for (const [ownerId, detail] of Object.entries(details)) {
+      if (!selectedIds.includes(ownerId)) continue;
+      for (const [categoryId, memberIds] of Object.entries(detail.seni)) {
+        for (const memberId of memberIds) {
+          membership.set(memberId, { ownerId, categoryId });
+        }
+      }
+    }
+  }
 
   function toggleAthlete(id: string) {
     setSelectedIds((current) => {
@@ -266,6 +260,13 @@ export function Wizard({
 
       {state?.error ? <Alert tone="danger">{state.error}</Alert> : null}
 
+      {initial.trimmed ? (
+        <Alert tone="warning">
+          Pilihan sebelumnya melebihi aturan satu entri per atlet. Hanya entri
+          pertama yang dipertahankan; periksa kembali sebelum mengajukan.
+        </Alert>
+      ) : null}
+
       {step === 1 ? (
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
           <h2 className="text-lg font-semibold">Pilih atlet</h2>
@@ -327,6 +328,13 @@ export function Wizard({
 
       {step === 2 ? (
         <section className="space-y-5">
+          {registrationScope === "single_entry" ? (
+            <Alert tone="warning">
+              Event ini hanya mengizinkan satu kategori per atlet. Keikutsertaan
+              sebagai anggota tim seni juga dihitung sebagai entri atlet
+              tersebut.
+            </Alert>
+          ) : null}
           {selected.map((athlete) => {
             const detail = details[athlete.id] ?? emptyState();
             const athleteClasses = classes.filter(
@@ -335,6 +343,23 @@ export function Wizard({
             const athleteSeni = seniCategories.filter(
               (item) => item.jenkel === athlete.jenkel,
             );
+            const membershipInfo = membership.get(athlete.id);
+            const owner = membershipInfo
+              ? athletes.find((item) => item.id === membershipInfo.ownerId)
+              : undefined;
+            const memberCategory = membershipInfo
+              ? seniCategories.find(
+                  (item) => item.id === membershipInfo.categoryId,
+                )
+              : undefined;
+            const isPureTeamMember =
+              registrationScope === "single_entry" &&
+              Boolean(membershipInfo) &&
+              singleValue(detail) === "";
+            const singleSeniId = Object.keys(detail.seni)[0] ?? "";
+            const singleSeni = singleSeniId
+              ? athleteSeni.find((item) => item.id === singleSeniId)
+              : undefined;
 
             return (
               <details
@@ -350,6 +375,7 @@ export function Wizard({
                 </summary>
                 <div className="space-y-4 px-5 pb-5">
 
+                {isPureTeamMember ? null : (
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className="space-y-1 text-xs text-foreground">
                     <span className="block font-medium">Kontingen</span>
@@ -390,110 +416,223 @@ export function Wizard({
                     />
                   </label>
                 </div>
+                )}
 
-                <label className="block space-y-1 text-xs text-foreground">
-                  <span className="block font-medium">
-                    Kelas tanding (maksimal satu)
-                  </span>
-                  <select
-                    className={selectClasses}
-                    onChange={(event) =>
-                      patchDetail(athlete.id, {
-                        tandingClassId: event.target.value,
-                      })
-                    }
-                    value={detail.tandingClassId}
-                  >
-                    <option value="">Tidak ikut tanding</option>
-                    {athleteClasses.map((sportClass) => (
-                      <option key={sportClass.id} value={sportClass.id}>
-                        {sportClass.ageCategory} · {sportClass.name} (sisa{" "}
-                        {remaining(sportClass.quota, sportClass.used)})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-foreground">
-                    Kategori seni{" "}
-                    {seniMode === "single"
-                      ? "(maksimal satu total)"
-                      : "(maksimal satu per kategori)"}
+                {isPureTeamMember ? (
+                  <p className="text-sm text-muted">
+                    Terdaftar sebagai anggota tim {memberCategory?.name} milik{" "}
+                    {owner?.nama}.
                   </p>
-                  {athleteSeni.length === 0 ? (
-                    <p className="text-xs text-muted">
-                      Tidak ada kategori seni untuk jenkel ini.
-                    </p>
-                  ) : (
-                    athleteSeni.map((category) => {
-                      const checked = Boolean(detail.seni[category.id]);
-                      const others = selected.filter(
-                        (item) =>
-                          item.id !== athlete.id &&
-                          item.jenkel === athlete.jenkel,
-                      );
+                ) : registrationScope === "single_entry" ? (
+                  <div className="space-y-3">
+                    <label className="block space-y-1 text-xs text-foreground">
+                      <span className="block font-medium">Kategori</span>
+                      <select
+                        aria-label="Pilih satu kategori"
+                        className={selectClasses}
+                        onChange={(event) =>
+                          setSingleEntry(athlete.id, event.target.value)
+                        }
+                        value={singleValue(detail)}
+                      >
+                        <option value="">Pilih kategori</option>
+                        {athleteClasses.map((sportClass) => (
+                          <option
+                            key={`tanding-${sportClass.id}`}
+                            value={`tanding:${sportClass.id}`}
+                          >
+                            Tanding · {sportClass.ageCategory} ·{" "}
+                            {sportClass.name} (sisa{" "}
+                            {remaining(sportClass.quota, sportClass.used)})
+                          </option>
+                        ))}
+                        {athleteSeni.map((category) => (
+                          <option
+                            key={`seni-${category.id}`}
+                            value={`seni:${category.id}`}
+                          >
+                            Seni · {category.ageCategory} · {category.name} ·{" "}
+                            {category.kategoriSeni}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
 
-                      return (
-                        <div
-                          className="space-y-2 rounded-xl border border-border bg-surface-2 p-3"
-                          key={category.id}
-                        >
-                          <label className="flex items-center gap-2 text-sm text-foreground">
-                            <input
-                              checked={checked}
-                              className="h-5 w-5 shrink-0"
-                              onChange={() =>
-                                toggleSeni(athlete.id, category.id)
-                              }
-                              type="checkbox"
-                            />
-                            {category.ageCategory} · {category.name} ·{" "}
-                            {category.kategoriSeni} (tim {category.teamSize},
-                            sisa {remaining(category.quota, category.used)})
-                          </label>
+                    {singleSeni && singleSeni.teamSize > 1 ? (
+                      <div className="space-y-1 rounded-xl border border-border bg-surface-2 p-3">
+                        <p className="text-xs text-muted">
+                          Pilih {singleSeni.teamSize - 1} anggota lain:
+                        </p>
+                        {selected
+                          .filter(
+                            (item) =>
+                              item.id !== athlete.id &&
+                              item.jenkel === athlete.jenkel,
+                          )
+                          .map((member) => {
+                            const current = detail.seni[singleSeniId] ?? [];
+                            const checked = current.includes(member.id);
+                            const memberDetail =
+                              details[member.id] ?? emptyState();
+                            const hasOwnEntry =
+                              singleValue(memberDetail) !== "";
+                            const otherMembership = membership.get(member.id);
+                            const inOtherTeam = Boolean(
+                              otherMembership &&
+                                !(
+                                  otherMembership.ownerId === athlete.id &&
+                                  otherMembership.categoryId === singleSeniId
+                                ),
+                            );
+                            const disabled =
+                              !checked && (hasOwnEntry || inOtherTeam);
 
-                          {checked && category.teamSize > 1 ? (
-                            <div className="ml-6 space-y-1">
-                              <p className="text-xs text-muted">
-                                Pilih {category.teamSize - 1} anggota lain:
-                              </p>
-                              {others.map((member) => (
-                                <label
-                                  className="flex items-center gap-2 text-xs text-muted"
-                                  key={member.id}
-                                >
-                                  <input
-                                    checked={(
-                                      detail.seni[category.id] ?? []
-                                    ).includes(member.id)}
-                                    className="h-5 w-5 shrink-0"
-                                    onChange={(event) => {
-                                      const current =
-                                        detail.seni[category.id] ?? [];
-                                      const next = event.target.checked
-                                        ? [...current, member.id]
-                                        : current.filter(
-                                            (id) => id !== member.id,
+                            return (
+                              <label
+                                className={`flex items-center gap-2 text-xs text-muted ${
+                                  disabled ? "opacity-60" : ""
+                                }`}
+                                key={member.id}
+                              >
+                                <input
+                                  checked={checked}
+                                  className="h-5 w-5 shrink-0"
+                                  disabled={disabled}
+                                  onChange={(event) => {
+                                    const next = event.target.checked
+                                      ? [...current, member.id]
+                                      : current.filter(
+                                          (id) => id !== member.id,
+                                        );
+                                    setTeamMembers(
+                                      athlete.id,
+                                      singleSeniId,
+                                      next,
+                                    );
+                                  }}
+                                  type="checkbox"
+                                />
+                                {member.nama}
+                                {!checked && hasOwnEntry
+                                  ? " · kosongkan kategorinya dulu"
+                                  : ""}
+                                {!checked && !hasOwnEntry && inOtherTeam
+                                  ? " · sudah masuk tim lain"
+                                  : ""}
+                              </label>
+                            );
+                          })}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <>
+                    <label className="block space-y-1 text-xs text-foreground">
+                      <span className="block font-medium">
+                        Kelas tanding (maksimal satu)
+                      </span>
+                      <select
+                        className={selectClasses}
+                        onChange={(event) =>
+                          patchDetail(athlete.id, {
+                            tandingClassId: event.target.value,
+                          })
+                        }
+                        value={detail.tandingClassId}
+                      >
+                        <option value="">Tidak ikut tanding</option>
+                        {athleteClasses.map((sportClass) => (
+                          <option key={sportClass.id} value={sportClass.id}>
+                            {sportClass.ageCategory} · {sportClass.name} (sisa{" "}
+                            {remaining(sportClass.quota, sportClass.used)})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-foreground">
+                        Kategori seni{" "}
+                        {seniMode === "single"
+                          ? "(maksimal satu total)"
+                          : "(maksimal satu per kategori)"}
+                      </p>
+                      {athleteSeni.length === 0 ? (
+                        <p className="text-xs text-muted">
+                          Tidak ada kategori seni untuk jenkel ini.
+                        </p>
+                      ) : (
+                        athleteSeni.map((category) => {
+                          const checked = Boolean(detail.seni[category.id]);
+                          const others = selected.filter(
+                            (item) =>
+                              item.id !== athlete.id &&
+                              item.jenkel === athlete.jenkel,
+                          );
+
+                          return (
+                            <div
+                              className="space-y-2 rounded-xl border border-border bg-surface-2 p-3"
+                              key={category.id}
+                            >
+                              <label className="flex items-center gap-2 text-sm text-foreground">
+                                <input
+                                  checked={checked}
+                                  className="h-5 w-5 shrink-0"
+                                  onChange={() =>
+                                    toggleSeni(athlete.id, category.id)
+                                  }
+                                  type="checkbox"
+                                />
+                                {category.ageCategory} · {category.name} ·{" "}
+                                {category.kategoriSeni} (tim{" "}
+                                {category.teamSize}, sisa{" "}
+                                {remaining(category.quota, category.used)})
+                              </label>
+
+                              {checked && category.teamSize > 1 ? (
+                                <div className="ml-6 space-y-1">
+                                  <p className="text-xs text-muted">
+                                    Pilih {category.teamSize - 1} anggota lain:
+                                  </p>
+                                  {others.map((member) => (
+                                    <label
+                                      className="flex items-center gap-2 text-xs text-muted"
+                                      key={member.id}
+                                    >
+                                      <input
+                                        checked={(
+                                          detail.seni[category.id] ?? []
+                                        ).includes(member.id)}
+                                        className="h-5 w-5 shrink-0"
+                                        onChange={(event) => {
+                                          const current =
+                                            detail.seni[category.id] ?? [];
+                                          const next = event.target.checked
+                                            ? [...current, member.id]
+                                            : current.filter(
+                                                (id) => id !== member.id,
+                                              );
+                                          setTeamMembers(
+                                            athlete.id,
+                                            category.id,
+                                            next,
                                           );
-                                      setTeamMembers(
-                                        athlete.id,
-                                        category.id,
-                                        next,
-                                      );
-                                    }}
-                                    type="checkbox"
-                                  />
-                                  {member.nama}
-                                </label>
-                              ))}
+                                        }}
+                                        type="checkbox"
+                                      />
+                                      {member.nama}
+                                    </label>
+                                  ))}
+                                </div>
+                              ) : null}
                             </div>
-                          ) : null}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </>
+                )}
                 </div>
               </details>
             );

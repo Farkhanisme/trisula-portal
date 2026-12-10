@@ -148,6 +148,18 @@ describe("event", () => {
     expect(row.name).toBe("Kejuaraan Trisula");
   });
 
+  test("createEvent menyimpan cakupan pendaftaran", async () => {
+    const created = await create({ registrationScope: "single_entry" });
+    const row = await event(created.eventId);
+    expect(row.registration_scope).toBe("single_entry");
+  });
+
+  test("createEvent default cakupan open", async () => {
+    const created = await create();
+    const row = await event(created.eventId);
+    expect(row.registration_scope).toBe("open");
+  });
+
   test("updateEvent mengganti slug ke yang sudah dipakai ditolak", async () => {
     const first = await create();
     const second = await create();

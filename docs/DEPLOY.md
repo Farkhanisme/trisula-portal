@@ -27,6 +27,13 @@ Catatan:
 - Bot hanya admin di dua channel. Pisahkan bukti bayar dan arsip backup.
 - `APP_SECRET` yang dirotasi mematikan semua sesi dukungan aktif.
 - `TELEGRAM_API_BASE` tidak dipakai di produksi.
+- **Scope environment:** pilih **All Environments** (Production, Preview,
+  Development) untuk tujuh variabel wajib. `lib/env.ts` memvalidasi ketujuhnya
+  saat request pertama, jadi deployment **Preview** akan gagal 500
+  (`ZodError: expected string, received undefined`) bila variabel hanya
+  di-scope ke Production.
+- Preview boleh memakai database Turso terpisah, tetapi jalankan migrasi
+  `0001`–`0005` ke database itu bila dipakai.
 
 ## 2. Region
 
@@ -37,21 +44,42 @@ Deploy pada region `sin1` (Singapura) agar dekat dengan Turso dan pengguna.
 Jalankan migrasi dari mesin dengan secret produksi **sebelum** men-deploy kode:
 
 ```bash
+# drizzle-kit membaca TURSO_DATABASE_URL/TURSO_AUTH_TOKEN dari environment.
+# .env.local tidak dimuat otomatis oleh drizzle-kit, jadi ekspor dulu:
+set -a; . ./.env.local; set +a
+
 bun run db:migrate
 # sama dengan: bunx drizzle-kit migrate
 ```
 
-Journal migrasi kini memuat ketiga berkas:
+Journal migrasi kini memuat lima berkas:
 
 - `0001_init.sql` — skema awal.
 - `0002_quota_triggers.sql` — trigger kuota (memakai `CREATE TRIGGER IF NOT EXISTS`
   sehingga aman dijalankan ulang).
 - `0003_recommendation_letter.sql` — kolom `recommendation_letter_required`,
   `team_name`, dan `recommendation_file_id`.
+- `0004_event_poster.sql` — kolom `events.poster_file_id`.
+- `0005_bored_patriot.sql` — kolom `events.registration_scope` untuk cakupan
+  pendaftaran (`open` atau `single_entry`).
 
 Jika database sudah pernah dibuat sebelum penambahan journal `0002`, trigger
 tetap akan dibuat saat `drizzle-kit migrate` dijalankan (tidak error karena
-`IF NOT EXISTS`). Seed admin awal (opsional) sekali:
+`IF NOT EXISTS`).
+
+Setelah migrasi, verifikasi:
+
+1. `__drizzle_migrations` bertambah sesuai jumlah berkas baru (total lima baris
+   untuk instalasi baru).
+2. Kolom baru tersedia:
+
+   ```sql
+   SELECT poster_file_id, registration_scope FROM events LIMIT 1;
+   ```
+
+3. Halaman `/` dan `/event` mengembalikan HTTP 200 (bukan 500).
+
+Seed admin awal (opsional) sekali:
 
 ```bash
 bun run seed:admin

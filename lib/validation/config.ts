@@ -10,6 +10,10 @@ import {
   organizer_members,
   submissions,
 } from "../db/schema";
+import {
+  parseRegistrationScope,
+  type RegistrationScope,
+} from "../registration/scope";
 
 export class EventConfigForbiddenError extends Error {
   constructor(message = "Anda bukan anggota penyelenggara event ini") {
@@ -95,7 +99,7 @@ async function loadEventForActor(
   return { event, role: membership.role };
 }
 
-async function isFrozen(
+export async function isFrozen(
   event: typeof events.$inferSelect,
   db: Db,
 ): Promise<boolean> {
@@ -120,7 +124,7 @@ async function isFrozen(
 export type ConfigPatch = {
   actorUserId: string;
   db?: Db;
-  type: "create" | "update" | "deactivate" | "seni_mode";
+  type: "create" | "update" | "deactivate" | "seni_mode" | "registration_scope";
   entity: "age_category" | "tanding_class" | "seni_category" | "event";
   /** True when an existing category/class display name is being changed. */
   nameChanged?: boolean;
@@ -152,6 +156,11 @@ export async function assertConfigMutable(
   if (frozen) {
     if (patch.type === "seni_mode") {
       throw new ConfigFrozenError("seni_mode tidak bisa diubah setelah pengajuan pertama");
+    }
+    if (patch.type === "registration_scope") {
+      throw new ConfigFrozenError(
+        "Cakupan pendaftaran tidak bisa diubah setelah pengajuan pertama",
+      );
     }
     if (patch.type === "update" && patch.nameChanged) {
       throw new ConfigFrozenError(
@@ -736,6 +745,35 @@ export async function setSeniMode(
   const [row] = await db
     .update(events)
     .set({ seni_mode: mode, updated_at: new Date().toISOString() })
+    .where(eq(events.id, eventId))
+    .returning();
+
+  return row;
+}
+export async function setRegistrationScope(
+  eventId: string,
+  scope: RegistrationScope,
+  options: ActorOptions,
+) {
+  if (parseRegistrationScope(scope) === null) {
+    throw new ConfigValidationError("Cakupan pendaftaran tidak dikenal");
+  }
+
+  const db = options.db ?? getDb();
+  const { event } = await assertConfigMutable(eventId, {
+    actorUserId: options.actorUserId,
+    type: "registration_scope",
+    entity: "event",
+    db,
+  });
+
+  if (event.registration_scope === scope) {
+    return event;
+  }
+
+  const [row] = await db
+    .update(events)
+    .set({ registration_scope: scope, updated_at: new Date().toISOString() })
     .where(eq(events.id, eventId))
     .returning();
 

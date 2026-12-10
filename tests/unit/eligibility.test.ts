@@ -29,6 +29,7 @@ function evaluate(
   return evaluateSelection({
     event: { id: "e1" },
     seniMode: "single",
+    registrationScope: "open",
     athletes,
     classes,
     seniCategories,
@@ -210,6 +211,84 @@ describe("kelayakan pendaftaran", () => {
       ],
     });
 
+    expect(result.ok).toBe(true);
+  });
+
+  test("single_entry menolak tanding + seni pada atlet yang sama", () => {
+    const result = evaluate({
+      registrationScope: "single_entry",
+      entries: [
+        { discipline: "tanding", athleteId: "a1", classId: "c1" },
+        {
+          discipline: "seni",
+          athleteId: "a1",
+          seniCategoryId: "s1",
+          participantIds: ["a1"],
+        },
+      ],
+    });
+    expect(codes(result)).toContain("SATU_ENTRI_SAJA");
+  });
+
+  test("single_entry menolak dua kategori seni walau seniMode multiple", () => {
+    const result = evaluate({
+      registrationScope: "single_entry",
+      seniMode: "multiple",
+      entries: [
+        {
+          discipline: "seni",
+          athleteId: "a1",
+          seniCategoryId: "s1",
+          participantIds: ["a1"],
+        },
+        {
+          discipline: "seni",
+          athleteId: "a1",
+          seniCategoryId: "s2",
+          participantIds: ["a1", "a2"],
+        },
+      ],
+    });
+    expect(codes(result)).toContain("SATU_ENTRI_SAJA");
+  });
+
+  test("single_entry menolak anggota tim yang juga terdaftar tanding", () => {
+    const result = evaluate({
+      registrationScope: "single_entry",
+      entries: [
+        {
+          discipline: "seni",
+          athleteId: "a1",
+          seniCategoryId: "s2",
+          participantIds: ["a1", "a2"],
+        },
+        { discipline: "tanding", athleteId: "a2", classId: "c1" },
+      ],
+    });
+    expect(codes(result)).toContain("SATU_ENTRI_SAJA");
+  });
+
+  test("single_entry mengizinkan tepat satu entri", () => {
+    const result = evaluate({
+      registrationScope: "single_entry",
+      entries: [{ discipline: "tanding", athleteId: "a1", classId: "c1" }],
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  test("open tetap meloloskan tanding + seni", () => {
+    const result = evaluate({
+      registrationScope: "open",
+      entries: [
+        { discipline: "tanding", athleteId: "a1", classId: "c1" },
+        {
+          discipline: "seni",
+          athleteId: "a1",
+          seniCategoryId: "s1",
+          participantIds: ["a1"],
+        },
+      ],
+    });
     expect(result.ok).toBe(true);
   });
 });

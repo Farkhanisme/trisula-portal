@@ -13,13 +13,14 @@ import {
   createSeniCategory,
   createTandingClass,
   deactivateAgeCategory,
+  setRegistrationScope,
   setSeniMode,
   updateAgeCategory,
   updateSeniCategory,
   updateTandingClass,
 } from "../lib/validation/config";
+import type { RegistrationScope } from "../lib/registration/scope";
 import type { SeniMode } from "../lib/validation/config";
-
 function field(formData: FormData, key: string): string {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim() : "";
@@ -242,6 +243,27 @@ export async function setSeniModeAction(formData: FormData): Promise<void> {
 
   try {
     await setSeniMode(eventId, mode, { actorUserId: context.user.id });
+  } catch (error) {
+    mapError(error, path);
+  }
+
+  revalidatePath(path);
+  redirect(`${path}?saved=1`);
+}
+export async function setRegistrationScopeAction(
+  formData: FormData,
+): Promise<void> {
+  const eventId = field(formData, "event_id");
+  const path = basePath(eventId);
+  const context = await guard(path);
+  if (!eventId) redirect("/org/event");
+
+  const scope = field(formData, "registration_scope") as RegistrationScope;
+
+  try {
+    await setRegistrationScope(eventId, scope, {
+      actorUserId: context.user.id,
+    });
   } catch (error) {
     mapError(error, path);
   }

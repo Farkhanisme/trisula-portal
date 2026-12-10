@@ -20,6 +20,7 @@ import {
 import {
   RegistrationClaimError,
   RegistrationQuotaError,
+  RegistrationValidationError,
   saveDraft,
   submitRegistration,
   type AthleteSelection,
@@ -198,6 +199,13 @@ async function submit(athletes: AthleteSelection[], userId = "u1") {
     now: new Date(NOW),
     db,
   });
+}
+
+async function setScope(scope: string) {
+  await db
+    .update(events)
+    .set({ registration_scope: scope })
+    .where(eq(events.id, "e1"));
 }
 
 describe("submit pendaftaran", () => {
@@ -513,5 +521,177 @@ describe("submit pendaftaran", () => {
       .from(submissions)
       .where(eq(submissions.id, result.submissionId));
     expect(submission.recommendation_file_id).toBeNull();
+  });
+
+  test("single_entry mengizinkan anggota tim murni", async () => {
+    await setScope("single_entry");
+    const result = await submit([
+      selection("a1", [
+        {
+          discipline: "seni",
+          seniCategoryId: "s2",
+          participantIds: ["a1", "a2"],
+        },
+      ]),
+      selection("a2", []),
+    ]);
+
+    const rows = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, result.submissionId));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].athlete_profile_id).toBe("a1");
+
+    const claims = await db
+      .select()
+      .from(event_athlete_claims)
+      .where(eq(event_athlete_claims.event_id, "e1"));
+    expect(claims.map((claim) => claim.nik).sort()).toEqual([
+      "1111111111111111",
+      "2222222222222222",
+    ]);
+    expect(claims[0].registration_entry_id).toBe(
+      claims[1].registration_entry_id,
+    );
+  });
+
+  test("single_entry menolak atlet tanpa entri yang bukan anggota tim", async () => {
+    await setScope("single_entry");
+    await expect(
+      submit([
+        selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+        selection("a2", []),
+      ]),
+    ).rejects.toThrow(RegistrationValidationError);
+  });
+
+  test("single_entry menolak atlet dengan tanding dan seni", async () => {
+    await setScope("single_entry");
+    await expect(
+      submit([
+        selection("a1", [
+          { discipline: "tanding", classId: "c1" },
+          {
+            discipline: "seni",
+            seniCategoryId: "s1",
+            participantIds: ["a1"],
+          },
+        ]),
+      ]),
+    ).rejects.toThrow(RegistrationValidationError);
+  });
+
+  test("nilai cakupan tak dikenal diperlakukan open", async () => {
+    await setScope("tidak_dikenal");
+    const result = await submit([
+      selection("a1", [
+        { discipline: "tanding", classId: "c1" },
+        {
+          discipline: "seni",
+          seniCategoryId: "s1",
+          participantIds: ["a1"],
+        },
+      ]),
+    ]);
+    expect(result.submissionId).toBeTruthy();
+  });
+
+  test("single_entry menolak entri kedua lewat pengajuan terpisah", async () => {
+    await setScope("single_entry");
+    await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+    ]);
+
+    await expect(
+      submit([selection("a1", [{ discipline: "tanding", classId: "c4" }])]),
+    ).rejects.toThrow(/satu kategori/i);
+  });
+
+  test("pengajuan rejected tidak mengunci entri baru", async () => {
+    await setScope("single_entry");
+    const first = await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+    ]);
+
+    await db
+      .update(submissions)
+      .set({ status: "rejected" })
+      .where(eq(submissions.id, first.submissionId));
+
+    const second = await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c4" }]),
+    ]);
+    expect(second.submissionId).toBeTruthy();
+  });
+
+  test("single_entry menolak NIK yang sama dari akun lain", async () => {
+    await setScope("single_entry");
+    await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+    ]);
+
+    await db.insert(athlete_profiles).values({
+      id: "a-x",
+      user_id: "u2",
+      nik: "1111111111111111",
+      nama: "Atlet Lintas Akun",
+      jenkel: "Putra",
+      ttl: "Bandung, 04-04-2010",
+      created_at: NOW,
+      updated_at: NOW,
+    });
+
+    await expect(
+      submit(
+        [selection("a-x", [{ discipline: "tanding", classId: "c4" }])],
+        "u2",
+      ),
+    ).rejects.toThrow(/satu kategori/i);
+  });
+
+  test("open tetap membuat baris registrasi untuk anggota tim murni", async () => {
+    await setScope("open");
+    const draft = await saveDraft({
+      userId: "u1",
+      eventId: "e1",
+      athletes: [
+        selection("a1", [
+          {
+            discipline: "seni",
+            seniCategoryId: "s2",
+            participantIds: ["a1", "a2"],
+          },
+        ]),
+        selection("a2", []),
+      ],
+      now: new Date(NOW),
+      db,
+    });
+
+    const rows = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, draft.submissionId));
+    expect(rows.map((row) => row.athlete_profile_id).sort()).toEqual([
+      "a1",
+      "a2",
+    ]);
+  });
+
+  test("open tetap menolak anggota tim murni saat submit", async () => {
+    await setScope("open");
+    await expect(
+      submit([
+        selection("a1", [
+          {
+            discipline: "seni",
+            seniCategoryId: "s2",
+            participantIds: ["a1", "a2"],
+          },
+        ]),
+        selection("a2", []),
+      ]),
+    ).rejects.toThrow(RegistrationValidationError);
   });
 });

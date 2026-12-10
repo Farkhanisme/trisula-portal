@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOrganizerMutation } from "../lib/auth/guards";
 import { assertOrganizerApproved } from "../lib/validation/organizer";
+import { parseRegistrationScope } from "../lib/registration/scope";
 import {
   EventForbiddenError,
   EventLogoError,
@@ -97,6 +98,8 @@ export async function createEventAction(formData: FormData): Promise<void> {
         formData,
         "recommendation_letter_required",
       ),
+      registrationScope:
+        parseRegistrationScope(field(formData, "registration_scope")) ?? "open",
     });
   } catch (error) {
     mapError(error, "/org/event/baru");

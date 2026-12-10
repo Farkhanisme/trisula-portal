@@ -12,6 +12,7 @@ import {
   event_tanding_classes,
 } from "@/lib/db/schema";
 import { getUserSubmissionDetail } from "@/lib/registration/queries";
+import { parseRegistrationScope } from "@/lib/registration/scope";
 import type { AthleteSelection } from "@/lib/registration/submit";
 
 type PageProps = {
@@ -114,6 +115,33 @@ export default async function EditSubmissionPage({ params }: PageProps) {
     }),
   );
 
+  const scope =
+    parseRegistrationScope(detail.event.registration_scope) ?? "open";
+  const registeredAthleteIds = new Set(
+    detail.registrations.map((row) => row.registration.athlete_profile_id),
+  );
+  const teamMembers = new Map<string, AthleteSelection>();
+
+  if (scope === "single_entry") {
+    for (const { entries } of detail.registrations) {
+      for (const { members } of entries) {
+        for (const member of members) {
+          const id = member.athlete_profile_id;
+          if (registeredAthleteIds.has(id) || teamMembers.has(id)) continue;
+          teamMembers.set(id, {
+            athleteId: id,
+            kontingen: null,
+            pelatih: null,
+            noPelatih: null,
+            entries: [],
+          });
+        }
+      }
+    }
+  }
+
+  const wizardPayload = [...initialPayload, ...teamMembers.values()];
+
   return (
     <PageContainer size="wide">
       <div className="space-y-2">
@@ -139,7 +167,7 @@ export default async function EditSubmissionPage({ params }: PageProps) {
         eventName={detail.event.name}
         eventSlug={detail.event.slug}
         feePerEntry={detail.event.fee_per_entry}
-        initialPayload={initialPayload}
+        initialPayload={wizardPayload}
         initialTeamName={detail.submission.team_name}
         existingRecommendationLetter={Boolean(
           detail.submission.recommendation_file_id,
@@ -148,6 +176,7 @@ export default async function EditSubmissionPage({ params }: PageProps) {
         recommendationLetterRequired={
           detail.event.recommendation_letter_required === 1
         }
+        registrationScope={scope}
         seniCategories={wizardSeni}
         seniMode={detail.event.seni_mode === "multiple" ? "multiple" : "single"}
         submissionId={detail.submission.id}
