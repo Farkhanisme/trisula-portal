@@ -1,7 +1,8 @@
 # Design — Cakupan Pendaftaran Event (Bebas Lintas Kategori vs Satu Entri)
 
 **Tanggal:** 2026-12-10
-**Status:** Disetujui (pendekatan A; anggota tim dihitung; event-wide)
+**Status:** Diimplementasikan (2026-12-10)
+**Implementasi:** commit terakhir `b974c77` (wizard satu kategori + E2E); gerbang penuh diverifikasi.
 **Topik:** Penyelenggara mengatur apakah satu atlet boleh terdaftar di lebih dari satu kategori pada satu event
 **Hubungan:** Melengkapi `seni_mode`; memakai pola pembekuan konfigurasi yang sudah ada.
 
