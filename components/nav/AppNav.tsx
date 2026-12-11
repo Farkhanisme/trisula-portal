@@ -22,10 +22,10 @@ type AppNavProps = {
 
 export function AppNav({ links, user }: AppNavProps) {
   return (
-    <header className="relative border-b border-border/80 bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6 sm:py-4">
         <Link className="flex items-center gap-2" href="/">
-          <span className="inline-block h-3 w-3 rotate-45 bg-primary" />
+          <span className="inline-block h-3 w-3 rotate-45 bg-primary shadow-sm" />
           <span className="text-sm font-semibold uppercase tracking-[0.25em] text-foreground">
             Trisula
           </span>
