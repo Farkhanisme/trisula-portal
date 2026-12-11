@@ -54,11 +54,11 @@ export function ShowcaseCard({
       data-testid="showcase-card"
       href={`/event/${event.slug}`}
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-surface-2">
+      <div className="relative aspect-[4/5] max-h-60 overflow-hidden bg-surface-2 sm:max-h-none">
         {event.posterFileId ? (
           <>
             <img
-              alt={`Poster ${event.name}`}
+              alt="Poster event"
               className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
               loading="lazy"
               src={`/api/files/${event.posterFileId}`}

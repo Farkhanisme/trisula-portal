@@ -96,7 +96,7 @@ export default async function HomePage() {
               <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
                 Trisula Navatara
               </p>
-              <h1 className="text-[clamp(2.5rem,6vw,4.25rem)] font-semibold leading-[1.05] tracking-tight">
+              <h1 className="text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-6xl">
                 Portal Pendaftaran
               </h1>
               <p className="max-w-xl text-lg leading-relaxed text-muted">
@@ -207,7 +207,7 @@ export default async function HomePage() {
         </PageContainer>
       </section>
 
-      <PageContainer className="space-y-12 py-12 sm:py-16" size="xwide">
+      <PageContainer className="space-y-12 py-12 sm:py-16" size="wide">
         {spotlight ? (
           <section className="space-y-4" data-testid="event-spotlight">
             <div className="space-y-1">

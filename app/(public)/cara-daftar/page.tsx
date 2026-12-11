@@ -33,48 +33,50 @@ const STEPS = [
 
 export default function HowToRegisterPage() {
   return (
-    <PageContainer className="space-y-8">
-      <div className="space-y-3">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
-          Panduan
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Cara daftar</h1>
-        <p className="text-muted">
-          Alur singkat dari membuat akun sampai pendaftaran diverifikasi
-          penyelenggara.
-        </p>
-      </div>
+    <>
+      <section className="hero-mesh border-b border-border/60">
+        <PageContainer className="space-y-0 py-10 sm:py-12">
+          <div className="space-y-3">
+            <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
+              Panduan
+            </p>
+            <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              Cara daftar
+            </h1>
+            <p className="max-w-2xl text-muted">
+              Alur singkat dari membuat akun sampai pendaftaran diverifikasi
+              penyelenggara.
+            </p>
+          </div>
+        </PageContainer>
+      </section>
 
-      <ol className="space-y-4">
-        {STEPS.map((step, index) => (
-          <li
-            className="flex gap-4 rounded-2xl border border-border bg-surface p-5"
-            key={step.title}
-          >
-            <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-primary-button text-sm font-semibold text-primary-foreground">
-              {index + 1}
-            </span>
-            <div className="space-y-1">
-              <h2 className="font-semibold text-foreground">{step.title}</h2>
-              <p className="text-sm leading-relaxed text-muted">
-                {step.body}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <PageContainer className="space-y-8">
+        <ol className="relative space-y-4 before:absolute before:bottom-8 before:left-[19px] before:top-8 before:w-px before:bg-border">
+          {STEPS.map((step, index) => (
+            <li className="relative flex gap-4" key={step.title}>
+              <span className="relative z-10 flex h-10 w-10 flex-none items-center justify-center rounded-full bg-primary-button text-sm font-semibold text-primary-foreground ring-4 ring-background">
+                {index + 1}
+              </span>
+              <div className="min-w-0 flex-1 rounded-2xl border border-border bg-surface p-5">
+                <h2 className="font-semibold text-foreground">{step.title}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
+                  {step.body}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-      <div className="flex flex-wrap gap-2">
-        <Link className={buttonClasses()} href="/daftar">
-          Buat akun
-        </Link>
-        <Link
-          className={buttonClasses({ variant: "secondary" })}
-          href="/event"
-        >
-          Lihat event
-        </Link>
-      </div>
-    </PageContainer>
+        <div className="flex flex-wrap gap-2">
+          <Link className={buttonClasses()} href="/daftar">
+            Buat akun
+          </Link>
+          <Link className={buttonClasses({ variant: "secondary" })} href="/event">
+            Lihat event
+          </Link>
+        </div>
+      </PageContainer>
+    </>
   );
 }

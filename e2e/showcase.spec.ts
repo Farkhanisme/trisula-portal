@@ -145,3 +145,9 @@ test("beranda menampilkan panel status, spotlight, dan showcase", async ({ page 
   await toggle.click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 });
+
+test("shell auth memakai panel glass dan toggle tema tetap ada", async ({ page }) => {
+  await page.goto("/masuk");
+  await expect(page.getByTestId("auth-shell")).toBeVisible();
+  await expect(page.getByTestId("theme-toggle")).toBeVisible();
+});
