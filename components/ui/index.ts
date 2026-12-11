@@ -13,5 +13,6 @@ export * from "./responsive-table";
 export * from "./select";
 export * from "./showcase-card";
 export * from "./skeleton";
+export * from "./stat-tile";
 export * from "./stepper";
 export * from "./textarea";
