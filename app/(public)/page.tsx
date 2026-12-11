@@ -64,7 +64,6 @@ export default async function HomePage() {
   const stats = [
     { label: "Event publik", value: summary.total },
     { label: "Pendaftaran dibuka", value: summary.open },
-    { label: "Penyelenggara", value: summary.organizers },
   ];
 
   return (
@@ -126,7 +125,7 @@ export default async function HomePage() {
                 </Badge>
               </div>
 
-              <dl className="mt-5 grid grid-cols-3 gap-3">
+              <dl className="mt-5 grid grid-cols-2 gap-3">
                 {stats.map((stat) => (
                   <div key={stat.label}>
                     <dt className="text-xs leading-snug text-muted">
