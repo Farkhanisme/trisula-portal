@@ -225,56 +225,6 @@ function WorkspaceBlock({ workspace }: { workspace: Workspace }) {
   );
 }
 
-function UserActions({
-  user,
-  className,
-  onNavigate,
-}: {
-  user: NavUser | null;
-  className?: string;
-  onNavigate?: () => void;
-}) {
-  if (!user) {
-    return (
-      <div className={["items-center gap-2", className].filter(Boolean).join(" ")}>
-        <Link
-          className="rounded-full px-3 py-1.5 text-sm text-muted transition hover:text-foreground"
-          href="/masuk"
-          onClick={onNavigate}
-        >
-          Masuk
-        </Link>
-        <Link
-          className={buttonClasses({ size: "sm" })}
-          href="/daftar"
-          onClick={onNavigate}
-        >
-          Daftar
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className={["items-center gap-3", className].filter(Boolean).join(" ")}>
-      <div className="text-right">
-        <p className="text-sm font-medium text-foreground">{user.displayName}</p>
-        <p className="text-xs uppercase tracking-wide text-primary-text">
-          {user.roleLabel}
-        </p>
-      </div>
-      <form action={logoutAction}>
-        <button
-          className={buttonClasses({ variant: "secondary", size: "sm" })}
-          type="submit"
-        >
-          Keluar
-        </button>
-      </form>
-    </div>
-  );
-}
-
 export function AppShell({
   area,
   areas,
@@ -334,13 +284,75 @@ export function AppShell({
           current={area}
         />
 
-        <div className="ml-auto flex items-center gap-2">
-          <ThemeToggle />
+        {area === "public" && user === null && publicLinks.length > 0 ? (
+          <nav
+            aria-label="Navigasi publik"
+            className="hidden items-center lg:flex"
+          >
+            {publicLinks.map((link) => {
+              const active = isSectionActive(pathname, link.href);
+              return (
+                <Link
+                  aria-current={active ? "page" : undefined}
+                  className={[
+                    "flex h-16 items-center border-b-2 px-3 text-sm font-medium transition",
+                    active
+                      ? "border-primary text-foreground"
+                      : "border-transparent text-muted hover:text-foreground",
+                  ].join(" ")}
+                  href={link.href}
+                  key={link.href}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
 
-          <UserActions
-            className="hidden lg:flex"
-            user={user}
-          />
+        <div className="ml-auto flex items-center gap-2">
+          {user ? (
+            <>
+              <div className="hidden text-right lg:block">
+                <p className="text-sm font-medium text-foreground">
+                  {user.displayName}
+                </p>
+                <p className="text-xs uppercase tracking-wide text-primary-text">
+                  {user.roleLabel}
+                </p>
+              </div>
+              <ThemeToggle />
+              <form action={logoutAction} className="hidden lg:block">
+                <button
+                  className={buttonClasses({
+                    variant: "secondary",
+                    size: "sm",
+                  })}
+                  type="submit"
+                >
+                  Keluar
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <ThemeToggle />
+              <div className="hidden items-center gap-2 lg:flex">
+                <Link
+                  className="rounded-full px-3 py-1.5 text-sm text-muted transition hover:text-foreground"
+                  href="/masuk"
+                >
+                  Masuk
+                </Link>
+                <Link
+                  className={buttonClasses({ size: "sm" })}
+                  href="/daftar"
+                >
+                  Daftar
+                </Link>
+              </div>
+            </>
+          )}
 
           <button
             aria-controls={open ? panelId : undefined}
@@ -381,34 +393,6 @@ export function AppShell({
         </div>
       </header>
 
-      {area === "public" && publicLinks.length > 0 ? (
-        <nav
-          aria-label="Navigasi publik"
-          className="hidden border-b border-border/70 lg:block"
-        >
-          <div className="mx-auto flex h-12 max-w-6xl items-center gap-6 px-6">
-            {publicLinks.map((link) => {
-              const active = isSectionActive(pathname, link.href);
-              return (
-                <Link
-                  aria-current={active ? "page" : undefined}
-                  className={[
-                    "flex h-full items-center border-b-2 text-sm font-medium transition",
-                    active
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted hover:text-foreground",
-                  ].join(" ")}
-                  href={link.href}
-                  key={link.href}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
-      ) : null}
-
       {area === "public" ? (
         <main>{children}</main>
       ) : (
@@ -445,7 +429,7 @@ export function AppShell({
           />
           <div
             aria-label="Menu navigasi"
-            className="fixed bottom-0 left-0 top-16 z-50 w-80 max-w-[85vw] overflow-y-auto border-r border-border bg-surface px-4 py-4 shadow-xl outline-none lg:hidden"
+            className="fixed bottom-0 right-0 top-16 z-50 w-80 max-w-[85vw] overflow-y-auto border-l border-border bg-surface px-4 py-4 shadow-xl outline-none lg:hidden"
             data-testid="mobile-nav-panel"
             id={panelId}
             ref={panelRef}
@@ -471,30 +455,32 @@ export function AppShell({
             ) : null}
 
             {area === "public" ? (
-              <nav
-                aria-label="Navigasi publik"
-                className="mt-5 flex flex-col gap-1"
-              >
-                {publicLinks.map((link) => {
-                  const active = isSectionActive(pathname, link.href);
-                  return (
-                    <Link
-                      aria-current={active ? "page" : undefined}
-                      className={[
-                        "rounded-[10px] px-3 py-2 text-sm font-medium transition",
-                        active
-                          ? "bg-primary-soft text-primary-text"
-                          : "text-muted hover:bg-surface-2 hover:text-foreground",
-                      ].join(" ")}
-                      href={link.href}
-                      key={link.href}
-                      onClick={close}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-              </nav>
+              user === null ? (
+                <nav
+                  aria-label="Navigasi publik"
+                  className="mt-5 flex flex-col gap-1"
+                >
+                  {publicLinks.map((link) => {
+                    const active = isSectionActive(pathname, link.href);
+                    return (
+                      <Link
+                        aria-current={active ? "page" : undefined}
+                        className={[
+                          "rounded-[10px] px-3 py-2 text-sm font-medium transition",
+                          active
+                            ? "bg-primary-soft text-primary-text"
+                            : "text-muted hover:bg-surface-2 hover:text-foreground",
+                        ].join(" ")}
+                        href={link.href}
+                        key={link.href}
+                        onClick={close}
+                      >
+                        {link.label}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              ) : null
             ) : (
               <SectionNav
                 className="mt-5"

@@ -84,11 +84,25 @@ test("pengunjung melihat menu publik dan tidak melihat menu internal", async ({
   const banner = page.getByRole("banner");
   await expect(banner.getByRole("link", { name: "Masuk" })).toBeVisible();
   await expect(banner.getByRole("link", { name: "Daftar" })).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Beranda" })).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Event" })).toBeVisible();
   await expect(
     banner.getByRole("button", { name: "Ganti area" }),
   ).toHaveCount(0);
   await expect(banner.getByRole("link", { name: "Platform" })).toHaveCount(0);
   await expect(banner.getByRole("link", { name: "Organizer" })).toHaveCount(0);
+});
+
+test("user login tidak melihat menu publik di beranda", async ({ page }) => {
+  await login(page, USERS.registrant.username);
+  await page.goto("/");
+
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("link", { name: "Beranda" })).toHaveCount(0);
+  await expect(banner.getByRole("link", { name: "Event" })).toHaveCount(0);
+  await expect(
+    banner.getByRole("button", { name: "Ganti area" }),
+  ).toBeVisible();
 });
 
 test("pendaftar hanya melihat menu akun", async ({ page }) => {
