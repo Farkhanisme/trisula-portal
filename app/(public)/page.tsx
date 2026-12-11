@@ -11,7 +11,10 @@ import {
 import { formatTanggalID } from "@/lib/format/date";
 import { eventStatusLabel, eventStatusTone } from "@/lib/format/event-status";
 import { listPublicEvents } from "@/lib/public-events";
-import { summarizeEvents } from "@/lib/public-events-summary";
+import {
+  selectUpcomingEvents,
+  summarizeEvents,
+} from "@/lib/public-events-summary";
 import { EventPoster } from "@/components/event/EventPoster";
 
 export const revalidate = 120;
@@ -41,25 +44,22 @@ export default async function HomePage() {
   const events = await listPublicEvents();
   const summary = summarizeEvents(events);
 
+  const today = new Date().toISOString().slice(0, 10);
+  const upcomingEvents = selectUpcomingEvents(events, today);
+
   const spotlight =
+    upcomingEvents.find((event) => event.posterFileId) ??
+    upcomingEvents[0] ??
     events.find((event) => event.status === "published" && event.posterFileId) ??
     events.find((event) => event.status === "published") ??
     events[0] ??
     null;
 
-  const upcoming = events
+  const upcoming = upcomingEvents
     .filter((event) => event.id !== spotlight?.id)
     .slice(0, 3);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const nearest = events
-    .filter(
-      (event) =>
-        event.status === "published" &&
-        event.eventDate !== null &&
-        event.eventDate >= today,
-    )
-    .slice(0, 2);
+  const nearest = upcomingEvents.slice(0, 2);
 
   const stats = [
     { label: "Event publik", value: summary.total },
@@ -232,7 +232,7 @@ export default async function HomePage() {
                     </p>
                   </div>
 
-                  <h3 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+                  <h3 className="font-display text-2xl font-semibold tracking-tight break-words sm:text-3xl">
                     {spotlight.name}
                   </h3>
 
@@ -269,7 +269,7 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        <section className="space-y-4">
+        <section className="space-y-4" data-testid="upcoming-events">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1">
               <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary-text">

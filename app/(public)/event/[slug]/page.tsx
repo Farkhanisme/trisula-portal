@@ -189,7 +189,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
           <p className="text-xs font-medium uppercase tracking-wide text-primary-text">
             {event.organizerName}
           </p>
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="font-display text-3xl font-semibold tracking-tight break-words sm:text-4xl">
             {event.name}
           </h1>
           <p className="text-muted">
@@ -200,7 +200,7 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
           {event.posterFileId ? (
             <EventPoster
               alt="Poster event"
-              className="block max-h-[50vh] w-full rounded-2xl border border-border object-cover sm:max-h-[70vh]"
+              className="block max-h-[50vh] w-full rounded-2xl border border-border bg-surface-2 object-contain sm:max-h-[70vh]"
               fallbackClassName="hero-mesh flex min-h-48 w-full items-center justify-center rounded-2xl border border-border bg-surface-2"
               initialsClassName="font-display text-4xl font-semibold tracking-tight text-primary-text"
               name={event.name}

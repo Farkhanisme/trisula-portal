@@ -182,7 +182,9 @@ keyboard, tidak ada scroll horizontal di 390px (display clamp, `min-w-0`, chip
   kolom, bukan tiga kartu identik.
 - `StatTile` memakai titik warna sebagai aksen, bukan garis kiri berwarna.
 - Poster event memakai fallback inisial bila file poster hilang atau gagal dimuat.
-- Daftar "Berikutnya" hanya menampilkan event bertanggal hari ini atau setelahnya.
+- Poster detail memakai `object-contain` agar poster utuh, tidak ter-crop.
+- Daftar "Event mendatang" dan "Berikutnya" hanya menampilkan event `published`
+  bertanggal hari ini atau setelahnya.
 - Error boundary ditambahkan untuk grup publik, `/event`, dan `/akun`; loading
   dashboard memakai `Suspense`, bukan `loading.tsx` segmen, agar `notFound()` dan
   redirect pada rute anak tetap benar.

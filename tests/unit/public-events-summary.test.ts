@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { summarizeEvents } from "../../lib/public-events-summary";
+import {
+  selectUpcomingEvents,
+  summarizeEvents,
+} from "../../lib/public-events-summary";
 
 const base = { eventDate: "2026-08-17", organizerName: "Org A" };
 
@@ -22,4 +25,18 @@ test("mengabaikan event tanpa tanggal untuk nextOpen", () => {
     "2026-07-01",
   );
   expect(summary.nextOpen).toBeNull();
+});
+
+test("selectUpcomingEvents hanya mengambil event published bertanggal >= hari ini", () => {
+  const events = [
+    { status: "published", eventDate: "2026-01-01", organizerName: "Org A" },
+    {
+      status: "registration_closed",
+      eventDate: "2027-01-01",
+      organizerName: "Org A",
+    },
+    { status: "published", eventDate: "2027-02-01", organizerName: "Org A" },
+  ];
+
+  expect(selectUpcomingEvents(events, "2026-07-01")).toEqual([events[2]]);
 });

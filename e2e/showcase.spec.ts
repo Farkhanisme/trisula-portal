@@ -21,6 +21,11 @@ const CLOSED = {
   slug: "showcase-ditutup",
   name: "Event Showcase Ditutup",
 };
+const LONG = {
+  id: "showcase-long",
+  slug: "showcase-nama-panjang",
+  name: "KejuaraanShowcaseDenganNamaSangatPanjangTanpaSpasiUntukUjiOverflowHorizontal",
+};
 
 async function seedShowcase() {
   const client = createClient({ url: dbFile });
@@ -38,21 +43,28 @@ async function seedShowcase() {
     {
       ...EVENT,
       status: "published",
-      eventDate: "2026-08-17",
+      eventDate: "2027-08-17",
       venue: "GOR Trisula",
       city: "Bandung",
     },
     {
       ...SECOND,
       status: "published",
-      eventDate: "2026-09-01",
+      eventDate: "2027-09-01",
       venue: "GOR Trisula",
       city: "Bandung",
     },
     {
       ...CLOSED,
       status: "registration_closed",
-      eventDate: "2026-10-01",
+      eventDate: "2027-10-01",
+      venue: "GOR Trisula",
+      city: "Bandung",
+    },
+    {
+      ...LONG,
+      status: "published",
+      eventDate: "2027-11-01",
       venue: "GOR Trisula",
       city: "Bandung",
     },
@@ -132,11 +144,31 @@ test("filter tetap muat di 390px", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test("nama event panjang tidak menimbulkan overflow di 390px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/event", `/event/${LONG.slug}`]) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(1);
+  }
+});
+
 test("beranda menampilkan panel status, spotlight, dan showcase", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("home-status-panel")).toBeVisible();
   await expect(page.getByTestId("event-spotlight")).toBeVisible();
   await expect(page.getByTestId("showcase-card").first()).toBeVisible();
+  await expect(
+    page
+      .getByTestId("upcoming-events")
+      .getByRole("link", { name: new RegExp(CLOSED.name) }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Lihat semua event" }),
   ).toBeVisible();

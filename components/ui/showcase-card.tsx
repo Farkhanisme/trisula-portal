@@ -65,7 +65,7 @@ export function ShowcaseCard({
         <p className="text-xs font-medium uppercase tracking-wide text-primary-text">
           {event.organizerName}
         </p>
-        <h3 className="font-display text-lg font-semibold leading-snug text-foreground group-hover:text-primary-text">
+        <h3 className="font-display text-lg font-semibold leading-snug break-words text-foreground group-hover:text-primary-text">
           {event.name}
         </h3>
         <p className="text-sm text-muted">
