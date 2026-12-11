@@ -157,6 +157,41 @@ function checksFor(block: ThemeBlock): Array<{
       foreground: token(block, `${tone}-foreground`).rgb,
       background: solidOverSurface(block, `${tone}-soft`),
     })),
+    {
+      label: "accent-2 on background",
+      foreground: token(block, "accent-2").rgb,
+      background: token(block, "background").rgb,
+    },
+    {
+      label: "accent-2 on surface",
+      foreground: token(block, "accent-2").rgb,
+      background: surface,
+    },
+    {
+      label: "foreground on surface-elevated",
+      foreground: token(block, "foreground").rgb,
+      background: token(block, "surface-elevated").rgb,
+    },
+    {
+      label: "muted on surface-elevated",
+      foreground: token(block, "muted").rgb,
+      background: token(block, "surface-elevated").rgb,
+    },
+    {
+      label: "foreground on glass over background",
+      foreground: token(block, "foreground").rgb,
+      background: composite(token(block, "glass"), token(block, "background").rgb),
+    },
+    {
+      label: "muted on glass over background",
+      foreground: token(block, "muted").rgb,
+      background: composite(token(block, "glass"), token(block, "background").rgb),
+    },
+    {
+      label: "foreground on glass-strong over background",
+      foreground: token(block, "foreground").rgb,
+      background: composite(token(block, "glass-strong"), token(block, "background").rgb),
+    },
   ];
 }
 
