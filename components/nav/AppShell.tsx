@@ -7,6 +7,7 @@ import { logoutAction } from "@/actions/auth";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
+import { AreaDropdown } from "./AreaDropdown";
 import type {
   NavArea,
   NavAreaKey,
@@ -135,51 +136,6 @@ function SectionIcon({ icon }: { icon?: NavIcon }) {
     default:
       return null;
   }
-}
-
-function AreaSwitch({
-  areas,
-  current,
-  className,
-  onNavigate,
-}: {
-  areas: NavArea[];
-  current: NavAreaKey;
-  className?: string;
-  onNavigate?: () => void;
-}) {
-  if (areas.length <= 1) {
-    return null;
-  }
-
-  return (
-    <nav
-      aria-label="Pilih area"
-      className={[
-        "items-center gap-0.5 rounded-full border border-border bg-surface-2 p-1",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {areas.map((item) => (
-        <Link
-          aria-current={item.key === current ? "page" : undefined}
-          className={[
-            "rounded-full px-3 py-1.5 text-xs font-medium transition",
-            item.key === current
-              ? "bg-surface text-foreground shadow-sm"
-              : "text-muted hover:text-foreground",
-          ].join(" ")}
-          href={item.href}
-          key={item.key}
-          onClick={onNavigate}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 function SectionNav({
@@ -372,9 +328,9 @@ export function AppShell({
           </span>
         </Link>
 
-        <AreaSwitch
+        <AreaDropdown
           areas={areas}
-          className="hidden lg:flex"
+          className="hidden lg:block"
           current={area}
         />
 
@@ -500,10 +456,11 @@ export function AppShell({
               Menu
             </p>
 
-            <AreaSwitch
+            <AreaDropdown
               areas={areas}
-              className="mt-4 flex flex-wrap"
+              className="mt-4"
               current={area}
+              inline
               onNavigate={close}
             />
 

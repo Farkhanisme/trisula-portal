@@ -1,5 +1,5 @@
 import { createClient } from "@libsql/client";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
 import { hashPassword } from "../lib/auth/password";
 
@@ -64,6 +64,14 @@ async function login(page: Page, username: string) {
   await expect(page).toHaveURL(/\/akun$/);
 }
 
+async function openAreaMenu(banner: Locator) {
+  const button = banner.getByRole("button", { name: "Ganti area" });
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  return button;
+}
+
 test.beforeAll(async () => {
   await seedRoles();
 });
@@ -76,6 +84,9 @@ test("pengunjung melihat menu publik dan tidak melihat menu internal", async ({
   const banner = page.getByRole("banner");
   await expect(banner.getByRole("link", { name: "Masuk" })).toBeVisible();
   await expect(banner.getByRole("link", { name: "Daftar" })).toBeVisible();
+  await expect(
+    banner.getByRole("button", { name: "Ganti area" }),
+  ).toHaveCount(0);
   await expect(banner.getByRole("link", { name: "Platform" })).toHaveCount(0);
   await expect(banner.getByRole("link", { name: "Organizer" })).toHaveCount(0);
 });
@@ -85,10 +96,14 @@ test("pendaftar hanya melihat menu akun", async ({ page }) => {
 
   const banner = page.getByRole("banner");
   await expect(banner.getByText("Pendaftar", { exact: true })).toBeVisible();
+
+  const areaButton = await openAreaMenu(banner);
   await expect(banner.getByRole("link", { name: "Akun" })).toHaveCount(1);
   await expect(banner.getByRole("link", { name: "Platform" })).toHaveCount(0);
   await expect(banner.getByRole("link", { name: "Organizer" })).toHaveCount(0);
 
+  await page.keyboard.press("Escape");
+  await expect(areaButton).toHaveAttribute("aria-expanded", "false");
   await banner.getByRole("button", { name: "Keluar" }).click();
   await expect(page).toHaveURL(/\/masuk$/);
 });
@@ -98,6 +113,8 @@ test("owner melihat menu organizer dan dashboard-nya", async ({ page }) => {
 
   const banner = page.getByRole("banner");
   await expect(banner.getByText("Owner", { exact: true })).toBeVisible();
+
+  await openAreaMenu(banner);
   await expect(banner.getByRole("link", { name: "Organizer" })).toBeVisible();
   await expect(banner.getByRole("link", { name: "Platform" })).toHaveCount(0);
 
@@ -114,6 +131,8 @@ test("platform admin melihat menu platform", async ({ page }) => {
 
   const banner = page.getByRole("banner");
   await expect(banner.getByText("Platform Admin", { exact: true })).toBeVisible();
+
+  await openAreaMenu(banner);
   await expect(banner.getByRole("link", { name: "Platform" })).toBeVisible();
   await expect(banner.getByRole("link", { name: "Organizer" })).toHaveCount(0);
 
