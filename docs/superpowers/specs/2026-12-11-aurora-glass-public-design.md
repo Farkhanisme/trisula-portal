@@ -173,3 +173,19 @@ keyboard, tidak ada scroll horizontal di 390px (display clamp, `min-w-0`, chip
 4. Tanpa dependency baru (ikon inline SVG).
 5. Halaman org/platform tidak disentuh selain nav bersama.
 6. Biaya per entry ditampilkan di panel info detail event.
+
+## 14. Revisi saat implementasi (2026-12-11)
+
+- Navbar dibuat solid, bukan glass; `backdrop-filter` dibatasi ke panel status hero
+  dan spotlight (dua permukaan) agar tetap terbaca dan tidak menumpuk blur.
+- Bagian "tiga langkah" di beranda dihapus; trust strip menjadi satu panel tiga
+  kolom, bukan tiga kartu identik.
+- `StatTile` memakai titik warna sebagai aksen, bukan garis kiri berwarna.
+- Poster event memakai fallback inisial bila file poster hilang atau gagal dimuat.
+- Daftar "Berikutnya" hanya menampilkan event bertanggal hari ini atau setelahnya.
+- Error boundary ditambahkan untuk grup publik, `/event`, dan `/akun`; loading
+  dashboard memakai `Suspense`, bukan `loading.tsx` segmen, agar `notFound()` dan
+  redirect pada rute anak tetap benar.
+- Label pencarian event dibuat terlihat; aturan `cursor: pointer` global untuk
+  kontrol yang dapat digunakan.
+
