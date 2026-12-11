@@ -131,3 +131,17 @@ test("filter tetap muat di 390px", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test("beranda menampilkan panel status, spotlight, dan showcase", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("home-status-panel")).toBeVisible();
+  await expect(page.getByTestId("event-spotlight")).toBeVisible();
+  await expect(page.getByTestId("showcase-card")).toHaveCount(2);
+  await expect(
+    page.getByRole("link", { name: "Lihat semua event" }),
+  ).toBeVisible();
+
+  const toggle = page.getByTestId("theme-toggle");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+});

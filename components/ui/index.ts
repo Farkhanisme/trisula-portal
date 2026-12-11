@@ -6,6 +6,7 @@ export * from "./card";
 export * from "./container";
 export * from "./empty-state";
 export * from "./field";
+export * from "./glass-panel";
 export * from "./input";
 export * from "./page-header";
 export * from "./responsive-table";
