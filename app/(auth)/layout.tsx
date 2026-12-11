@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
       <div className="w-full max-w-xl space-y-8">
         <div className="space-y-2">
-          <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
+          <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary-text">
             Trisula Navatara
           </p>
           <h1 className="text-3xl font-semibold tracking-tight">

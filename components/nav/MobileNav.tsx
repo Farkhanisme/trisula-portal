@@ -92,7 +92,7 @@ export function MobileNav({ links, user }: MobileNavProps) {
 
       {open ? (
         <div
-          className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-border bg-background/95 px-4 py-4 shadow-lg backdrop-blur-xl"
+          className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-border bg-background px-4 py-4 shadow-lg"
           data-testid="mobile-nav-panel"
           id={panelId}
         >

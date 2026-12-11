@@ -12,38 +12,15 @@ import { formatTanggalID } from "@/lib/format/date";
 import { eventStatusLabel, eventStatusTone } from "@/lib/format/event-status";
 import { listPublicEvents } from "@/lib/public-events";
 import { summarizeEvents } from "@/lib/public-events-summary";
+import { EventPoster } from "@/components/event/EventPoster";
 
 export const revalidate = 120;
 
 export const metadata: Metadata = {
-  title: "Trisula Navatara — Portal Pendaftaran",
+  title: "Trisula Navatara | Portal Pendaftaran",
   description:
     "Pendaftaran atlet tanding dan seni untuk banyak penyelenggara, dengan ekspor paket berversi ke aplikasi skor.",
 };
-
-const STEPS = [
-  {
-    title: "Buat akun",
-    body: "Daftar sekali, lalu gunakan akun yang sama untuk semua event.",
-    icon: (
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6" />
-    ),
-  },
-  {
-    title: "Lengkapi profil atlet",
-    body: "Isi identitas atlet sekali; profil dapat dipakai di banyak event.",
-    icon: (
-      <path d="M4 5h16v14H4zM8 9h8M8 13h5" />
-    ),
-  },
-  {
-    title: "Pilih event & kategori",
-    body: "Cek kuota, ajukan pendaftaran, lalu unggah bukti pembayaran.",
-    icon: (
-      <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
-    ),
-  },
-];
 
 const TRUST = [
   {
@@ -74,8 +51,14 @@ export default async function HomePage() {
     .filter((event) => event.id !== spotlight?.id)
     .slice(0, 3);
 
+  const today = new Date().toISOString().slice(0, 10);
   const nearest = events
-    .filter((event) => event.status === "published" && event.eventDate)
+    .filter(
+      (event) =>
+        event.status === "published" &&
+        event.eventDate !== null &&
+        event.eventDate >= today,
+    )
     .slice(0, 2);
 
   const stats = [
@@ -93,7 +76,7 @@ export default async function HomePage() {
         >
           <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
             <div className="space-y-6">
-              <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
+              <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary-text">
                 Trisula Navatara
               </p>
               <h1 className="text-[2.5rem] font-semibold leading-[1.05] tracking-tight sm:text-6xl">
@@ -131,7 +114,7 @@ export default async function HomePage() {
             <GlassPanel data-testid="home-status-panel" padding="lg">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-[0.25em] text-primary-text">
+                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary-text">
                     Status pendaftaran
                   </p>
                   <p className="mt-1 font-display text-xl font-semibold text-foreground">
@@ -211,7 +194,7 @@ export default async function HomePage() {
         {spotlight ? (
           <section className="space-y-4" data-testid="event-spotlight">
             <div className="space-y-1">
-              <p className="text-xs font-medium uppercase tracking-[0.25em] text-primary-text">
+              <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary-text">
                 Spotlight
               </p>
               <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -225,26 +208,18 @@ export default async function HomePage() {
             >
               <div className="grid lg:grid-cols-[0.8fr_1.2fr]">
                 <div className="relative min-h-56 overflow-hidden bg-surface-2 lg:min-h-full">
-                  {spotlight.posterFileId ? (
-                    <>
-                      <img
-                        alt={`Poster ${spotlight.name}`}
-                        className="h-full w-full object-cover"
-                        loading="lazy"
-                        src={`/api/files/${spotlight.posterFileId}`}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="poster-scrim absolute inset-0 opacity-40"
-                      />
-                    </>
-                  ) : (
-                    <div className="hero-mesh flex h-full min-h-56 items-center justify-center bg-surface-2">
-                      <span className="font-display text-5xl font-semibold tracking-tight text-primary-text">
-                        {spotlight.name.slice(0, 2).toUpperCase()}
-                      </span>
-                    </div>
-                  )}
+                  <EventPoster
+                    alt={`Poster ${spotlight.name}`}
+                    className="h-full w-full object-cover"
+                    fallbackClassName="hero-mesh flex h-full min-h-56 items-center justify-center bg-surface-2"
+                    initialsClassName="font-display text-5xl font-semibold tracking-tight text-primary-text"
+                    name={spotlight.name}
+                    src={
+                      spotlight.posterFileId
+                        ? `/api/files/${spotlight.posterFileId}`
+                        : null
+                    }
+                  />
                 </div>
 
                 <div className="flex flex-col gap-4 p-6 sm:p-8">
@@ -297,7 +272,7 @@ export default async function HomePage() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-xs font-medium uppercase tracking-[0.25em] text-primary-text">
+              <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary-text">
                 Agenda
               </p>
               <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -331,77 +306,33 @@ export default async function HomePage() {
           )}
         </section>
 
-        <section className="space-y-4">
-          <div className="space-y-1">
-            <p className="text-xs font-medium uppercase tracking-[0.25em] text-primary-text">
-              Alur
-            </p>
-            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-              Tiga langkah untuk mendaftar
-            </h2>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            {STEPS.map((step, index) => (
+        <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+          <div className="grid gap-4 md:grid-cols-3 md:divide-x md:divide-border">
+            {TRUST.map((item) => (
               <div
-                className="rounded-2xl border border-border bg-surface p-5"
-                key={step.title}
+                className="md:px-4 md:first:pl-0 md:last:pr-0"
+                key={item.title}
               >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-primary-soft text-primary-text">
-                    <svg
-                      aria-hidden="true"
-                      className="h-5 w-5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.8"
-                      viewBox="0 0 24 24"
-                    >
-                      {step.icon}
-                    </svg>
-                  </span>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    Langkah {index + 1}
-                  </span>
+                <div className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent-2" />
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {item.title}
+                  </h3>
                 </div>
-                <h3 className="mt-3 font-semibold text-foreground">
-                  {step.title}
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted">
-                  {step.body}
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  {item.body}
                 </p>
               </div>
             ))}
           </div>
-
-          <Link
-            className="inline-flex text-sm font-semibold text-primary-text underline-offset-4 hover:underline"
-            href="/cara-daftar"
-          >
-            Baca panduan lengkap
-          </Link>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-3">
-          {TRUST.map((item) => (
-            <div
-              className="rounded-2xl border border-border bg-surface p-5"
-              key={item.title}
-            >
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-accent-2" />
-                <h3 className="text-sm font-semibold text-foreground">
-                  {item.title}
-                </h3>
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                {item.body}
-              </p>
-            </div>
-          ))}
-        </section>
+        <Link
+          className="inline-flex text-sm font-semibold text-primary-text underline-offset-4 hover:underline"
+          href="/cara-daftar"
+        >
+          Baca panduan lengkap
+        </Link>
 
         <section className="rounded-3xl border border-border bg-primary-soft p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">

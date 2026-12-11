@@ -38,7 +38,7 @@ export default function PublicEventListPage() {
   return (
     <PageContainer className="space-y-8" size="xwide">
       <div className="space-y-3">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
+        <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary-text">
           Event publik
         </p>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">

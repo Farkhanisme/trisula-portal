@@ -50,14 +50,17 @@ export function EventExplorer({ events }: EventExplorerProps) {
   return (
     <div className="space-y-5">
       <div className="space-y-3">
-        <div className="max-w-md">
-          <label className="sr-only" htmlFor="event-search">
+        <div className="max-w-md space-y-1.5">
+          <label
+            className="block text-xs font-medium uppercase tracking-wide text-muted"
+            htmlFor="event-search"
+          >
             Cari event
           </label>
           <Input
             id="event-search"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari nama event, penyelenggara, atau kota"
+            placeholder="Cari event atau penyelenggara"
             type="search"
             value={query}
           />

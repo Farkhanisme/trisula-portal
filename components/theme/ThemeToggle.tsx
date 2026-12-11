@@ -19,7 +19,7 @@ export function ThemeToggle() {
       aria-label="Ganti tema"
       data-testid="theme-toggle"
       onClick={toggle}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted transition hover:text-foreground"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:h-9 sm:w-9"
     >
       <svg
         aria-hidden="true"

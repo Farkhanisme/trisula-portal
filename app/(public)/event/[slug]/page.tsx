@@ -12,6 +12,7 @@ import { getPublicEventBySlug, getPublicQuota } from "@/lib/public-events";
 import type { QuotaRow } from "@/lib/public-events";
 import { formatClassWeight } from "@/lib/format/weight";
 import { registrationScopeLabel } from "@/lib/registration/scope";
+import { EventPoster } from "@/components/event/EventPoster";
 import {
   Badge,
   buttonClasses,
@@ -197,9 +198,12 @@ export default async function PublicEventDetailPage({ params }: PageProps) {
           </p>
 
           {event.posterFileId ? (
-            <img
+            <EventPoster
               alt="Poster event"
               className="block max-h-[50vh] w-full rounded-2xl border border-border object-cover sm:max-h-[70vh]"
+              fallbackClassName="hero-mesh flex min-h-48 w-full items-center justify-center rounded-2xl border border-border bg-surface-2"
+              initialsClassName="font-display text-4xl font-semibold tracking-tight text-primary-text"
+              name={event.name}
               src={`/api/files/${event.posterFileId}`}
             />
           ) : null}

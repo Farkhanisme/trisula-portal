@@ -22,7 +22,7 @@ type AppNavProps = {
 
 export function AppNav({ links, user }: AppNavProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/70 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/95">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6 sm:py-4">
         <Link className="flex items-center gap-2" href="/">
           <span className="inline-block h-3 w-3 rotate-45 bg-primary shadow-sm" />

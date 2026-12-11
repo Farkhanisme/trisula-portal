@@ -37,7 +37,7 @@ export default function HowToRegisterPage() {
       <section className="hero-mesh border-b border-border/60">
         <PageContainer className="space-y-0 py-10 sm:py-12">
           <div className="space-y-3">
-            <p className="text-sm font-medium uppercase tracking-[0.3em] text-primary-text">
+            <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary-text">
               Panduan
             </p>
             <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">

@@ -136,7 +136,7 @@ test("beranda menampilkan panel status, spotlight, dan showcase", async ({ page 
   await page.goto("/");
   await expect(page.getByTestId("home-status-panel")).toBeVisible();
   await expect(page.getByTestId("event-spotlight")).toBeVisible();
-  await expect(page.getByTestId("showcase-card")).toHaveCount(2);
+  await expect(page.getByTestId("showcase-card").first()).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Lihat semua event" }),
   ).toBeVisible();

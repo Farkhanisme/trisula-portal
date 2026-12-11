@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatTanggalID } from "@/lib/format/date";
 import { eventStatusLabel, eventStatusTone } from "@/lib/format/event-status";
 import { Badge } from "./badge";
+import { EventPoster } from "@/components/event/EventPoster";
 
 export type ShowcaseEvent = {
   id: string;
@@ -21,12 +22,6 @@ export type ShowcaseCardProps = {
   className?: string;
 };
 
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
-  const initials = words.map((word) => word[0]).join("").toUpperCase();
-  return initials || "TN";
-}
-
 export function ShowcaseCard({
   event,
   featured = false,
@@ -35,7 +30,7 @@ export function ShowcaseCard({
   const location = [event.venue, event.city].filter(Boolean).join(", ");
   const statusBadge = (
     <Badge
-      className="absolute left-3 top-3 border border-border/60 bg-surface/90 px-2.5 py-1 backdrop-blur-sm"
+      className="absolute left-3 top-3 border border-border/60 bg-surface/95 px-2.5 py-1"
       tone={eventStatusTone(event.status)}
     >
       {eventStatusLabel(event.status)}
@@ -55,26 +50,14 @@ export function ShowcaseCard({
       href={`/event/${event.slug}`}
     >
       <div className="relative aspect-[4/5] max-h-60 overflow-hidden bg-surface-2 sm:max-h-none">
-        {event.posterFileId ? (
-          <>
-            <img
-              alt="Poster event"
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
-              loading="lazy"
-              src={`/api/files/${event.posterFileId}`}
-            />
-            <div
-              aria-hidden="true"
-              className="poster-scrim absolute inset-x-0 bottom-0 h-1/3 opacity-70"
-            />
-          </>
-        ) : (
-          <div className="hero-mesh flex h-full w-full items-center justify-center bg-surface-2">
-            <span className="font-display text-4xl font-semibold tracking-tight text-primary-text">
-              {initialsOf(event.name)}
-            </span>
-          </div>
-        )}
+        <EventPoster
+          alt="Poster event"
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
+          name={event.name}
+          src={
+            event.posterFileId ? `/api/files/${event.posterFileId}` : null
+          }
+        />
         {statusBadge}
       </div>
 

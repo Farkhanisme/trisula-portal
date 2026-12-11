@@ -148,6 +148,11 @@ function checksFor(block: ThemeBlock): Array<{
       background: solidOverSurface(block, "primary-soft"),
     },
     {
+      label: "muted on primary-soft",
+      foreground: token(block, "muted").rgb,
+      background: solidOverSurface(block, "primary-soft"),
+    },
+    {
       label: "primary-foreground on primary-button",
       foreground: token(block, "primary-foreground").rgb,
       background: token(block, "primary-button").rgb,
