@@ -1,5 +1,5 @@
 import type { AuthContext } from "@/lib/auth/guards";
-import type { NavLink } from "./AppNav";
+import type { NavArea, NavSection, NavUser } from "./types";
 
 export function roleLabel(
   auth: AuthContext,
@@ -20,19 +20,70 @@ export function roleLabel(
   return "Pendaftar";
 }
 
-export function accountLinks(
-  auth: AuthContext,
+export function areaLinks(
+  auth: AuthContext | null,
   hasOrganizer: boolean,
-): NavLink[] {
-  const links: NavLink[] = [{ href: "/akun", label: "Akun" }];
-  links.push({ href: "/akun/atlet", label: "Atlet" });
+): NavArea[] {
+  const areas: NavArea[] = [
+    { href: "/", key: "public", label: "Publik" },
+  ];
+
+  if (!auth) {
+    return areas;
+  }
+
+  areas.push({ href: "/akun", key: "akun", label: "Akun" });
+
+  if (hasOrganizer || Boolean(auth.supportAccess)) {
+    areas.push({ href: "/org", key: "org", label: "Organizer" });
+  }
 
   if (auth.user.is_platform_admin === 1 || auth.supportAccess) {
-    links.push({ href: "/platform", label: "Platform" });
-  }
-  if (hasOrganizer) {
-    links.push({ href: "/org", label: "Organizer" });
+    areas.push({ href: "/platform", key: "platform", label: "Platform" });
   }
 
-  return links;
+  return areas;
 }
+
+export function navUser(
+  auth: AuthContext,
+  displayName?: string,
+  organizerRole?: string | null,
+): NavUser {
+  return {
+    displayName: displayName ?? auth.user.display_name,
+    username: auth.user.username,
+    roleLabel: roleLabel(auth, organizerRole),
+  };
+}
+
+export const akunSections: NavSection[] = [
+  { href: "/akun", label: "Ringkasan", icon: "dashboard" },
+  { href: "/akun/atlet", label: "Atlet", icon: "profile" },
+  { href: "/akun/pendaftaran", label: "Pendaftaran", icon: "registrations" },
+  { href: "/akun/password", label: "Ganti password", icon: "password" },
+];
+
+export function orgSections(isOwner: boolean): NavSection[] {
+  const sections: NavSection[] = [
+    { href: "/org", label: "Dashboard", icon: "dashboard" },
+    { href: "/org/event", label: "Event", icon: "event" },
+  ];
+
+  if (isOwner) {
+    sections.push({ href: "/org/staf", label: "Staf", icon: "staff" });
+    sections.push({ href: "/org/profil", label: "Profil", icon: "profile" });
+  }
+
+  return sections;
+}
+
+export const platformSections: NavSection[] = [
+  { href: "/platform", label: "Ringkasan", icon: "dashboard" },
+  {
+    href: "/platform/penyelenggara",
+    label: "Penyelenggara",
+    icon: "organizers",
+  },
+  { href: "/platform/audit", label: "Audit", icon: "audit" },
+];

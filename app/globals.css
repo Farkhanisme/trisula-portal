@@ -179,6 +179,10 @@
     background-image: var(--overlay-scrim);
   }
 
+  .app-scrim {
+    background: rgba(10, 16, 32, 0.45);
+  }
+
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass-surface,
     .glass-surface-strong {

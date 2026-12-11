@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { AppNav, type NavLink } from "@/components/nav/AppNav";
-import { roleLabel } from "@/components/nav/roles";
+import { AppShell } from "@/components/nav/AppShell";
+import { areaLinks, navUser, orgSections, roleLabel } from "@/components/nav/roles";
 import {
   ForbiddenError,
   requireOrganizerMember,
@@ -34,34 +34,35 @@ export default async function OrgLayout({
     .where(eq(organizers.id, context.organizerId))
     .limit(1);
 
-  const links: NavLink[] = [
-    { href: "/org", label: "Dashboard" },
-    { href: "/org/event", label: "Event" },
-  ];
-  if (!context.isSupport && context.membership?.role === "owner") {
-    links.push({ href: "/org/profil", label: "Profil" });
-    links.push({ href: "/org/staf", label: "Staf" });
-  }
-  if (context.user.is_platform_admin === 1) {
-    links.push({ href: "/platform", label: "Platform" });
-  }
-  links.push({ href: "/akun", label: "Akun" });
-
+  const isOwner =
+    !context.isSupport && context.membership?.role === "owner";
   const role = context.isSupport
     ? "Dukungan (baca)"
     : roleLabel(context, context.membership?.role);
+  const user = navUser(
+    context,
+    organizer?.name ?? context.user.display_name,
+    context.membership?.role,
+  );
+  const areas = areaLinks(context, true);
+  const approved = organizer?.status === "approved";
+  const pending = organizer?.status === "pending";
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <AppNav
-        links={links}
-        user={{
-          displayName: organizer?.name ?? context.user.display_name,
-          username: context.user.username,
-          roleLabel: role,
-        }}
-      />
-      <main>{children}</main>
-    </div>
+    <AppShell
+      area="org"
+      areas={areas}
+      eventNav
+      sections={orgSections(isOwner)}
+      user={{ ...user, roleLabel: role }}
+      workspace={{
+        label: "Organizer",
+        name: organizer?.name ?? context.user.display_name,
+        badge: approved ? "Approved" : pending ? "Menunggu" : "Ditangguhkan",
+        badgeTone: approved ? "success" : pending ? "warning" : "danger",
+      }}
+    >
+      {children}
+    </AppShell>
   );
 }

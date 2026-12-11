@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { getAuthContext } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizer_members } from "@/lib/db/schema";
-import { AppNav, type NavLink } from "@/components/nav/AppNav";
-import { accountLinks, roleLabel } from "@/components/nav/roles";
+import { AppShell } from "@/components/nav/AppShell";
+import { areaLinks, navUser } from "@/components/nav/roles";
+import type { NavUser } from "@/components/nav/types";
 
 export default async function PublicLayout({
   children,
@@ -12,11 +13,8 @@ export default async function PublicLayout({
   children: ReactNode;
 }) {
   const auth = await getAuthContext();
-  let links: NavLink[] = [
-    { href: "/", label: "Beranda" },
-    { href: "/event", label: "Event" },
-  ];
-  let user = null;
+  let areas = areaLinks(null, false);
+  let user: NavUser | null = null;
 
   if (auth) {
     const db = getDb();
@@ -26,21 +24,24 @@ export default async function PublicLayout({
       .where(eq(organizer_members.user_id, auth.user.id))
       .limit(1);
 
-    links = [
-      { href: "/event", label: "Event" },
-      ...accountLinks(auth, Boolean(membership) || Boolean(auth.supportAccess)),
-    ];
-    user = {
-      displayName: auth.user.display_name,
-      username: auth.user.username,
-      roleLabel: roleLabel(auth, membership?.role),
-    };
+    const hasOrganizer =
+      Boolean(membership) || Boolean(auth.supportAccess);
+
+    areas = areaLinks(auth, hasOrganizer);
+    user = navUser(auth, undefined, membership?.role);
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <AppNav links={links} user={user} />
-      <main>{children}</main>
-    </div>
+    <AppShell
+      area="public"
+      areas={areas}
+      publicLinks={[
+        { href: "/", label: "Beranda" },
+        { href: "/event", label: "Event" },
+      ]}
+      user={user}
+    >
+      {children}
+    </AppShell>
   );
 }

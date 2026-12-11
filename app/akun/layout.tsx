@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizer_members } from "@/lib/db/schema";
-import { AppNav } from "@/components/nav/AppNav";
-import { accountLinks, roleLabel } from "@/components/nav/roles";
+import { AppShell } from "@/components/nav/AppShell";
+import { akunSections, areaLinks, navUser } from "@/components/nav/roles";
 
 export default async function AkunLayout({
   children,
@@ -24,19 +24,25 @@ export default async function AkunLayout({
     .where(eq(organizer_members.user_id, auth.user.id))
     .limit(1);
 
-  const hasOrganizer = Boolean(membership);
+  const hasOrganizer =
+    Boolean(membership) || Boolean(auth.supportAccess);
+  const areas = areaLinks(auth, hasOrganizer);
+  const user = navUser(auth, undefined, membership?.role);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <AppNav
-        links={accountLinks(auth, hasOrganizer || Boolean(auth.supportAccess))}
-        user={{
-          displayName: auth.user.display_name,
-          username: auth.user.username,
-          roleLabel: roleLabel(auth, membership?.role),
-        }}
-      />
-      <main>{children}</main>
-    </div>
+    <AppShell
+      area="akun"
+      areas={areas}
+      sections={akunSections}
+      user={user}
+      workspace={{
+        label: "Akun",
+        name: auth.user.display_name,
+        badge: user.roleLabel,
+        badgeTone: "neutral",
+      }}
+    >
+      {children}
+    </AppShell>
   );
 }

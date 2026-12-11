@@ -1,7 +1,14 @@
-import { AppNav, type NavLink } from "@/components/nav/AppNav";
+import { eq } from "drizzle-orm";
 import type { ReactNode } from "react";
-import { roleLabel } from "@/components/nav/roles";
+import { AppShell } from "@/components/nav/AppShell";
+import {
+  areaLinks,
+  navUser,
+  platformSections,
+} from "@/components/nav/roles";
 import { requirePlatformAdmin, type AuthContext } from "@/lib/auth/guards";
+import { getDb } from "@/lib/db/client";
+import { organizer_members } from "@/lib/db/schema";
 
 export default async function PlatformLayout({
   children,
@@ -10,24 +17,33 @@ export default async function PlatformLayout({
 }) {
   const auth: AuthContext = await requirePlatformAdmin("/platform");
 
-  const links: NavLink[] = [
-    { href: "/platform", label: "Ringkasan" },
-    { href: "/platform/penyelenggara", label: "Penyelenggara" },
-    { href: "/platform/audit", label: "Audit" },
-    { href: "/akun", label: "Akun" },
-  ];
+  const db = getDb();
+  const [membership] = await db
+    .select()
+    .from(organizer_members)
+    .where(eq(organizer_members.user_id, auth.user.id))
+    .limit(1);
+
+  const hasOrganizer =
+    Boolean(membership) || Boolean(auth.supportAccess);
+  const areas = areaLinks(auth, hasOrganizer);
+  const user = navUser(auth);
+  const badge = auth.supportAccess ? "Dukungan" : "Platform Admin";
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <AppNav
-        links={links}
-        user={{
-          displayName: auth.user.display_name,
-          username: auth.user.username,
-          roleLabel: roleLabel(auth),
-        }}
-      />
-      <main>{children}</main>
-    </div>
+    <AppShell
+      area="platform"
+      areas={areas}
+      sections={platformSections}
+      user={user}
+      workspace={{
+        label: "Platform",
+        name: auth.user.display_name,
+        badge,
+        badgeTone: auth.supportAccess ? "neutral" : "info",
+      }}
+    >
+      {children}
+    </AppShell>
   );
 }

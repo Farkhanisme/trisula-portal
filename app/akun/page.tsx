@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { logoutAction } from "@/actions/auth";
 import {
   Alert,
   Badge,
@@ -164,16 +163,6 @@ export default async function AkunPage({ searchParams }: PageProps) {
   return (
     <PageContainer className="space-y-6">
       <PageHeader
-        actions={
-          <form action={logoutAction}>
-            <button
-              className={buttonClasses({ variant: "secondary" })}
-              type="submit"
-            >
-              Keluar
-            </button>
-          </form>
-        }
         description={
           <>
             Anda masuk sebagai{" "}
