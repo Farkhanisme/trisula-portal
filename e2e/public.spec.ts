@@ -183,6 +183,8 @@ test("event published tampil dengan info dan sisa kuota", async ({ page, request
   await expect(
     page.getByRole("heading", { name: PUBLISHED.name }),
   ).toBeVisible();
+  await expect(page.getByTestId("event-summary")).toBeVisible();
+  await expect(page.getByTestId("event-summary")).toContainText("GOR Trisula");
 });
 
 test("data atlet dan NIK tidak muncul di HTML publik", async ({ request }) => {

@@ -64,7 +64,10 @@ export function ResponsiveTable({
             </thead>
             <tbody className="divide-y divide-border">
               {rows.map((row) => (
-                <tr key={row.key}>
+                <tr
+                  className="transition-colors hover:bg-surface-2/60"
+                  key={row.key}
+                >
                   {columns.map((column) => (
                     <td
                       className={["px-4 py-3 align-top", column.className]
