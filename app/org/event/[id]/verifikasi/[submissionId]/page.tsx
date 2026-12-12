@@ -181,6 +181,24 @@ export default async function VerificationDetailPage({
       registration,
     ]),
   );
+  const kontingen =
+    detail.submission.kontingen ??
+    detail.registrations.find(
+      ({ registration }) => registration.snapshot_kontingen,
+    )?.registration.snapshot_kontingen ??
+    null;
+  const pelatih =
+    detail.submission.pelatih ??
+    detail.registrations.find(
+      ({ registration }) => registration.snapshot_pelatih,
+    )?.registration.snapshot_pelatih ??
+    null;
+  const noPelatih =
+    detail.submission.no_pelatih ??
+    detail.registrations.find(
+      ({ registration }) => registration.snapshot_no_pelatih,
+    )?.registration.snapshot_no_pelatih ??
+    null;
 
   function birthDateFor(athleteId: string): string | null {
     const registration = registrationByAthlete.get(athleteId);
@@ -275,6 +293,31 @@ export default async function VerificationDetailPage({
               detail.submission.submitted_at ??
                 detail.submission.created_at,
             )}
+          </p>
+        </div>
+      </section>
+
+      <section className="grid gap-3 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-3">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted">
+            Kontingen
+          </p>
+          <p className="mt-1 font-semibold text-foreground">
+            {kontingen ?? "Belum diisi"}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted">Pelatih</p>
+          <p className="mt-1 font-semibold text-foreground">
+            {pelatih ?? "Belum diisi"}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted">
+            No. pelatih
+          </p>
+          <p className="mt-1 font-semibold text-foreground">
+            {noPelatih ?? "Belum diisi"}
           </p>
         </div>
       </section>
@@ -549,9 +592,6 @@ export default async function VerificationDetailPage({
             </div>
             <p className="text-xs text-muted">
               NIK {registration.snapshot_nik} · {registration.snapshot_jenkel}
-              {registration.snapshot_kontingen
-                ? ` · ${registration.snapshot_kontingen}`
-                : ""}
             </p>
             {registrationNeedsConsent(registration, entries) ? (
               <p className="mt-2 text-xs font-medium text-warning-foreground">

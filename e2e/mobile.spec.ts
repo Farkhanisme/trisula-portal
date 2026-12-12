@@ -220,7 +220,7 @@ test.describe("wizard pendaftaran", () => {
     await expect(athleteCard).toHaveAttribute("open", "");
     await athleteCard.locator("summary").click();
     await expect(athleteCard).not.toHaveAttribute("open", "");
-    await expect(page.getByLabel("Kontingen").first()).toBeHidden();
+    await expect(athleteCard.locator("select").first()).toBeHidden();
   });
 });
 

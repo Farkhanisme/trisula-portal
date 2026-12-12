@@ -151,6 +151,24 @@ export default async function EditSubmissionPage({ params }: PageProps) {
   }
 
   const wizardPayload = [...initialPayload, ...teamMembers.values()];
+  const initialKontingen =
+    detail.submission.kontingen ??
+    detail.registrations
+      .map(({ registration }) => registration.snapshot_kontingen)
+      .find((value) => value) ??
+    null;
+  const initialPelatih =
+    detail.submission.pelatih ??
+    detail.registrations
+      .map(({ registration }) => registration.snapshot_pelatih)
+      .find((value) => value) ??
+    null;
+  const initialNoPelatih =
+    detail.submission.no_pelatih ??
+    detail.registrations
+      .map(({ registration }) => registration.snapshot_no_pelatih)
+      .find((value) => value) ??
+    null;
 
   return (
     <PageContainer size="wide">
@@ -182,6 +200,9 @@ export default async function EditSubmissionPage({ params }: PageProps) {
         feePerEntry={detail.event.fee_per_entry}
         initialPayload={wizardPayload}
         initialTeamName={detail.submission.team_name}
+        initialKontingen={initialKontingen}
+        initialPelatih={initialPelatih}
+        initialNoPelatih={initialNoPelatih}
         existingGuardianConsents={existingGuardianConsents}
         existingRecommendationLetter={Boolean(
           detail.submission.recommendation_file_id,

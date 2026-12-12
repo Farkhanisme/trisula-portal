@@ -52,7 +52,7 @@ bun run db:migrate
 # sama dengan: bunx drizzle-kit migrate
 ```
 
-Journal migrasi kini memuat enam berkas:
+Journal migrasi kini memuat tujuh berkas:
 
 - `0001_init.sql` — skema awal.
 - `0002_quota_triggers.sql` — trigger kuota (memakai `CREATE TRIGGER IF NOT EXISTS`
@@ -67,6 +67,9 @@ Journal migrasi kini memuat enam berkas:
   di `submissions`, dan tabel `submission_athlete_consents` untuk surat
   persetujuan wali per atlet per pengajuan. Migrasi ini juga mengisi nama dan
   username pendaftar pada pengajuan lama.
+- `0007_typical_thunderbird.sql` — kolom `submissions.kontingen`,
+  `submissions.pelatih`, dan `submissions.no_pelatih` agar data kontingen dan
+  pelatih cukup diisi sekali per pengajuan.
 
 Jika database sudah pernah dibuat sebelum penambahan journal `0002`, trigger
 tetap akan dibuat saat `drizzle-kit migrate` dijalankan (tidak error karena
@@ -74,14 +77,15 @@ tetap akan dibuat saat `drizzle-kit migrate` dijalankan (tidak error karena
 
 Setelah migrasi, verifikasi:
 
-1. `__drizzle_migrations` bertambah sesuai jumlah berkas baru (total enam baris
+1. `__drizzle_migrations` bertambah sesuai jumlah berkas baru (total tujuh baris
    untuk instalasi baru).
 2. Kolom dan tabel baru tersedia:
 
    ```sql
    SELECT poster_file_id, registration_scope FROM events LIMIT 1;
    SELECT no_kk, alamat, tanggal_lahir FROM athlete_profiles LIMIT 1;
-   SELECT registrant_name, registrant_username, registrant_phone
+   SELECT registrant_name, registrant_username, registrant_phone,
+          kontingen, pelatih, no_pelatih
    FROM submissions LIMIT 1;
    SELECT COUNT(*) FROM submission_athlete_consents;
    ```

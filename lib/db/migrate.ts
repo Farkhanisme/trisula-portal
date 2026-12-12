@@ -4,6 +4,7 @@ import recommendationLetterSql from "./migrations/0003_recommendation_letter.sql
 import eventPosterSql from "./migrations/0004_event_poster.sql" with { type: "text" };
 import registrationScopeSql from "./migrations/0005_bored_patriot.sql" with { type: "text" };
 import athleteDocsSql from "./migrations/0006_absent_skaar.sql" with { type: "text" };
+import sharedDelegationSql from "./migrations/0007_typical_thunderbird.sql" with { type: "text" };
 import type { Db } from "./client";
 
 /**
@@ -17,4 +18,5 @@ export async function migrate(db: Db): Promise<void> {
   await db.$client.executeMultiple(eventPosterSql);
   await db.$client.executeMultiple(registrationScopeSql);
   await db.$client.executeMultiple(athleteDocsSql);
+  await db.$client.executeMultiple(sharedDelegationSql);
 }

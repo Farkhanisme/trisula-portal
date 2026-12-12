@@ -24,6 +24,7 @@ import {
   normalizeTeamName,
   planEntries,
   RegistrationValidationError,
+  resolveSharedFields,
   validateAthletes,
   type AthleteSelection,
   type GuardianConsentMap,
@@ -50,6 +51,9 @@ export type UpdateSubmissionInput = {
   userId: string;
   athletes: AthleteSelection[];
   teamName?: string | null;
+  kontingen?: string | null;
+  pelatih?: string | null;
+  noPelatih?: string | null;
   recommendationFileId?: string | null;
   registrant?: RegistrantSnapshot;
   guardianConsents?: GuardianConsentMap;
@@ -245,12 +249,14 @@ export async function updateSubmission(
   }
 
   let amount = 0;
+  const shared = resolveSharedFields(input);
   for (const registration of plan) {
     amount += registration.entries.reduce(
       (sum, entry) => sum + entry.feeAmount,
       0,
     );
 
+    const rowShared = resolveSharedFields(input, registration.selection);
     statements.push(
       db.insert(registrations).values({
         id: registration.registrationId,
@@ -265,9 +271,9 @@ export async function updateSubmission(
         snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
-        snapshot_kontingen: registration.selection.kontingen ?? null,
-        snapshot_pelatih: registration.selection.pelatih ?? null,
-        snapshot_no_pelatih: registration.selection.noPelatih ?? null,
+        snapshot_kontingen: rowShared.kontingen,
+        snapshot_pelatih: rowShared.pelatih,
+        snapshot_no_pelatih: rowShared.noPelatih,
         status: "submitted",
         created_at: nowIso,
         updated_at: nowIso,
@@ -370,6 +376,15 @@ export async function updateSubmission(
           : {}),
         ...(input.teamName !== undefined
           ? { team_name: normalizeTeamName(input.teamName) }
+          : {}),
+        ...(input.kontingen !== undefined
+          ? { kontingen: shared.kontingen }
+          : {}),
+        ...(input.pelatih !== undefined
+          ? { pelatih: shared.pelatih }
+          : {}),
+        ...(input.noPelatih !== undefined
+          ? { no_pelatih: shared.noPelatih }
           : {}),
         updated_at: nowIso,
       })

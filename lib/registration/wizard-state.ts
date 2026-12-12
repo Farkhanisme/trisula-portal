@@ -2,18 +2,12 @@ import type { AthleteSelection } from "./submit";
 import type { RegistrationScope } from "./scope";
 
 export type AthleteState = {
-  kontingen: string;
-  pelatih: string;
-  noPelatih: string;
   tandingClassId: string;
   seni: Record<string, string[]>;
 };
 
 export function emptyState(): AthleteState {
   return {
-    kontingen: "",
-    pelatih: "",
-    noPelatih: "",
     tandingClassId: "",
     seni: {},
   };
@@ -34,9 +28,6 @@ export function stateFromPayload(
   for (const selection of payload ?? []) {
     ids.push(selection.athleteId);
     const state = emptyState();
-    state.kontingen = selection.kontingen ?? "";
-    state.pelatih = selection.pelatih ?? "";
-    state.noPelatih = selection.noPelatih ?? "";
 
     const entries =
       scope === "single_entry"

@@ -14,6 +14,7 @@ const migrationFiles = [
   "0004_event_poster.sql",
   "0005_bored_patriot.sql",
   "0006_absent_skaar.sql",
+  "0007_typical_thunderbird.sql",
 ];
 
 export default async function globalSetup() {

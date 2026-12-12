@@ -256,6 +256,41 @@ describe("submit pendaftaran", () => {
     expect(logs).toHaveLength(1);
   });
 
+  test("kontingen dan pelatih disimpan sekali per pengajuan lalu disalin ke snapshot", async () => {
+    const result = await submitRegistration({
+      userId: "u1",
+      eventId: "e1",
+      kontingen: "  PAC Kejajar  ",
+      pelatih: "  Pelatih Satu  ",
+      noPelatih: "  081234567890  ",
+      athletes: [
+        selection("a1", [{ discipline: "tanding", classId: "c1" }]),
+        selection("a2", [{ discipline: "tanding", classId: "c1" }]),
+      ],
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, result.submissionId));
+    expect(submission.kontingen).toBe("PAC Kejajar");
+    expect(submission.pelatih).toBe("Pelatih Satu");
+    expect(submission.no_pelatih).toBe("081234567890");
+
+    const rows = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, result.submissionId));
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.snapshot_kontingen).toBe("PAC Kejajar");
+      expect(row.snapshot_pelatih).toBe("Pelatih Satu");
+      expect(row.snapshot_no_pelatih).toBe("081234567890");
+    }
+  });
+
   test("fee memakai override bila ada", async () => {
     const result = await submit([
       selection("a1", [{ discipline: "tanding", classId: "c4" }]),
@@ -337,6 +372,35 @@ describe("submit pendaftaran", () => {
       .where(eq(event_tanding_classes.id, "c1"));
     expect(sportClass.used_count).toBe(0);
     expect(await db.select().from(invoices)).toHaveLength(0);
+  });
+
+  test("draft menyimpan kontingen dan pelatih per pengajuan", async () => {
+    const draft = await saveDraft({
+      userId: "u1",
+      eventId: "e1",
+      kontingen: "PAC Draft",
+      pelatih: "Pelatih Draft",
+      noPelatih: "081200000000",
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, draft.submissionId));
+    expect(submission.kontingen).toBe("PAC Draft");
+    expect(submission.pelatih).toBe("Pelatih Draft");
+    expect(submission.no_pelatih).toBe("081200000000");
+
+    const [registration] = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, draft.submissionId));
+    expect(registration.snapshot_kontingen).toBe("PAC Draft");
+    expect(registration.snapshot_pelatih).toBe("Pelatih Draft");
+    expect(registration.snapshot_no_pelatih).toBe("081200000000");
   });
 
   test("submit dari draft memakai submission yang sama", async () => {

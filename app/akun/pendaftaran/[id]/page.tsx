@@ -90,6 +90,24 @@ export default async function RegistrationDetailPage({
     (!detail.invoice ||
       detail.invoice.status === "unpaid" ||
       detail.invoice.status === "rejected");
+  const kontingen =
+    detail.submission.kontingen ??
+    detail.registrations.find(
+      ({ registration }) => registration.snapshot_kontingen,
+    )?.registration.snapshot_kontingen ??
+    null;
+  const pelatih =
+    detail.submission.pelatih ??
+    detail.registrations.find(
+      ({ registration }) => registration.snapshot_pelatih,
+    )?.registration.snapshot_pelatih ??
+    null;
+  const noPelatih =
+    detail.submission.no_pelatih ??
+    detail.registrations.find(
+      ({ registration }) => registration.snapshot_no_pelatih,
+    )?.registration.snapshot_no_pelatih ??
+    null;
 
   return (
     <PageContainer size="wide">
@@ -117,6 +135,25 @@ export default async function RegistrationDetailPage({
             <span className="font-medium text-foreground">
               {detail.submission.team_name}
             </span>
+          </p>
+        ) : null}
+        {kontingen || pelatih || noPelatih ? (
+          <p className="text-sm text-muted">
+            Kontingen:{" "}
+            <span className="font-medium text-foreground">
+              {kontingen ?? "-"}
+            </span>{" "}
+            · Pelatih:{" "}
+            <span className="font-medium text-foreground">
+              {pelatih ?? "-"}
+            </span>
+            {noPelatih ? (
+              <>
+                {" "}
+                · No. pelatih:{" "}
+                <span className="font-medium text-foreground">{noPelatih}</span>
+              </>
+            ) : null}
           </p>
         ) : null}
         {detail.submission.recommendation_file_id ? (
@@ -204,9 +241,6 @@ export default async function RegistrationDetailPage({
                 <p className="text-xs text-muted">
                   NIK {registration.snapshot_nik.slice(0, 6)}••••
                   {registration.snapshot_nik.slice(-4)}
-                  {registration.snapshot_kontingen
-                    ? ` · ${registration.snapshot_kontingen}`
-                    : ""}
                 </p>
                 <ul className="mt-2 space-y-1 text-sm text-muted">
                   {entries.map(({ entry, members }) => (

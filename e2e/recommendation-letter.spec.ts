@@ -179,10 +179,14 @@ async function login(page: Page, username: string) {
   await expect(page).toHaveURL(/\/akun$/);
 }
 
+async function fillDelegation(page: Page) {
+  await page.getByLabel("Kontingen", { exact: true }).fill("PAC Kejajar");
+  await page.getByLabel("Pelatih", { exact: true }).fill("Pelatih Kontingen");
+  await page.getByLabel("No. pelatih").fill("081234567890");
+}
+
 async function fillStepTwo(page: Page, classId: string, athleteCount: number) {
-  const kontingen = page.getByLabel("Kontingen");
   for (let index = 0; index < athleteCount; index += 1) {
-    await kontingen.nth(index).fill("PAC Kejajar");
     await page.locator("select").nth(index).selectOption(classId);
   }
   await page.getByRole("button", { name: "Lanjut tinjau" }).click();
@@ -208,6 +212,7 @@ test("event wajib: satu surat untuk banyak atlet dan organizer bisa membukanya",
   await page.getByLabel("Nama tim (opsional)").fill("Tim Tieng");
   await page.getByRole("checkbox").nth(0).check();
   await page.getByRole("checkbox").nth(1).check();
+  await fillDelegation(page);
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await fillStepTwo(page, `${REQUIRED.id}-c1`, 2);
 
@@ -225,14 +230,21 @@ test("event wajib: satu surat untuk banyak atlet dan organizer bisa membukanya",
   await expect(page).toHaveURL(/\/akun\?daftar=1$/, { timeout: 20_000 });
 
   const submission = await queryOne(
-    "SELECT id, team_name, recommendation_file_id FROM submissions WHERE event_id = ? AND user_id = ?",
+    `SELECT id, team_name, kontingen, pelatih, no_pelatih, recommendation_file_id
+     FROM submissions WHERE event_id = ? AND user_id = ?`,
     [REQUIRED.id, U1.id],
   );
   expect(submission.team_name).toBe("Tim Tieng");
+  expect(submission.kontingen).toBe("PAC Kejajar");
+  expect(submission.pelatih).toBe("Pelatih Kontingen");
+  expect(submission.no_pelatih).toBe("081234567890");
   expect(submission.recommendation_file_id).toBeTruthy();
 
   const registrations = await queryOne(
-    "SELECT count(*) AS total FROM registrations WHERE submission_id = ?",
+    `SELECT count(*) AS total FROM registrations
+     WHERE submission_id = ? AND snapshot_kontingen = 'PAC Kejajar'
+       AND snapshot_pelatih = 'Pelatih Kontingen'
+       AND snapshot_no_pelatih = '081234567890'`,
     [String(submission.id)],
   );
   expect(Number(registrations.total)).toBe(2);
@@ -243,6 +255,15 @@ test("event wajib: satu surat untuk banyak atlet dan organizer bisa membukanya",
   );
   expect(file.kind).toBe("recommendation_letter");
   expect(file.mime).toBe("application/pdf");
+
+  await page.goto(`/akun/pendaftaran/${submission.id}/edit`);
+  await expect(
+    page.getByLabel("Kontingen", { exact: true }),
+  ).toHaveValue("PAC Kejajar");
+  await expect(page.getByLabel("Pelatih", { exact: true })).toHaveValue(
+    "Pelatih Kontingen",
+  );
+  await expect(page.getByLabel("No. pelatih")).toHaveValue("081234567890");
 
   await page.context().clearCookies();
   await login(page, ORG_USER.username);
@@ -269,6 +290,7 @@ test("event opsional: submit tanpa surat tetap berhasil", async ({ page }) => {
   await page.goto(`/event/${OPTIONAL.slug}/daftar`);
   await page.getByLabel("Nama tim (opsional)").fill("Tim Sembungan");
   await page.getByRole("checkbox").nth(0).check();
+  await fillDelegation(page);
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await fillStepTwo(page, `${OPTIONAL.id}-c1`, 1);
   await expect(page.getByText("Opsional", { exact: true })).toBeVisible();
@@ -289,6 +311,7 @@ test("surat lebih dari 4 MB ditolak tanpa membuat submission", async ({
   await page.goto(`/event/${OPTIONAL.slug}/daftar`);
   await page.getByLabel("Nama tim (opsional)").fill("Tim Besar");
   await page.getByRole("checkbox").first().check();
+  await fillDelegation(page);
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await fillStepTwo(page, `${OPTIONAL.id}-c1`, 1);
   await page.locator('input[type="file"]').setInputFiles({
@@ -316,6 +339,7 @@ test("dua tim dari kontingen yang sama bisa mendaftar terpisah", async ({
   await page.goto(`/event/${SHARED.slug}/daftar`);
   await page.getByLabel("Nama tim (opsional)").fill("Tim Tieng");
   await page.getByRole("checkbox").nth(0).check();
+  await fillDelegation(page);
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await fillStepTwo(page, `${SHARED.id}-c1`, 1);
   await page.getByRole("button", { name: "Ajukan pendaftaran" }).click();
@@ -326,6 +350,7 @@ test("dua tim dari kontingen yang sama bisa mendaftar terpisah", async ({
   await page.goto(`/event/${SHARED.slug}/daftar`);
   await page.getByLabel("Nama tim (opsional)").fill("Tim Sembungan");
   await page.getByRole("checkbox").first().check();
+  await fillDelegation(page);
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await fillStepTwo(page, `${SHARED.id}-c1`, 1);
   await page.getByRole("button", { name: "Ajukan pendaftaran" }).click();

@@ -198,6 +198,34 @@ describe("updateSubmission", () => {
     expect(result.amount).toBe(100000);
   });
 
+  test("memperbarui kontingen dan pelatih sekali untuk semua snapshot", async () => {
+    await updateSubmission("s1", {
+      userId: "u1",
+      kontingen: "  PAC Baru  ",
+      pelatih: "  Pelatih Baru  ",
+      noPelatih: "  081298765432  ",
+      athletes: selection("c1"),
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, "s1"));
+    expect(submission.kontingen).toBe("PAC Baru");
+    expect(submission.pelatih).toBe("Pelatih Baru");
+    expect(submission.no_pelatih).toBe("081298765432");
+
+    const [registration] = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, "s1"));
+    expect(registration.snapshot_kontingen).toBe("PAC Baru");
+    expect(registration.snapshot_pelatih).toBe("Pelatih Baru");
+    expect(registration.snapshot_no_pelatih).toBe("081298765432");
+  });
+
   test("memindahkan kuota & klaim, menghitung ulang amount, dan menaikkan version", async () => {
     const result = await updateSubmission("s1", {
       userId: "u1",

@@ -237,6 +237,9 @@ export async function submitRegistrationFormAction(
   }
 
   const teamName = field(formData, "team_name");
+  const kontingen = field(formData, "kontingen");
+  const pelatih = field(formData, "pelatih");
+  const noPelatih = field(formData, "no_pelatih");
   const registrant = registrantSnapshot(auth);
   let savedDraft = false;
   let letterFileId: string | undefined;
@@ -248,6 +251,9 @@ export async function submitRegistrationFormAction(
         userId: auth.user.id,
         eventId: event.id,
         teamName,
+        kontingen,
+        pelatih,
+        noPelatih,
         registrant,
         athletes,
       });
@@ -288,6 +294,9 @@ export async function submitRegistrationFormAction(
         userId: auth.user.id,
         eventId: event.id,
         teamName,
+        kontingen,
+        pelatih,
+        noPelatih,
         recommendationFileId: letter.fileId,
         registrant,
         guardianConsents: prepared.consents,
@@ -411,6 +420,9 @@ export async function editSubmissionFormAction(
   }
 
   const teamName = field(formData, "team_name");
+  const kontingen = field(formData, "kontingen");
+  const pelatih = field(formData, "pelatih");
+  const noPelatih = field(formData, "no_pelatih");
   const registrant = registrantSnapshot(auth);
   const existingRows = await listSubmissionConsents(submissionId, db);
   const existingConsents: GuardianConsentMap = Object.fromEntries(
@@ -466,6 +478,9 @@ export async function editSubmissionFormAction(
           eventId: submission.event_id,
           submissionId,
           teamName,
+          kontingen,
+          pelatih,
+          noPelatih,
           registrant,
           athletes,
         });
@@ -475,6 +490,9 @@ export async function editSubmissionFormAction(
           eventId: submission.event_id,
           submissionId,
           teamName,
+          kontingen,
+          pelatih,
+          noPelatih,
           recommendationFileId: letterFileId,
           registrant,
           guardianConsents: finalConsents,
@@ -485,6 +503,9 @@ export async function editSubmissionFormAction(
       await updateSubmission(submissionId, {
         userId: auth.user.id,
         teamName,
+        kontingen,
+        pelatih,
+        noPelatih,
         recommendationFileId: letterFileId,
         registrant,
         guardianConsents: finalConsents,

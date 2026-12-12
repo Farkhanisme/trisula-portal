@@ -100,6 +100,9 @@ export type DraftInput = {
   eventId: string;
   submissionId?: string;
   teamName?: string | null;
+  kontingen?: string | null;
+  pelatih?: string | null;
+  noPelatih?: string | null;
   recommendationFileId?: string | null;
   registrant?: RegistrantSnapshot;
   guardianConsents?: GuardianConsentMap;
@@ -124,6 +127,53 @@ export function normalizeTeamName(
 ): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed.slice(0, MAX_TEAM_NAME_CHARS) : null;
+}
+
+export const MAX_SHARED_FIELD_CHARS = 100;
+
+export function normalizeSharedField(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.slice(0, MAX_SHARED_FIELD_CHARS) : null;
+}
+
+/**
+ * Kontingen/pelatih sekarang milik pengajuan. Nilai per atlet dipertahankan
+ * sebagai fallback untuk data lama dan pemanggil lama.
+ */
+export function resolveSharedFields(
+  input: {
+    kontingen?: string | null;
+    pelatih?: string | null;
+    noPelatih?: string | null;
+  },
+  selection?: Pick<
+    AthleteSelection,
+    "kontingen" | "pelatih" | "noPelatih"
+  >,
+): {
+  kontingen: string | null;
+  pelatih: string | null;
+  noPelatih: string | null;
+} {
+  return {
+    kontingen: normalizeSharedField(
+      input.kontingen !== undefined
+        ? input.kontingen
+        : (selection?.kontingen ?? null),
+    ),
+    pelatih: normalizeSharedField(
+      input.pelatih !== undefined
+        ? input.pelatih
+        : (selection?.pelatih ?? null),
+    ),
+    noPelatih: normalizeSharedField(
+      input.noPelatih !== undefined
+        ? input.noPelatih
+        : (selection?.noPelatih ?? null),
+    ),
+  };
 }
 
 export type AthleteRow = typeof athlete_profiles.$inferSelect;
@@ -625,6 +675,7 @@ function submissionStatements(
 ): { statements: BatchItem<"sqlite">[]; updateIndex: number } {
   const statements: BatchItem<"sqlite">[] = [];
   let updateIndex = -1;
+  const shared = resolveSharedFields(input);
 
   if (input.submissionId) {
     statements.push(
@@ -662,6 +713,15 @@ function submissionStatements(
           ...(input.teamName !== undefined
             ? { team_name: normalizeTeamName(input.teamName) }
             : {}),
+          ...(input.kontingen !== undefined
+            ? { kontingen: shared.kontingen }
+            : {}),
+          ...(input.pelatih !== undefined
+            ? { pelatih: shared.pelatih }
+            : {}),
+          ...(input.noPelatih !== undefined
+            ? { no_pelatih: shared.noPelatih }
+            : {}),
           version: sql`${submissions.version} + 1`,
           updated_at: nowIso,
         })
@@ -675,6 +735,9 @@ function submissionStatements(
         user_id: input.userId,
         status,
         team_name: normalizeTeamName(input.teamName),
+        kontingen: shared.kontingen,
+        pelatih: shared.pelatih,
+        no_pelatih: shared.noPelatih,
         registrant_name: input.registrant?.name ?? null,
         registrant_username: input.registrant?.username ?? null,
         registrant_phone: input.registrant?.phone ?? null,
@@ -811,6 +874,7 @@ export async function saveDraft(input: DraftInput): Promise<{
   );
 
   for (const registration of plan) {
+    const shared = resolveSharedFields(input, registration.selection);
     statements.push(
       db.insert(registrations).values({
         id: registration.registrationId,
@@ -825,9 +889,9 @@ export async function saveDraft(input: DraftInput): Promise<{
         snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
-        snapshot_kontingen: registration.selection.kontingen ?? null,
-        snapshot_pelatih: registration.selection.pelatih ?? null,
-        snapshot_no_pelatih: registration.selection.noPelatih ?? null,
+        snapshot_kontingen: shared.kontingen,
+        snapshot_pelatih: shared.pelatih,
+        snapshot_no_pelatih: shared.noPelatih,
         status: "draft",
         created_at: nowIso,
         updated_at: nowIso,
@@ -957,6 +1021,7 @@ export async function submitRegistration(
   );
 
   for (const registration of plan) {
+    const shared = resolveSharedFields(input, registration.selection);
     statements.push(
       db.insert(registrations).values({
         id: registration.registrationId,
@@ -971,9 +1036,9 @@ export async function submitRegistration(
         snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
-        snapshot_kontingen: registration.selection.kontingen ?? null,
-        snapshot_pelatih: registration.selection.pelatih ?? null,
-        snapshot_no_pelatih: registration.selection.noPelatih ?? null,
+        snapshot_kontingen: shared.kontingen,
+        snapshot_pelatih: shared.pelatih,
+        snapshot_no_pelatih: shared.noPelatih,
         status: "submitted",
         created_at: nowIso,
         updated_at: nowIso,

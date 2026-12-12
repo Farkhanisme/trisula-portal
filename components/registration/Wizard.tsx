@@ -69,6 +69,9 @@ type WizardProps = {
   submissionStatus?: string;
   initialPayload?: AthleteSelection[];
   initialTeamName?: string | null;
+  initialKontingen?: string | null;
+  initialPelatih?: string | null;
+  initialNoPelatih?: string | null;
   recommendationLetterRequired?: boolean;
   existingRecommendationLetter?: boolean;
   existingGuardianConsents?: Record<string, boolean>;
@@ -92,6 +95,9 @@ export function Wizard({
   submissionStatus,
   initialPayload,
   initialTeamName,
+  initialKontingen,
+  initialPelatih,
+  initialNoPelatih,
   recommendationLetterRequired = false,
   existingRecommendationLetter = false,
   existingGuardianConsents = {},
@@ -111,6 +117,9 @@ export function Wizard({
     initial.details,
   );
   const [teamName, setTeamName] = useState(initialTeamName ?? "");
+  const [kontingen, setKontingen] = useState(initialKontingen ?? "");
+  const [pelatih, setPelatih] = useState(initialPelatih ?? "");
+  const [noPelatih, setNoPelatih] = useState(initialNoPelatih ?? "");
   const [letterSelected, setLetterSelected] = useState(false);
   const [consentSelected, setConsentSelected] = useState<Record<string, boolean>>(
     {},
@@ -233,13 +242,13 @@ export function Wizard({
 
       return {
         athleteId: athlete.id,
-        kontingen: detail.kontingen || null,
-        pelatih: detail.pelatih || null,
-        noPelatih: detail.noPelatih || null,
+        kontingen: kontingen.trim() || null,
+        pelatih: pelatih.trim() || null,
+        noPelatih: noPelatih.trim() || null,
         entries,
       };
     });
-  }, [selected, details]);
+  }, [selected, details, kontingen, pelatih, noPelatih]);
 
   const total = useMemo(() => {
     let amount = 0;
@@ -340,6 +349,38 @@ export function Wizard({
               Membantu penyelenggara membedakan tim dari kontingen yang sama.
             </span>
           </label>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="space-y-1 text-xs text-foreground">
+              <span className="block font-medium">Kontingen</span>
+              <input
+                className={inputClasses}
+                onChange={(event) => setKontingen(event.target.value)}
+                value={kontingen}
+              />
+            </label>
+            <label className="space-y-1 text-xs text-foreground">
+              <span className="block font-medium">Pelatih</span>
+              <input
+                className={inputClasses}
+                onChange={(event) => setPelatih(event.target.value)}
+                value={pelatih}
+              />
+            </label>
+            <label className="space-y-1 text-xs text-foreground">
+              <span className="block font-medium">No. pelatih</span>
+              <input
+                autoComplete="tel"
+                className={inputClasses}
+                inputMode="tel"
+                onChange={(event) => setNoPelatih(event.target.value)}
+                value={noPelatih}
+              />
+            </label>
+          </div>
+          <p className="text-xs text-muted">
+            Data kontingen dan pelatih berlaku untuk semua atlet dalam pengajuan
+            ini.
+          </p>
           <div className="grid gap-2 sm:grid-cols-2">
             {athletes.map((athlete) => (
               <label
@@ -430,49 +471,6 @@ export function Wizard({
                   </span>
                 </summary>
                 <div className="space-y-4 px-5 pb-5">
-
-                {isPureTeamMember ? null : (
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="space-y-1 text-xs text-foreground">
-                    <span className="block font-medium">Kontingen</span>
-                    <input
-                      className={inputClasses}
-                      onChange={(event) =>
-                        patchDetail(athlete.id, {
-                          kontingen: event.target.value,
-                        })
-                      }
-                      value={detail.kontingen}
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs text-foreground">
-                    <span className="block font-medium">Pelatih</span>
-                    <input
-                      className={inputClasses}
-                      onChange={(event) =>
-                        patchDetail(athlete.id, {
-                          pelatih: event.target.value,
-                        })
-                      }
-                      value={detail.pelatih}
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs text-foreground">
-                    <span className="block font-medium">No. pelatih</span>
-                    <input
-                      autoComplete="tel"
-                      className={inputClasses}
-                      inputMode="tel"
-                      onChange={(event) =>
-                        patchDetail(athlete.id, {
-                          noPelatih: event.target.value,
-                        })
-                      }
-                      value={detail.noPelatih}
-                    />
-                  </label>
-                </div>
-                )}
 
                 {isPureTeamMember ? (
                   <p className="text-sm text-muted">
@@ -717,6 +715,9 @@ export function Wizard({
           <input name="event_slug" type="hidden" value={eventSlug} />
           <input name="payload" type="hidden" value={JSON.stringify(payload)} />
           <input name="team_name" type="hidden" value={teamName} />
+          <input name="kontingen" type="hidden" value={kontingen} />
+          <input name="pelatih" type="hidden" value={pelatih} />
+          <input name="no_pelatih" type="hidden" value={noPelatih} />
           {isEdit && submissionId ? (
             <input name="submission_id" type="hidden" value={submissionId} />
           ) : null}
@@ -724,6 +725,11 @@ export function Wizard({
           <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
             <h2 className="text-lg font-semibold">Tinjau pendaftaran</h2>
             <p className="text-sm text-muted">{eventName}</p>
+            <p className="text-sm text-muted">
+              Kontingen: {kontingen.trim() || "-"} · Pelatih:{" "}
+              {pelatih.trim() || "-"}
+              {noPelatih.trim() ? ` · ${noPelatih.trim()}` : ""}
+            </p>
 
             {payload.length === 0 ? (
               <p className="text-sm text-danger-foreground">
@@ -742,10 +748,6 @@ export function Wizard({
                     >
                       <p className="font-medium text-foreground">
                         {athlete?.nama}
-                      </p>
-                      <p className="text-xs text-muted">
-                        Kontingen: {selection.kontingen || "-"} · Pelatih:{" "}
-                        {selection.pelatih || "-"}
                       </p>
                       <ul className="mt-1 space-y-0.5 text-xs text-muted">
                         {selection.entries.map((entry, index) => {
