@@ -28,6 +28,7 @@ import {
   parseRegistrationScope,
   type RegistrationScope,
 } from "./scope";
+import type { StoredSharedFields } from "./shared-fields";
 
 export class RegistrationValidationError extends Error {
   errors: EligibilityError[];
@@ -139,8 +140,8 @@ export function normalizeSharedField(
 }
 
 /**
- * Kontingen/pelatih sekarang milik pengajuan. Nilai per atlet dipertahankan
- * sebagai fallback untuk data lama dan pemanggil lama.
+ * Kontingen/pelatih sekarang milik pengajuan. Saat input tidak dikirim,
+ * nilai lama dipertahankan agar draft/edit tidak menghapus data diam-diam.
  */
 export function resolveSharedFields(
   input: {
@@ -148,30 +149,21 @@ export function resolveSharedFields(
     pelatih?: string | null;
     noPelatih?: string | null;
   },
-  selection?: Pick<
-    AthleteSelection,
-    "kontingen" | "pelatih" | "noPelatih"
-  >,
-): {
-  kontingen: string | null;
-  pelatih: string | null;
-  noPelatih: string | null;
-} {
+  fallback: StoredSharedFields = {
+    kontingen: null,
+    pelatih: null,
+    noPelatih: null,
+  },
+): StoredSharedFields {
   return {
     kontingen: normalizeSharedField(
-      input.kontingen !== undefined
-        ? input.kontingen
-        : (selection?.kontingen ?? null),
+      input.kontingen !== undefined ? input.kontingen : fallback.kontingen,
     ),
     pelatih: normalizeSharedField(
-      input.pelatih !== undefined
-        ? input.pelatih
-        : (selection?.pelatih ?? null),
+      input.pelatih !== undefined ? input.pelatih : fallback.pelatih,
     ),
     noPelatih: normalizeSharedField(
-      input.noPelatih !== undefined
-        ? input.noPelatih
-        : (selection?.noPelatih ?? null),
+      input.noPelatih !== undefined ? input.noPelatih : fallback.noPelatih,
     ),
   };
 }
@@ -672,10 +664,11 @@ function submissionStatements(
   nowIso: string,
   status: "draft" | "submitted",
   recommendationFileId: string | null,
+  existingShared?: StoredSharedFields,
 ): { statements: BatchItem<"sqlite">[]; updateIndex: number } {
   const statements: BatchItem<"sqlite">[] = [];
   let updateIndex = -1;
-  const shared = resolveSharedFields(input);
+  const shared = resolveSharedFields(input, existingShared);
 
   if (input.submissionId) {
     statements.push(
@@ -713,15 +706,9 @@ function submissionStatements(
           ...(input.teamName !== undefined
             ? { team_name: normalizeTeamName(input.teamName) }
             : {}),
-          ...(input.kontingen !== undefined
-            ? { kontingen: shared.kontingen }
-            : {}),
-          ...(input.pelatih !== undefined
-            ? { pelatih: shared.pelatih }
-            : {}),
-          ...(input.noPelatih !== undefined
-            ? { no_pelatih: shared.noPelatih }
-            : {}),
+          kontingen: shared.kontingen,
+          pelatih: shared.pelatih,
+          no_pelatih: shared.noPelatih,
           version: sql`${submissions.version} + 1`,
           updated_at: nowIso,
         })
@@ -827,6 +814,7 @@ export async function saveDraft(input: DraftInput): Promise<{
   const plan = planEntries(config, input.athletes);
   const submissionId = input.submissionId ?? ulid();
   let existingLetter: string | null = null;
+  let existingShared: StoredSharedFields | undefined;
 
   if (input.submissionId) {
     const [existing] = await db
@@ -844,6 +832,11 @@ export async function saveDraft(input: DraftInput): Promise<{
       throw new RegistrationNotFoundError("Draft tidak ditemukan");
     }
     existingLetter = existing.recommendation_file_id;
+    existingShared = {
+      kontingen: existing.kontingen,
+      pelatih: existing.pelatih,
+      noPelatih: existing.no_pelatih,
+    };
   }
 
   const recommendationFileId = input.recommendationFileId ?? existingLetter;
@@ -871,10 +864,12 @@ export async function saveDraft(input: DraftInput): Promise<{
     nowIso,
     "draft",
     recommendationFileId,
+    existingShared,
   );
 
+  const shared = resolveSharedFields(input, existingShared);
+
   for (const registration of plan) {
-    const shared = resolveSharedFields(input, registration.selection);
     statements.push(
       db.insert(registrations).values({
         id: registration.registrationId,
@@ -965,6 +960,7 @@ export async function submitRegistration(
 
   const submissionId = input.submissionId ?? ulid();
   let existingLetter: string | null = null;
+  let existingShared: StoredSharedFields | undefined;
 
   if (input.submissionId) {
     const [existing] = await db
@@ -982,6 +978,11 @@ export async function submitRegistration(
       throw new RegistrationNotFoundError("Draft tidak ditemukan");
     }
     existingLetter = existing.recommendation_file_id;
+    existingShared = {
+      kontingen: existing.kontingen,
+      pelatih: existing.pelatih,
+      noPelatih: existing.no_pelatih,
+    };
   }
 
   const recommendationFileId = input.recommendationFileId ?? existingLetter;
@@ -1018,10 +1019,12 @@ export async function submitRegistration(
     nowIso,
     "submitted",
     recommendationFileId,
+    existingShared,
   );
 
+  const shared = resolveSharedFields(input, existingShared);
+
   for (const registration of plan) {
-    const shared = resolveSharedFields(input, registration.selection);
     statements.push(
       db.insert(registrations).values({
         id: registration.registrationId,

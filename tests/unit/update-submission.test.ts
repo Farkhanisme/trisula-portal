@@ -226,6 +226,48 @@ describe("updateSubmission", () => {
     expect(registration.snapshot_no_pelatih).toBe("081298765432");
   });
 
+  test("tidak menghapus kontingen dan pelatih lama saat input tidak dikirim", async () => {
+    await db
+      .update(submissions)
+      .set({
+        kontingen: "PAC Lama",
+        pelatih: "Pelatih Lama",
+        no_pelatih: "081211112222",
+      })
+      .where(eq(submissions.id, "s1"));
+    await db
+      .update(registrations)
+      .set({
+        snapshot_kontingen: "PAC Lama",
+        snapshot_pelatih: "Pelatih Lama",
+        snapshot_no_pelatih: "081211112222",
+      })
+      .where(eq(registrations.id, "r1"));
+
+    await updateSubmission("s1", {
+      userId: "u1",
+      athletes: selection("c1"),
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, "s1"));
+    expect(submission.kontingen).toBe("PAC Lama");
+    expect(submission.pelatih).toBe("Pelatih Lama");
+    expect(submission.no_pelatih).toBe("081211112222");
+
+    const [registration] = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, "s1"));
+    expect(registration.snapshot_kontingen).toBe("PAC Lama");
+    expect(registration.snapshot_pelatih).toBe("Pelatih Lama");
+    expect(registration.snapshot_no_pelatih).toBe("081211112222");
+  });
+
   test("memindahkan kuota & klaim, menghitung ulang amount, dan menaikkan version", async () => {
     const result = await updateSubmission("s1", {
       userId: "u1",

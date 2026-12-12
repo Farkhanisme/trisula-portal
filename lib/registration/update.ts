@@ -249,14 +249,17 @@ export async function updateSubmission(
   }
 
   let amount = 0;
-  const shared = resolveSharedFields(input);
+  const shared = resolveSharedFields(input, {
+    kontingen: submission.kontingen,
+    pelatih: submission.pelatih,
+    noPelatih: submission.no_pelatih,
+  });
   for (const registration of plan) {
     amount += registration.entries.reduce(
       (sum, entry) => sum + entry.feeAmount,
       0,
     );
 
-    const rowShared = resolveSharedFields(input, registration.selection);
     statements.push(
       db.insert(registrations).values({
         id: registration.registrationId,
@@ -271,9 +274,9 @@ export async function updateSubmission(
         snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
-        snapshot_kontingen: rowShared.kontingen,
-        snapshot_pelatih: rowShared.pelatih,
-        snapshot_no_pelatih: rowShared.noPelatih,
+        snapshot_kontingen: shared.kontingen,
+        snapshot_pelatih: shared.pelatih,
+        snapshot_no_pelatih: shared.noPelatih,
         status: "submitted",
         created_at: nowIso,
         updated_at: nowIso,
@@ -377,15 +380,9 @@ export async function updateSubmission(
         ...(input.teamName !== undefined
           ? { team_name: normalizeTeamName(input.teamName) }
           : {}),
-        ...(input.kontingen !== undefined
-          ? { kontingen: shared.kontingen }
-          : {}),
-        ...(input.pelatih !== undefined
-          ? { pelatih: shared.pelatih }
-          : {}),
-        ...(input.noPelatih !== undefined
-          ? { no_pelatih: shared.noPelatih }
-          : {}),
+        kontingen: shared.kontingen,
+        pelatih: shared.pelatih,
+        no_pelatih: shared.noPelatih,
         updated_at: nowIso,
       })
       .where(eq(submissions.id, submissionId)),

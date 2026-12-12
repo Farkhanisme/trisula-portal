@@ -15,6 +15,7 @@ import { getUserSubmissionDetail } from "@/lib/registration/queries";
 import { parseRegistrationScope } from "@/lib/registration/scope";
 import { isProfileComplete } from "@/lib/registration/document-requirements";
 import { isUnder18At, listSubmissionConsents } from "@/lib/registration/guardian-consent";
+import { resolveStoredSharedFields } from "@/lib/registration/shared-fields";
 import type { AthleteSelection } from "@/lib/registration/submit";
 
 type PageProps = {
@@ -151,24 +152,19 @@ export default async function EditSubmissionPage({ params }: PageProps) {
   }
 
   const wizardPayload = [...initialPayload, ...teamMembers.values()];
-  const initialKontingen =
-    detail.submission.kontingen ??
-    detail.registrations
-      .map(({ registration }) => registration.snapshot_kontingen)
-      .find((value) => value) ??
-    null;
-  const initialPelatih =
-    detail.submission.pelatih ??
-    detail.registrations
-      .map(({ registration }) => registration.snapshot_pelatih)
-      .find((value) => value) ??
-    null;
-  const initialNoPelatih =
-    detail.submission.no_pelatih ??
-    detail.registrations
-      .map(({ registration }) => registration.snapshot_no_pelatih)
-      .find((value) => value) ??
-    null;
+  const { fields: sharedFields, hasLegacyConflict } =
+    resolveStoredSharedFields(
+      {
+        kontingen: detail.submission.kontingen,
+        pelatih: detail.submission.pelatih,
+        noPelatih: detail.submission.no_pelatih,
+      },
+      detail.registrations.map(({ registration }) => ({
+        kontingen: registration.snapshot_kontingen,
+        pelatih: registration.snapshot_pelatih,
+        noPelatih: registration.snapshot_no_pelatih,
+      })),
+    );
 
   return (
     <PageContainer size="wide">
@@ -200,9 +196,10 @@ export default async function EditSubmissionPage({ params }: PageProps) {
         feePerEntry={detail.event.fee_per_entry}
         initialPayload={wizardPayload}
         initialTeamName={detail.submission.team_name}
-        initialKontingen={initialKontingen}
-        initialPelatih={initialPelatih}
-        initialNoPelatih={initialNoPelatih}
+        initialKontingen={sharedFields.kontingen}
+        initialPelatih={sharedFields.pelatih}
+        initialNoPelatih={sharedFields.noPelatih}
+        legacySharedConflict={hasLegacyConflict}
         existingGuardianConsents={existingGuardianConsents}
         existingRecommendationLetter={Boolean(
           detail.submission.recommendation_file_id,

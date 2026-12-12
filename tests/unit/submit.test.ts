@@ -403,6 +403,44 @@ describe("submit pendaftaran", () => {
     expect(registration.snapshot_no_pelatih).toBe("081200000000");
   });
 
+  test("menyimpan ulang draft tanpa field shared tidak menghapus data lama", async () => {
+    const draft = await saveDraft({
+      userId: "u1",
+      eventId: "e1",
+      kontingen: "PAC Draft",
+      pelatih: "Pelatih Draft",
+      noPelatih: "081200000000",
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+
+    await saveDraft({
+      userId: "u1",
+      eventId: "e1",
+      submissionId: draft.submissionId,
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+
+    const [submission] = await db
+      .select()
+      .from(submissions)
+      .where(eq(submissions.id, draft.submissionId));
+    expect(submission.kontingen).toBe("PAC Draft");
+    expect(submission.pelatih).toBe("Pelatih Draft");
+    expect(submission.no_pelatih).toBe("081200000000");
+
+    const [registration] = await db
+      .select()
+      .from(registrations)
+      .where(eq(registrations.submission_id, draft.submissionId));
+    expect(registration.snapshot_kontingen).toBe("PAC Draft");
+    expect(registration.snapshot_pelatih).toBe("Pelatih Draft");
+    expect(registration.snapshot_no_pelatih).toBe("081200000000");
+  });
+
   test("submit dari draft memakai submission yang sama", async () => {
     const draft = await saveDraft({
       userId: "u1",

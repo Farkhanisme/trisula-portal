@@ -16,6 +16,7 @@ import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { formatWaktuID } from "@/lib/format/date";
 import { ageOnEventDate } from "@/lib/registration/document-requirements";
 import { isUnder18At } from "@/lib/registration/guardian-consent";
+import { resolveStoredSharedFields } from "@/lib/registration/shared-fields";
 import { getDb } from "@/lib/db/client";
 import {
   event_age_categories,
@@ -181,24 +182,19 @@ export default async function VerificationDetailPage({
       registration,
     ]),
   );
-  const kontingen =
-    detail.submission.kontingen ??
-    detail.registrations.find(
-      ({ registration }) => registration.snapshot_kontingen,
-    )?.registration.snapshot_kontingen ??
-    null;
-  const pelatih =
-    detail.submission.pelatih ??
-    detail.registrations.find(
-      ({ registration }) => registration.snapshot_pelatih,
-    )?.registration.snapshot_pelatih ??
-    null;
-  const noPelatih =
-    detail.submission.no_pelatih ??
-    detail.registrations.find(
-      ({ registration }) => registration.snapshot_no_pelatih,
-    )?.registration.snapshot_no_pelatih ??
-    null;
+  const { fields: sharedFields } = resolveStoredSharedFields(
+    {
+      kontingen: detail.submission.kontingen,
+      pelatih: detail.submission.pelatih,
+      noPelatih: detail.submission.no_pelatih,
+    },
+    detail.registrations.map(({ registration }) => ({
+      kontingen: registration.snapshot_kontingen,
+      pelatih: registration.snapshot_pelatih,
+      noPelatih: registration.snapshot_no_pelatih,
+    })),
+  );
+  const { kontingen, pelatih, noPelatih } = sharedFields;
 
   function birthDateFor(athleteId: string): string | null {
     const registration = registrationByAthlete.get(athleteId);

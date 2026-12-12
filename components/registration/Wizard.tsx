@@ -72,6 +72,7 @@ type WizardProps = {
   initialKontingen?: string | null;
   initialPelatih?: string | null;
   initialNoPelatih?: string | null;
+  legacySharedConflict?: boolean;
   recommendationLetterRequired?: boolean;
   existingRecommendationLetter?: boolean;
   existingGuardianConsents?: Record<string, boolean>;
@@ -98,6 +99,7 @@ export function Wizard({
   initialKontingen,
   initialPelatih,
   initialNoPelatih,
+  legacySharedConflict = false,
   recommendationLetterRequired = false,
   existingRecommendationLetter = false,
   existingGuardianConsents = {},
@@ -349,6 +351,13 @@ export function Wizard({
               Membantu penyelenggara membedakan tim dari kontingen yang sama.
             </span>
           </label>
+          {legacySharedConflict ? (
+            <Alert tone="warning">
+              Data lama memiliki kontingen atau pelatih yang berbeda antar
+              atlet. Nilai dari atlet pertama dipakai untuk semua; periksa
+              kembali sebelum menyimpan.
+            </Alert>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1 text-xs text-foreground">
               <span className="block font-medium">Kontingen</span>

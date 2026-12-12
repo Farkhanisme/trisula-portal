@@ -11,6 +11,7 @@ import {
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { getUserSubmissionDetail } from "@/lib/registration/queries";
+import { resolveStoredSharedFields } from "@/lib/registration/shared-fields";
 
 const SUBMISSION_STATUS: Record<string, string> = {
   draft: "Draft",
@@ -90,24 +91,19 @@ export default async function RegistrationDetailPage({
     (!detail.invoice ||
       detail.invoice.status === "unpaid" ||
       detail.invoice.status === "rejected");
-  const kontingen =
-    detail.submission.kontingen ??
-    detail.registrations.find(
-      ({ registration }) => registration.snapshot_kontingen,
-    )?.registration.snapshot_kontingen ??
-    null;
-  const pelatih =
-    detail.submission.pelatih ??
-    detail.registrations.find(
-      ({ registration }) => registration.snapshot_pelatih,
-    )?.registration.snapshot_pelatih ??
-    null;
-  const noPelatih =
-    detail.submission.no_pelatih ??
-    detail.registrations.find(
-      ({ registration }) => registration.snapshot_no_pelatih,
-    )?.registration.snapshot_no_pelatih ??
-    null;
+  const { fields: sharedFields } = resolveStoredSharedFields(
+    {
+      kontingen: detail.submission.kontingen,
+      pelatih: detail.submission.pelatih,
+      noPelatih: detail.submission.no_pelatih,
+    },
+    detail.registrations.map(({ registration }) => ({
+      kontingen: registration.snapshot_kontingen,
+      pelatih: registration.snapshot_pelatih,
+      noPelatih: registration.snapshot_no_pelatih,
+    })),
+  );
+  const { kontingen, pelatih, noPelatih } = sharedFields;
 
   return (
     <PageContainer size="wide">
