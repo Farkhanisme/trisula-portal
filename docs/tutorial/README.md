@@ -3,7 +3,7 @@
 Panduan untuk pendaftar (atlet, pelatih, atau pengurus kontingen). Semua
 rekaman memakai data demo lokal, bukan data produksi.
 
-## Versi pendek (±87 detik)
+## Versi pendek (±98 detik)
 
 | File | Ukuran | Rasio |
 |---|---|---|
@@ -12,7 +12,7 @@ rekaman memakai data demo lokal, bukan data produksi.
 
 Cocok untuk teaser, status WhatsApp, atau tautan cepat di halaman event.
 
-## Versi lengkap (±4 menit 56 detik)
+## Versi lengkap (±5 menit 7 detik)
 
 | File | Ukuran | Rasio |
 |---|---|---|
@@ -22,8 +22,9 @@ Cocok untuk teaser, status WhatsApp, atau tautan cepat di halaman event.
 Versi ini menjelaskan setiap tombol dan navigasi dengan sorotan pada elemen
 yang harus diklik: menu Event, Daftar sekarang, Lanjut pilih kategori,
 Lanjut tinjau, Ajukan pendaftaran, Lihat tagihan, Transfer bank, dan Unggah
-bukti. Termasuk penjelasan surat rekomendasi, status pengajuan, dan status
-invoice.
+bukti. Kontingen dan pelatih diisi sekali per pengajuan, lalu berlaku untuk
+semua atlet. Termasuk penjelasan surat rekomendasi, status pengajuan, dan
+status invoice.
 
 ## Berkas pendukung
 

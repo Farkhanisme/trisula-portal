@@ -84,30 +84,30 @@ export const SEGMENTS: TutorialSegment[] = [
     kind: "step",
     step: "07",
     title: "Lengkapi profil atlet",
-    caption: "Nama, NIK 16 digit, jenis kelamin, TTL, dan sekolah.",
+    caption: "Isi identitas, tanggal lahir, alamat, dan sekolah.",
     image: "07-profil-atlet",
     narration:
-      "Lengkapi profil atlet. NIK wajib enam belas digit.",
+      "Lengkapi profil atlet. NIK wajib enam belas digit. Isi juga tanggal lahir, alamat, dan sekolah.",
   },
   {
     id: "08",
     kind: "step",
     step: "08",
-    title: "Pilih atlet",
-    caption: "Centang atlet dan isi nama tim bila diperlukan.",
+    title: "Pilih atlet dan data kontingen",
+    caption: "Centang atlet, isi nama tim, kontingen, dan pelatih.",
     image: "08-pilih-atlet",
     narration:
-      "Centang atlet, isi nama tim bila perlu.",
+      "Centang atlet. Isi nama tim bila perlu, lalu lengkapi kontingen dan pelatih. Data ini berlaku untuk semua atlet dalam pengajuan.",
   },
   {
     id: "09",
     kind: "step",
     step: "09",
     title: "Pilih kategori",
-    caption: "Isi kontingen dan pelatih, lalu pilih kelas tanding.",
+    caption: "Pilih kelas tanding sesuai bobot.",
     image: "09-pilih-kategori",
     narration:
-      "Isi kontingen dan pelatih, lalu pilih kelas sesuai bobot.",
+      "Pilih kelas tanding sesuai bobot atlet.",
   },
   {
     id: "10",

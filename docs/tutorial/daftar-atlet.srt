@@ -27,34 +27,34 @@ Buat akun dengan format nama-kontingen, misalnya budi-trisula.
 Masuk dengan akun tersebut.
 
 8
-00:00:39,428 --> 00:00:44,564
-Lengkapi profil atlet. NIK wajib enam belas digit.
+00:00:39,428 --> 00:00:49,052
+Lengkapi profil atlet. NIK wajib enam belas digit. Isi juga tanggal lahir, alamat, dan sekolah.
 
 9
-00:00:45,764 --> 00:00:49,724
-Centang atlet, isi nama tim bila perlu.
+00:00:50,252 --> 00:01:01,700
+Centang atlet. Isi nama tim bila perlu, lalu lengkapi kontingen dan pelatih. Data ini berlaku untuk semua atlet dalam pengajuan.
 
 10
-00:00:50,924 --> 00:00:55,532
-Isi kontingen dan pelatih, lalu pilih kelas sesuai bobot.
+00:01:02,900 --> 00:01:06,284
+Pilih kelas tanding sesuai bobot atlet.
 
 11
-00:00:56,732 --> 00:01:02,684
+00:01:07,484 --> 00:01:13,436
 Periksa biaya, unggah surat rekomendasi bila wajib, lalu ajukan.
 
 12
-00:01:03,884 --> 00:01:08,492
+00:01:14,636 --> 00:01:19,244
 Pengajuan terkirim dan invoice dibuat otomatis.
 
 13
-00:01:09,692 --> 00:01:15,284
+00:01:20,444 --> 00:01:26,036
 Pilih metode bayar, unggah bukti transfer, tunggu verifikasi.
 
 14
-00:01:16,484 --> 00:01:20,276
+00:01:27,236 --> 00:01:31,028
 Status dapat dipantau di Pendaftaran saya.
 
 15
-00:01:21,476 --> 00:01:26,372
+00:01:32,228 --> 00:01:37,124
 Siap? Buka portal dan mulai dari menu Event.
 

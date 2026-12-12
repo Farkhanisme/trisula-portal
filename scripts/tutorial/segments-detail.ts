@@ -104,10 +104,10 @@ export const DETAIL_SEGMENTS: DetailSegment[] = [
     kind: "step",
     step: "09",
     title: "Lengkapi profil atlet",
-    caption: "NIK wajib 16 digit. Periksa sebelum menyimpan.",
+    caption: "Isi identitas, tanggal lahir, alamat, dan sekolah.",
     action: "Klik «Simpan atlet»",
     narration:
-      "Isi nama lengkap, NIK enam belas digit, jenis kelamin, tempat dan tanggal lahir, serta sekolah. Periksa kembali, lalu klik Simpan atlet.",
+      "Isi nama lengkap, NIK enam belas digit, jenis kelamin, tempat dan tanggal lahir, alamat, serta sekolah. Nomor KK opsional. Periksa kembali, lalu klik Simpan atlet.",
   },
   {
     id: "10",
@@ -123,21 +123,21 @@ export const DETAIL_SEGMENTS: DetailSegment[] = [
     id: "11",
     kind: "step",
     step: "11",
-    title: "Pilih atlet",
-    caption: "Centang atlet dan isi nama tim bila diperlukan.",
+    title: "Pilih atlet dan data kontingen",
+    caption: "Centang atlet, isi nama tim, kontingen, dan pelatih.",
     action: "Klik «Lanjut pilih kategori»",
     narration:
-      "Di langkah Atlet, centang atlet yang akan didaftarkan. Isi nama tim bila perlu, lalu klik Lanjut pilih kategori.",
+      "Di langkah Atlet, centang atlet yang akan didaftarkan. Isi nama tim bila perlu. Lengkapi juga Kontingen, Pelatih, dan nomor pelatih.",
   },
   {
     id: "12",
     kind: "step",
     step: "12",
-    title: "Isi kontingen dan pelatih",
-    caption: "Data ini tampil di laporan panitia.",
+    title: "Data kontingen cukup sekali",
+    caption: "Kontingen dan pelatih berlaku untuk semua atlet.",
     action: "Isi kolom Kontingen",
     narration:
-      "Di langkah Kategori, isi Kontingen, Pelatih, dan nomor pelatih. Data ini tampil di laporan panitia.",
+      "Kontingen dan pelatih cukup diisi sekali di langkah Atlet. Nilainya dipakai untuk semua atlet dalam pengajuan ini. Jika data lama berbeda antar atlet, periksa peringatan sebelum menyimpan.",
   },
   {
     id: "13",

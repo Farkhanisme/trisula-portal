@@ -202,6 +202,10 @@ Satu pengajuan = satu invoice.
 | event_id | TEXT NOT NULL | |
 | user_id | TEXT NOT NULL | pendaftar |
 | status | TEXT NOT NULL DEFAULT 'draft' | `draft`/`submitted`/`completed`/`rejected`/`cancelled` |
+| team_name | TEXT | nama tim, opsional |
+| kontingen, pelatih, no_pelatih | TEXT | data kontingen dan pelatih per pengajuan |
+| registrant_name, registrant_username, registrant_phone | TEXT | snapshot pendaftar |
+| recommendation_file_id | TEXT | satu surat rekomendasi per pengajuan |
 | submitted_at | TEXT | |
 | version | INTEGER NOT NULL DEFAULT 1 | |
 | created_at, updated_at | TEXT NOT NULL | |
@@ -227,7 +231,7 @@ Pembatalan mandiri oleh pendaftar hanya diizinkan sebelum ada registrasi `verifi
 | athlete_profile_id | TEXT NOT NULL | FK |
 | snapshot_nama, snapshot_nik, snapshot_jenkel | TEXT NOT NULL | |
 | snapshot_ttl, snapshot_sekolah | TEXT | |
-| snapshot_kontingen, snapshot_pelatih, snapshot_no_pelatih | TEXT | kontingen wajib |
+| snapshot_kontingen, snapshot_pelatih, snapshot_no_pelatih | TEXT | opsional; disalin dari data kontingen pengajuan |
 | status | TEXT NOT NULL DEFAULT 'draft' | `draft`/`submitted`/`verified`/`rejected`/`cancelled` |
 | rejection_reason | TEXT | |
 | verified_by, verified_at | TEXT | |
@@ -457,11 +461,12 @@ Retensi: metadata seluruh run disimpan (ukurannya kecil). Bot hanya menghapus pe
 **Wizard** di `app/(public)/event/[slug]/daftar/page.tsx` (URL `/event/[slug]/daftar`):
 
 1. Pilih atlet (yang sudah ada atau buat baru).
-2. Pilih kategori per atlet:
+2. Isi kontingen, pelatih, dan no. pelatih sekali untuk pengajuan ini. Nilainya
+   berlaku untuk semua atlet dan disalin ke snapshot registrasi.
+3. Pilih kategori per atlet:
    - Tanding: satu kelas, hanya kelas aktif yang jenkel dan kategori usianya cocok.
    - Seni: satu atau beberapa kategori sesuai `seni_mode`.
    - Tim: pilih anggota sesuai `team_size`; anggota harus profil milik akun.
-3. Isi kontingen, pelatih, no. pelatih (prefill dari pilihan terakhir akun).
 4. Tinjau ringkasan + total biaya.
 5. Ajukan.
 

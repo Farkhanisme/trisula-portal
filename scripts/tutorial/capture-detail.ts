@@ -29,8 +29,10 @@ const profiles = {
       nama: "Sari Dewi",
       nik: "3171010101010002",
       jenkel: "Putri",
-      ttl: "Jakarta, 12-03-2009",
-      sekolah: "SMPN 12 Jakarta",
+      ttl: "Jakarta, 12-03-2008",
+      tanggalLahir: "2008-03-12",
+      alamat: "Jl. Raya Bogor No. 12, Jakarta Timur",
+      sekolah: "SMAN 12 Jakarta",
     },
     weight: "45–50 Kg",
   },
@@ -42,7 +44,9 @@ const profiles = {
       nama: "Budi Santoso",
       nik: "3171010101010001",
       jenkel: "Putra",
-      ttl: "Jakarta, 12-03-2008",
+      ttl: "Jakarta, 12-03-2007",
+      tanggalLahir: "2007-03-12",
+      alamat: "Jl. Raya Bogor No. 21, Jakarta Timur",
       sekolah: "SMAN 8 Jakarta",
     },
     weight: "45–50 Kg",
@@ -162,16 +166,9 @@ async function main() {
   await page.waitForURL(/\/akun$/);
 
   // 07 — menu Atlet
-  const athleteTarget =
-    mode === "mobile"
-      ? page.getByRole("link", { name: "Profil atlet" })
-      : page.locator('header a[href="/akun/atlet"]').first();
+  const athleteTarget = page.getByRole("link", { name: "Profil atlet" }).first();
   await shotStep(page, "07", athleteTarget);
-  if (mode === "mobile") {
-    await athleteTarget.click();
-  } else {
-    await page.goto(`${BASE}/akun/atlet`);
-  }
+  await page.goto(`${BASE}/akun/atlet`);
 
   // 08 — daftar atlet
   await shotStep(page, "08", page.getByRole("link", { name: "Tambah atlet" }));
@@ -182,6 +179,8 @@ async function main() {
   await page.fill('input[name="nik"]', data.athlete.nik);
   await page.selectOption('select[name="jenkel"]', data.athlete.jenkel);
   await page.fill('input[name="ttl"]', data.athlete.ttl);
+  await page.fill('input[name="tanggal_lahir"]', data.athlete.tanggalLahir);
+  await page.fill('textarea[name="alamat"]', data.athlete.alamat);
   await page.fill('input[name="sekolah"]', data.athlete.sekolah);
   await shotStep(page, "09", page.getByRole("button", { name: "Simpan atlet" }));
   await page.getByRole("button", { name: "Simpan atlet" }).click();
@@ -194,23 +193,23 @@ async function main() {
   await registerLink.click();
   await page.waitForURL(/\/daftar$/);
 
-  // 11 — pilih atlet
+  // 11 — pilih atlet dan data kontingen
   await page.getByRole("checkbox").first().check();
   const teamInput = page.getByLabel("Nama tim (opsional)");
   if (await teamInput.count()) await teamInput.fill("Trisula");
+  const kontingen = page.getByLabel("Kontingen", { exact: true });
+  await kontingen.fill("Trisula");
+  await page.getByLabel("Pelatih", { exact: true }).fill("Rudi Hartono");
+  await page.getByLabel("No. pelatih").fill("081298765432");
   await shotStep(
     page,
     "11",
     page.getByRole("button", { name: "Lanjut pilih kategori" }),
   );
-  await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
 
-  // 12 — kontingen dan pelatih
-  const kontingen = page.getByLabel("Kontingen").first();
-  await kontingen.fill("Trisula");
-  await page.getByLabel("Pelatih").first().fill("Rudi Hartono");
-  await page.getByLabel("No. pelatih").first().fill("081298765432");
+  // 12 — data kontingen cukup diisi sekali
   await shotStep(page, "12", kontingen);
+  await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
 
   // 13 — pilih kelas
   const selects = page.locator("select");
