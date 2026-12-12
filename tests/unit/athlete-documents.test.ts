@@ -22,14 +22,12 @@ test("ageOnEventDate mengembalikan umur atau null", () => {
 test("field profil yang belum lengkap", () => {
   expect(
     missingProfileFields({
-      no_kk: null,
       alamat: "Jl. Contoh",
       tanggal_lahir: null,
     }),
-  ).toEqual(["nomor KK", "tanggal lahir"]);
+  ).toEqual(["tanggal lahir"]);
   expect(
     missingProfileFields({
-      no_kk: "1234567890123456",
       alamat: "Jl. Contoh No. 1",
       tanggal_lahir: "2010-01-01",
     }),

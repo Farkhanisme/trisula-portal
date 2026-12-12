@@ -27,7 +27,7 @@ const MESSAGES: Record<string, { tone: "success" | "danger"; text: string }> = {
   },
   data: {
     tone: "danger",
-    text: "Nomor KK harus 16 digit, alamat minimal 10 karakter, dan tanggal lahir harus valid.",
+    text: "Alamat minimal 10 karakter dan tanggal lahir harus valid. Nomor KK opsional, tetapi jika diisi harus 16 digit.",
   },
   persetujuan: {
     tone: "danger",
@@ -186,7 +186,7 @@ export default async function SubmissionDocumentsPage({
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field htmlFor={`no_kk_${athlete.id}`} label="Nomor KK (16 digit)">
+                  <Field htmlFor={`no_kk_${athlete.id}`} label="Nomor KK (opsional)">
                     <Input
                       defaultValue={noKk}
                       id={`no_kk_${athlete.id}`}
@@ -195,7 +195,6 @@ export default async function SubmissionDocumentsPage({
                       minLength={16}
                       name={`no_kk_${athlete.id}`}
                       pattern="\d{16}"
-                      required
                     />
                   </Field>
                   <Field

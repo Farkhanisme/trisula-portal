@@ -137,6 +137,30 @@ describe("profil atlet", () => {
     expect(rows).toHaveLength(2);
   });
 
+  test("nomor KK opsional dan bisa dikosongkan", async () => {
+    const tanpaKk = await createAthlete({
+      userId: "u1",
+      ...base,
+      noKk: null,
+      db,
+    });
+    expect(tanpaKk.no_kk).toBeNull();
+
+    const denganKk = await createAthlete({
+      userId: "u2",
+      ...base,
+      db,
+    });
+    expect(denganKk.no_kk).toBe(base.noKk);
+
+    await updateAthlete(denganKk.id, "u2", { noKk: null }, db);
+    const [row] = await db
+      .select()
+      .from(athlete_profiles)
+      .where(eq(athlete_profiles.id, denganKk.id));
+    expect(row.no_kk).toBeNull();
+  });
+
   test("NIK sama pada akun yang sama ditolak", async () => {
     await createAthlete({ userId: "u1", ...base, db });
 

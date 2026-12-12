@@ -838,9 +838,9 @@ export function Wizard({
                 Lengkapi profil atlet
               </h2>
               <p className="text-sm text-warning-foreground">
-                Nomor KK, alamat, dan tanggal lahir wajib lengkap sebelum
-                mengajukan. Buka profil di tab baru agar pilihan di halaman ini
-                tidak hilang.
+                Alamat dan tanggal lahir wajib lengkap sebelum mengajukan.
+                Buka profil di tab baru agar pilihan di halaman ini tidak
+                hilang.
               </p>
               <ul className="space-y-1 text-sm">
                 {incompleteAthletes.map((athlete) => (

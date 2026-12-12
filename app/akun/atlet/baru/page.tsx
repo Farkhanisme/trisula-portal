@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth/guards";
 
 const MESSAGES: Record<string, string> = {
   validasi:
-    "Periksa kembali data: nama, NIK/KK 16 digit, jenkel, tanggal lahir, dan alamat wajib diisi.",
+    "Periksa kembali data: nama, NIK 16 digit, jenkel, tanggal lahir, dan alamat wajib diisi. Nomor KK opsional, tetapi jika diisi harus 16 digit.",
   duplikat: "NIK sudah terdaftar pada akun ini.",
   gagal: "Gagal menyimpan profil. Coba lagi.",
 };
@@ -58,7 +58,7 @@ export default async function NewAthletePage({ searchParams }: PageProps) {
               required
             />
           </Field>
-          <Field htmlFor="no_kk" label="Nomor KK (16 digit)">
+          <Field htmlFor="no_kk" label="Nomor KK (opsional)">
             <Input
               id="no_kk"
               inputMode="numeric"
@@ -66,7 +66,6 @@ export default async function NewAthletePage({ searchParams }: PageProps) {
               minLength={16}
               name="no_kk"
               pattern="\d{16}"
-              required
             />
           </Field>
           <Field htmlFor="jenkel" label="Jenis kelamin">

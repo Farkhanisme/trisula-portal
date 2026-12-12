@@ -79,13 +79,14 @@ export async function completeSubmissionDocumentsAction(
 
   const updates = new Map<
     string,
-    { noKk: string; alamat: string; tanggalLahir: string }
+    { noKk: string | null; alamat: string; tanggalLahir: string }
   >();
 
   for (const athlete of loaded.athletes) {
     try {
+      const noKkValue = field(formData, `no_kk_${athlete.id}`);
       updates.set(athlete.id, {
-        noKk: assertNoKk(field(formData, `no_kk_${athlete.id}`)),
+        noKk: noKkValue ? assertNoKk(noKkValue) : null,
         alamat: assertAlamat(field(formData, `alamat_${athlete.id}`)),
         tanggalLahir: assertTanggalLahir(
           field(formData, `tanggal_lahir_${athlete.id}`),

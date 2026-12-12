@@ -125,7 +125,7 @@ export type CreateAthleteInput = {
   userId: string;
   nama: string;
   nik: string;
-  noKk: string;
+  noKk?: string | null;
   jenkel: string;
   ttl: string;
   tanggalLahir: string;
@@ -140,7 +140,8 @@ export async function createAthlete(input: CreateAthleteInput) {
   const jenkel = input.jenkel.trim();
   const ttl = input.ttl.trim();
   const nik = assertNik(input.nik);
-  const noKk = assertNoKk(input.noKk);
+  const noKk =
+    input.noKk && input.noKk.trim() ? assertNoKk(input.noKk) : null;
   const alamat = assertAlamat(input.alamat);
   const tanggalLahir = assertTanggalLahir(input.tanggalLahir);
 
@@ -181,7 +182,7 @@ export async function createAthlete(input: CreateAthleteInput) {
 export type UpdateAthleteInput = {
   nama?: string;
   nik?: string;
-  noKk?: string;
+  noKk?: string | null;
   jenkel?: string;
   ttl?: string;
   tanggalLahir?: string;
@@ -207,7 +208,8 @@ export async function updateAthlete(
     patch.nik = assertNik(input.nik);
   }
   if (input.noKk !== undefined) {
-    patch.no_kk = assertNoKk(input.noKk);
+    patch.no_kk =
+      input.noKk && input.noKk.trim() ? assertNoKk(input.noKk) : null;
   }
   if (input.jenkel !== undefined) {
     patch.jenkel = input.jenkel.trim();

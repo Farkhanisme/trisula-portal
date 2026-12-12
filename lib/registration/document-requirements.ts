@@ -31,17 +31,16 @@ export function participantIds(athletes: AthleteSelection[]): string[] {
 }
 
 export function missingProfileFields(
-  profile: Pick<AthleteDocumentProfile, "no_kk" | "alamat" | "tanggal_lahir">,
+  profile: Pick<AthleteDocumentProfile, "alamat" | "tanggal_lahir">,
 ): string[] {
   const missing: string[] = [];
-  if (!profile.no_kk) missing.push("nomor KK");
   if (!profile.alamat) missing.push("alamat");
   if (!profile.tanggal_lahir) missing.push("tanggal lahir");
   return missing;
 }
 
 export function isProfileComplete(
-  profile: Pick<AthleteDocumentProfile, "no_kk" | "alamat" | "tanggal_lahir">,
+  profile: Pick<AthleteDocumentProfile, "alamat" | "tanggal_lahir">,
 ): boolean {
   return missingProfileFields(profile).length === 0;
 }

@@ -94,16 +94,16 @@ Migrasi bersifat aditif dan tidak menghapus data lama. Kolom dokumen pada atlet
 lama bernilai kosong sampai dilengkapi. Setelah kode baru terpasang:
 
 1. Official/manajer membuka `/akun` dan mengisi nomor HP/WhatsApp pendaftar.
-2. Official melengkapi nomor KK, alamat, dan tanggal lahir setiap atlet di
-   `/akun/atlet`.
+2. Official melengkapi alamat dan tanggal lahir setiap atlet di `/akun/atlet`.
+   Nomor KK opsional, tetapi jika diisi harus 16 digit.
 3. Untuk pengajuan yang sudah diajukan atau terkunci, official membuka
    **Data & dokumen atlet** dari detail pengajuan
    (`/akun/pendaftaran/<id>/dokumen`) dan mengunggah surat persetujuan wali
    untuk setiap atlet yang saat tanggal event masih di bawah 18 tahun.
 4. Organizer melihat data dan dokumen di halaman verifikasi; tombol verifikasi
    entri minor tetap nonaktif sampai surat persetujuan tersedia.
-5. Pengajuan baru diblokir sampai nomor HP/WhatsApp, KK, alamat, tanggal lahir,
-   dan surat persetujuan minor lengkap.
+5. Pengajuan baru diblokir sampai nomor HP/WhatsApp, alamat, tanggal lahir, dan
+   surat persetujuan minor lengkap. Nomor KK tidak wajib.
 
 Sebelum migrasi produksi, buat backup database. Jalankan `bun run db:migrate`
 lebih dulu, lalu deploy kode baru agar aplikasi tidak membaca kolom yang belum
