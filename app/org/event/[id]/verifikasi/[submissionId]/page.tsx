@@ -13,6 +13,9 @@ import { ProofViewer } from "@/components/invoice/ProofViewer";
 import { CorrectEntry } from "@/components/verification/CorrectEntry";
 import { Alert, Badge, type BadgeTone, Button, PageContainer } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
+import { formatWaktuID } from "@/lib/format/date";
+import { ageOnEventDate } from "@/lib/registration/document-requirements";
+import { isUnder18At } from "@/lib/registration/guardian-consent";
 import { getDb } from "@/lib/db/client";
 import {
   event_age_categories,
@@ -168,6 +171,45 @@ export default async function VerificationDetailPage({
         : first(query.error);
   const message = messageKey ? MESSAGES[messageKey] : undefined;
   const canCancel = detail.submission.status !== "cancelled";
+  const eventDate = detail.event.event_date;
+  const athleteById = new Map(
+    detail.athletes.map((athlete) => [athlete.id, athlete]),
+  );
+  const registrationByAthlete = new Map(
+    detail.registrations.map(({ registration }) => [
+      registration.athlete_profile_id,
+      registration,
+    ]),
+  );
+
+  function birthDateFor(athleteId: string): string | null {
+    const registration = registrationByAthlete.get(athleteId);
+    if (registration?.snapshot_tanggal_lahir) {
+      return registration.snapshot_tanggal_lahir;
+    }
+    return athleteById.get(athleteId)?.tanggal_lahir ?? null;
+  }
+
+  function registrationNeedsConsent(
+    registration: { athlete_profile_id: string },
+    entries: Array<{ members: Array<{ athlete_profile_id: string }> }>,
+  ): boolean {
+    const ids = new Set([registration.athlete_profile_id]);
+    for (const entry of entries) {
+      for (const member of entry.members) {
+        ids.add(member.athlete_profile_id);
+      }
+    }
+
+    return [...ids].some((id) => {
+      const athlete = athleteById.get(id);
+      if (!athlete) return false;
+      return (
+        isUnder18At(birthDateFor(id), eventDate) === true &&
+        !athlete.consentFileId
+      );
+    });
+  }
 
   return (
     <PageContainer size="wide">
@@ -209,6 +251,37 @@ export default async function VerificationDetailPage({
       <section className="grid gap-3 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-2">
         <div>
           <p className="text-xs uppercase tracking-wide text-muted">
+            Pendaftar
+          </p>
+          <p className="mt-1 font-semibold text-foreground">
+            {detail.registrant?.name ?? "Tidak tercatat"}
+          </p>
+          <p className="text-sm text-muted">
+            {detail.registrant?.username
+              ? `@${detail.registrant.username}`
+              : "Username tidak tersedia"}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted">
+            Kontak pendaftar
+          </p>
+          <p className="mt-1 font-semibold text-foreground">
+            {detail.registrant?.phone ?? "Belum diisi"}
+          </p>
+          <p className="text-sm text-muted">
+            Diajukan{" "}
+            {formatWaktuID(
+              detail.submission.submitted_at ??
+                detail.submission.created_at,
+            )}
+          </p>
+        </div>
+      </section>
+
+      <section className="grid gap-3 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-2">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted">
             Status pengajuan
           </p>
           <p className="mt-1">
@@ -243,21 +316,33 @@ export default async function VerificationDetailPage({
           )}
         </div>
         {detail.invoice?.proof_file_id ? (
-          <a
-            className="text-sm text-primary-text underline-offset-4 hover:underline"
-            href={`/api/files/${detail.invoice.proof_file_id}`}
-          >
-            Lihat bukti bayar
-          </a>
-        ) : null}
+          <p className="text-sm text-muted">
+            Bukti bayar:{" "}
+            <a
+              className="font-medium text-primary-text underline-offset-4 hover:underline"
+              href={`/api/files/${detail.invoice.proof_file_id}`}
+            >
+              Lihat bukti bayar
+            </a>
+          </p>
+        ) : (
+          <p className="text-sm text-muted">Bukti bayar: Belum ada</p>
+        )}
         {detail.submission.recommendation_file_id ? (
-          <a
-            className="text-sm text-primary-text underline-offset-4 hover:underline"
-            href={`/api/files/${detail.submission.recommendation_file_id}`}
-          >
-            Lihat surat rekomendasi
-          </a>
-        ) : null}
+          <p className="text-sm text-muted">
+            Surat rekomendasi PAC:{" "}
+            <a
+              className="font-medium text-primary-text underline-offset-4 hover:underline"
+              href={`/api/files/${detail.submission.recommendation_file_id}`}
+            >
+              Lihat surat rekomendasi
+            </a>
+          </p>
+        ) : (
+          <p className="text-sm text-muted">
+            Surat rekomendasi PAC: Belum ada
+          </p>
+        )}
       </section>
 
       {detail.invoice &&
@@ -372,11 +457,88 @@ export default async function VerificationDetailPage({
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-foreground">
+          Data atlet &amp; surat persetujuan
+        </h2>
+        <p className="text-sm text-muted">
+          Identitas yang diajukan dan kelengkapan surat persetujuan wali per
+          atlet, termasuk atlet yang hanya menjadi anggota tim.
+        </p>
+        {detail.athletes.map((athlete) => {
+          const registration = registrationByAthlete.get(athlete.id);
+          const nama = registration?.snapshot_nama ?? athlete.nama;
+          const nik = registration?.snapshot_nik ?? athlete.nik;
+          const jenkel = registration?.snapshot_jenkel ?? athlete.jenkel;
+          const noKk =
+            registration?.snapshot_no_kk ?? athlete.no_kk ?? "belum ada";
+          const alamat = registration?.snapshot_alamat ?? athlete.alamat;
+          const tanggalLahir =
+            registration?.snapshot_tanggal_lahir ??
+            athlete.tanggal_lahir;
+          const ttl = registration?.snapshot_ttl ?? athlete.ttl;
+          const age = ageOnEventDate(tanggalLahir, eventDate);
+          const minor = isUnder18At(tanggalLahir, eventDate);
+
+          return (
+            <div
+              className="rounded-2xl border border-border bg-surface p-4"
+              key={athlete.id}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-foreground">{nama}</p>
+                  <p className="text-xs text-muted">
+                    NIK {nik} · KK {noKk} · {jenkel}
+                  </p>
+                </div>
+                <Badge tone={minor ? "warning" : "neutral"}>
+                  {minor
+                    ? "Di bawah 18 tahun"
+                    : age != null
+                      ? `${age} tahun`
+                      : "Umur belum lengkap"}
+                </Badge>
+              </div>
+              <p className="mt-2 text-sm text-muted">
+                Alamat: {alamat ?? "Belum diisi"}
+              </p>
+              <p className="text-sm text-muted">
+                Tempat/tanggal lahir: {ttl}
+                {tanggalLahir ? ` · ${tanggalLahir}` : ""}
+              </p>
+              <p className="mt-2 text-sm">
+                Surat persetujuan wali:{" "}
+                {athlete.consentFileId ? (
+                  <a
+                    className="font-medium text-primary-text underline-offset-4 hover:underline"
+                    href={`/api/files/${athlete.consentFileId}`}
+                  >
+                    Lihat surat
+                  </a>
+                ) : (
+                  <span className="font-medium text-danger-foreground">
+                    Belum ada
+                  </span>
+                )}
+              </p>
+              {minor === true && !athlete.consentFileId ? (
+                <Alert tone="warning">
+                  Atlet ini masih di bawah 18 tahun pada tanggal event dan belum
+                  memiliki surat persetujuan wali.
+                </Alert>
+              ) : null}
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-foreground">
           Atlet &amp; kategori
         </h2>
         {detail.registrations.map(({ registration, entries }) => (
           <div
             className="rounded-2xl border border-border bg-surface p-4"
+            data-testid={`registration-${registration.id}`}
             key={registration.id}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -391,6 +553,12 @@ export default async function VerificationDetailPage({
                 ? ` · ${registration.snapshot_kontingen}`
                 : ""}
             </p>
+            {registrationNeedsConsent(registration, entries) ? (
+              <p className="mt-2 text-xs font-medium text-warning-foreground">
+                Surat persetujuan wali untuk atlet minor belum lengkap.
+                Verifikasi dinonaktifkan sampai dokumen diunggah.
+              </p>
+            ) : null}
             {registration.status === "submitted" && !context.isSupport ? (
               <div className="mt-3 flex flex-wrap items-end gap-2">
                 <form action={verifyRegistrationAction}>
@@ -405,7 +573,11 @@ export default async function VerificationDetailPage({
                     type="hidden"
                     value={registration.id}
                   />
-                  <Button size="sm" type="submit">
+                  <Button
+                    disabled={registrationNeedsConsent(registration, entries)}
+                    size="sm"
+                    type="submit"
+                  >
                     Verifikasi
                   </Button>
                 </form>

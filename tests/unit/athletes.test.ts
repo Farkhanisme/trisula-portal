@@ -15,7 +15,10 @@ import {
   AthleteInUseError,
   AthleteNotFoundError,
   AthleteValidationError,
+  assertAlamat,
   assertNik,
+  assertNoKk,
+  assertTanggalLahir,
   createAthlete,
   deleteAthlete,
   updateAthlete,
@@ -71,10 +74,41 @@ beforeEach(async () => {
 const base = {
   nama: "Budi Atlet",
   nik: "1234567890123456",
+  noKk: "6543210987654321",
   jenkel: "Putra",
   ttl: "Bandung, 01-01-2010",
+  tanggalLahir: "2010-01-01",
+  alamat: "Jl. Contoh No. 1, Bandung",
   sekolah: "SMP 1",
 };
+
+describe("validasi dokumen atlet", () => {
+  test("nomor KK harus 16 digit", () => {
+    expect(() => assertNoKk("123")).toThrow(AthleteValidationError);
+    expect(() => assertNoKk("12345678901234a")).toThrow(AthleteValidationError);
+    expect(assertNoKk(" 6543210987654321 ")).toBe("6543210987654321");
+  });
+
+  test("alamat minimal 10 karakter", () => {
+    expect(() => assertAlamat("Jl. A")).toThrow(AthleteValidationError);
+    expect(assertAlamat("  Jl. Contoh No. 1, Bandung  ")).toBe(
+      "Jl. Contoh No. 1, Bandung",
+    );
+  });
+
+  test("tanggal lahir harus valid dan tidak di masa depan", () => {
+    expect(() => assertTanggalLahir("01-01-2010")).toThrow(
+      AthleteValidationError,
+    );
+    expect(() => assertTanggalLahir("2010-02-31")).toThrow(
+      AthleteValidationError,
+    );
+    expect(assertTanggalLahir("2010-01-01")).toBe("2010-01-01");
+    expect(() => assertTanggalLahir("2999-01-01")).toThrow(
+      AthleteValidationError,
+    );
+  });
+});
 
 describe("profil atlet", () => {
   test("assertNik menolak 15 digit dan non-digit", () => {

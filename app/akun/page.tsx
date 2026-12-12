@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { updateContactAction } from "@/actions/account";
 import {
   Alert,
   Badge,
+  Button,
   buttonClasses,
   EmptyState,
+  Field,
+  Input,
   PageContainer,
   PageHeader,
   StatTile,
@@ -159,6 +163,8 @@ export default async function AkunPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const changed = first(params.password) === "berhasil";
   const registered = first(params.daftar) === "1";
+  const contactSaved = first(params.kontak) === "1";
+  const contactError = first(params.error) === "kontak";
 
   return (
     <PageContainer className="space-y-6">
@@ -184,6 +190,56 @@ export default async function AkunPage({ searchParams }: PageProps) {
           Pendaftaran berhasil diajukan. Silakan lanjutkan pembayaran.
         </Alert>
       ) : null}
+
+      {contactSaved ? (
+        <Alert role="status" tone="success">
+          Kontak pendaftar berhasil disimpan.
+        </Alert>
+      ) : null}
+
+      {contactError ? (
+        <Alert role="alert" tone="danger">
+          Nomor HP/WhatsApp tidak valid. Gunakan format 08xxxxxxxxxx atau
+          +62xxxxxxxxxx.
+        </Alert>
+      ) : null}
+
+      <section className="rounded-2xl border border-border bg-surface p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Kontak pendaftar
+            </h2>
+            <p className="mt-1 max-w-xl text-sm text-muted">
+              Nomor HP/WhatsApp official atau manajer tim yang bisa dihubungi
+              organizer. Nomor ini juga disalin ke pengajuan saat mendaftar.
+            </p>
+          </div>
+          <p className="text-sm font-medium text-foreground">
+            {auth.user.contact_phone || "Belum diisi"}
+          </p>
+        </div>
+
+        <form
+          action={updateContactAction}
+          className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
+        >
+          <Field htmlFor="contact_phone" label="Nomor HP/WhatsApp">
+            <Input
+              autoComplete="tel"
+              defaultValue={auth.user.contact_phone ?? ""}
+              id="contact_phone"
+              inputMode="tel"
+              name="contact_phone"
+              placeholder="08xxxxxxxxxx"
+              type="tel"
+            />
+          </Field>
+          <Button type="submit" variant="secondary">
+            Simpan kontak
+          </Button>
+        </form>
+      </section>
 
       <div className="grid gap-3 sm:grid-cols-3" data-testid="quick-actions">
         {ACTIONS.map((action) => (

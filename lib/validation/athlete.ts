@@ -5,6 +5,7 @@ import {
   athlete_profiles,
   registration_entry_members,
   registrations,
+  submission_athlete_consents,
 } from "../db/schema";
 
 export class AthleteValidationError extends Error {
@@ -46,6 +47,48 @@ export function assertNik(value: string): string {
   return nik;
 }
 
+export function assertNoKk(value: string): string {
+  const noKk = value.trim();
+  if (!/^\d{16}$/.test(noKk)) {
+    throw new AthleteValidationError("Nomor KK harus 16 digit angka");
+  }
+  return noKk;
+}
+
+export function assertAlamat(value: string): string {
+  const alamat = value.trim();
+  if (alamat.length < 10) {
+    throw new AthleteValidationError("Alamat minimal 10 karakter");
+  }
+  if (alamat.length > 500) {
+    throw new AthleteValidationError("Alamat maksimal 500 karakter");
+  }
+  return alamat;
+}
+
+export function assertTanggalLahir(value: string): string {
+  const tanggal = value.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tanggal);
+  if (!match) {
+    throw new AthleteValidationError("Tanggal lahir tidak valid");
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day ||
+    parsed.getTime() > Date.now()
+  ) {
+    throw new AthleteValidationError("Tanggal lahir tidak valid");
+  }
+
+  return tanggal;
+}
+
 function isNikConflict(error: unknown): boolean {
   let current: unknown = error;
 
@@ -82,8 +125,11 @@ export type CreateAthleteInput = {
   userId: string;
   nama: string;
   nik: string;
+  noKk: string;
   jenkel: string;
   ttl: string;
+  tanggalLahir: string;
+  alamat: string;
   sekolah?: string | null;
   db?: Db;
 };
@@ -94,6 +140,9 @@ export async function createAthlete(input: CreateAthleteInput) {
   const jenkel = input.jenkel.trim();
   const ttl = input.ttl.trim();
   const nik = assertNik(input.nik);
+  const noKk = assertNoKk(input.noKk);
+  const alamat = assertAlamat(input.alamat);
+  const tanggalLahir = assertTanggalLahir(input.tanggalLahir);
 
   if (!nama || !jenkel || !ttl) {
     throw new AthleteValidationError("Nama, jenkel, dan TTL wajib diisi");
@@ -108,9 +157,12 @@ export async function createAthlete(input: CreateAthleteInput) {
         id: ulid(),
         user_id: input.userId,
         nik,
+        no_kk: noKk,
         nama,
         jenkel,
         ttl,
+        tanggal_lahir: tanggalLahir,
+        alamat,
         sekolah: input.sekolah?.trim() || null,
         created_at: now,
         updated_at: now,
@@ -129,8 +181,11 @@ export async function createAthlete(input: CreateAthleteInput) {
 export type UpdateAthleteInput = {
   nama?: string;
   nik?: string;
+  noKk?: string;
   jenkel?: string;
   ttl?: string;
+  tanggalLahir?: string;
+  alamat?: string;
   sekolah?: string | null;
 };
 
@@ -151,11 +206,20 @@ export async function updateAthlete(
   if (input.nik !== undefined) {
     patch.nik = assertNik(input.nik);
   }
+  if (input.noKk !== undefined) {
+    patch.no_kk = assertNoKk(input.noKk);
+  }
   if (input.jenkel !== undefined) {
     patch.jenkel = input.jenkel.trim();
   }
   if (input.ttl !== undefined) {
     patch.ttl = input.ttl.trim();
+  }
+  if (input.tanggalLahir !== undefined) {
+    patch.tanggal_lahir = assertTanggalLahir(input.tanggalLahir);
+  }
+  if (input.alamat !== undefined) {
+    patch.alamat = assertAlamat(input.alamat);
   }
   if (input.sekolah !== undefined) {
     patch.sekolah = input.sekolah?.trim() || null;
@@ -201,7 +265,13 @@ export async function deleteAthlete(
     .where(eq(registration_entry_members.athlete_profile_id, id))
     .limit(1);
 
-  if (usedInRegistration || usedInTeam) {
+  const [usedInConsent] = await db
+    .select({ id: submission_athlete_consents.id })
+    .from(submission_athlete_consents)
+    .where(eq(submission_athlete_consents.athlete_profile_id, id))
+    .limit(1);
+
+  if (usedInRegistration || usedInTeam || usedInConsent) {
     throw new AthleteInUseError();
   }
 

@@ -17,7 +17,21 @@ import {
   saveDraft,
   submitRegistration,
   type AthleteSelection,
+  type GuardianConsentMap,
+  type LoadedConfig,
+  type RegistrantSnapshot,
 } from "../lib/registration/submit";
+import {
+  assertParticipantProfiles,
+  minorParticipantIds,
+} from "../lib/registration/document-requirements";
+import {
+  GuardianConsentError,
+  deleteGuardianConsent,
+  listSubmissionConsents,
+  saveGuardianConsent,
+} from "../lib/registration/guardian-consent";
+import { isValidPhone } from "../lib/validation/contact";
 import {
   SubmissionCancelError,
   SubmissionCancelForbiddenError,
@@ -103,6 +117,101 @@ async function cleanupRecommendationLetter(fileId?: string): Promise<void> {
   }
 }
 
+async function prepareGuardianConsents(
+  formData: FormData,
+  input: {
+    userId: string;
+    config: LoadedConfig;
+    athletes: AthleteSelection[];
+    existing?: GuardianConsentMap;
+  },
+): Promise<{ consents: GuardianConsentMap; uploaded: string[]; error?: string }> {
+  const minorIds = minorParticipantIds(input.config, input.athletes);
+  const consents: GuardianConsentMap = {};
+  const uploaded: string[] = [];
+
+  for (const athleteId of minorIds) {
+    const profile = input.config.athleteById.get(athleteId);
+    const file = formData.get(`guardian_consent_${athleteId}`);
+
+    if (file instanceof File && file.size > 0) {
+      try {
+        const saved = await saveGuardianConsent({
+          bytes: new Uint8Array(await file.arrayBuffer()),
+          filename: file.name,
+          mime: file.type,
+          userId: input.userId,
+          organizerId: input.config.event.organizer_id,
+          eventId: input.config.event.id,
+        });
+        consents[athleteId] = saved.fileId;
+        uploaded.push(saved.fileId);
+      } catch (error) {
+        return {
+          consents,
+          uploaded,
+          error:
+            error instanceof GuardianConsentError
+              ? error.message
+              : `Gagal mengunggah surat persetujuan ${profile?.nama ?? "atlet"}. Coba lagi.`,
+        };
+      }
+      continue;
+    }
+
+    const existing = input.existing?.[athleteId];
+    if (existing) {
+      consents[athleteId] = existing;
+      continue;
+    }
+
+    return {
+      consents,
+      uploaded,
+      error: `Surat persetujuan wali untuk ${profile?.nama ?? "atlet"} wajib diunggah.`,
+    };
+  }
+
+  return { consents, uploaded };
+}
+
+async function cleanupGuardianConsents(fileIds: string[]): Promise<void> {
+  for (const fileId of fileIds) {
+    try {
+      await deleteGuardianConsent(fileId);
+    } catch {
+      // Best-effort cleanup; never mask the original submission error.
+    }
+  }
+}
+
+function registrantSnapshot(auth: {
+  user: {
+    display_name: string;
+    username: string;
+    contact_phone: string | null;
+  };
+}): RegistrantSnapshot {
+  return {
+    name: auth.user.display_name,
+    username: auth.user.username,
+    phone: auth.user.contact_phone,
+  };
+}
+
+function phoneError(auth: {
+  user: { contact_phone: string | null };
+}): string | null {
+  const phone = auth.user.contact_phone?.trim();
+  if (!phone) {
+    return "Lengkapi nomor HP/WhatsApp pendaftar di halaman Akun sebelum mengajukan.";
+  }
+  if (!isValidPhone(phone)) {
+    return "Nomor HP/WhatsApp pendaftar belum valid. Perbarui di halaman Akun.";
+  }
+  return null;
+}
+
 export async function submitRegistrationFormAction(
   _previous: RegistrationActionState,
   formData: FormData,
@@ -128,8 +237,10 @@ export async function submitRegistrationFormAction(
   }
 
   const teamName = field(formData, "team_name");
+  const registrant = registrantSnapshot(auth);
   let savedDraft = false;
   let letterFileId: string | undefined;
+  let consentFileIds: string[] = [];
 
   try {
     if (intent === "draft") {
@@ -137,12 +248,30 @@ export async function submitRegistrationFormAction(
         userId: auth.user.id,
         eventId: event.id,
         teamName,
+        registrant,
         athletes,
       });
       savedDraft = true;
     } else {
+      const phoneMessage = phoneError(auth);
+      if (phoneMessage) {
+        return { error: phoneMessage };
+      }
+
       const config = await loadConfig(auth.user.id, event.id, db);
       assertEventOpen(config, new Date(), true);
+      assertParticipantProfiles(config, athletes);
+
+      const prepared = await prepareGuardianConsents(formData, {
+        userId: auth.user.id,
+        config,
+        athletes,
+      });
+      if (prepared.error) {
+        await cleanupGuardianConsents(prepared.uploaded);
+        return { error: prepared.error };
+      }
+      consentFileIds = prepared.uploaded;
 
       const letter = await prepareRecommendationLetter(
         formData,
@@ -150,6 +279,7 @@ export async function submitRegistrationFormAction(
         event,
       );
       if (letter.error) {
+        await cleanupGuardianConsents(consentFileIds);
         return { error: letter.error };
       }
       letterFileId = letter.fileId;
@@ -159,15 +289,19 @@ export async function submitRegistrationFormAction(
         eventId: event.id,
         teamName,
         recommendationFileId: letter.fileId,
+        registrant,
+        guardianConsents: prepared.consents,
         athletes,
       });
     }
   } catch (error) {
     await cleanupRecommendationLetter(letterFileId);
+    await cleanupGuardianConsents(consentFileIds);
     return { error: messageFor(error) };
   }
 
   revalidatePath("/akun");
+  revalidatePath("/akun/pendaftaran");
   revalidatePath(`/event/${slug}`);
 
   if (savedDraft) {
@@ -277,15 +411,41 @@ export async function editSubmissionFormAction(
   }
 
   const teamName = field(formData, "team_name");
-  const shouldUploadLetter = !(
+  const registrant = registrantSnapshot(auth);
+  const existingRows = await listSubmissionConsents(submissionId, db);
+  const existingConsents: GuardianConsentMap = Object.fromEntries(
+    existingRows.map((row) => [row.athleteProfileId, row.fileId]),
+  );
+  const shouldProcessDocs = !(
     submission.status === "draft" && intent === "draft"
   );
   let letterFileId: string | undefined;
+  let consentFileIds: string[] = [];
+  let finalConsents: GuardianConsentMap = {};
 
   try {
-    if (shouldUploadLetter) {
+    if (shouldProcessDocs) {
+      const phoneMessage = phoneError(auth);
+      if (phoneMessage) {
+        return { error: phoneMessage };
+      }
+
       const config = await loadConfig(auth.user.id, submission.event_id, db);
       assertEventOpen(config, new Date(), true);
+      assertParticipantProfiles(config, athletes);
+
+      const prepared = await prepareGuardianConsents(formData, {
+        userId: auth.user.id,
+        config,
+        athletes,
+        existing: existingConsents,
+      });
+      if (prepared.error) {
+        await cleanupGuardianConsents(prepared.uploaded);
+        return { error: prepared.error };
+      }
+      finalConsents = prepared.consents;
+      consentFileIds = prepared.uploaded;
 
       const letter = await prepareRecommendationLetter(
         formData,
@@ -293,6 +453,7 @@ export async function editSubmissionFormAction(
         event,
       );
       if (letter.error) {
+        await cleanupGuardianConsents(consentFileIds);
         return { error: letter.error };
       }
       letterFileId = letter.fileId;
@@ -305,6 +466,7 @@ export async function editSubmissionFormAction(
           eventId: submission.event_id,
           submissionId,
           teamName,
+          registrant,
           athletes,
         });
       } else {
@@ -314,6 +476,8 @@ export async function editSubmissionFormAction(
           submissionId,
           teamName,
           recommendationFileId: letterFileId,
+          registrant,
+          guardianConsents: finalConsents,
           athletes,
         });
       }
@@ -322,12 +486,23 @@ export async function editSubmissionFormAction(
         userId: auth.user.id,
         teamName,
         recommendationFileId: letterFileId,
+        registrant,
+        guardianConsents: finalConsents,
         athletes,
       });
     }
   } catch (error) {
     await cleanupRecommendationLetter(letterFileId);
+    await cleanupGuardianConsents(consentFileIds);
     return { error: messageFor(error) };
+  }
+
+  if (shouldProcessDocs) {
+    const finalFileIds = new Set(Object.values(finalConsents));
+    const orphaned = existingRows
+      .map((row) => row.fileId)
+      .filter((fileId) => !finalFileIds.has(fileId));
+    await cleanupGuardianConsents(orphaned);
   }
 
   revalidatePath("/akun");

@@ -138,6 +138,17 @@ export default async function RegistrationDetailPage({
             Edit entri
           </Link>
         ) : null}
+        {detail.submission.status !== "cancelled" ? (
+          <Link
+            className={buttonClasses({
+              variant: "secondary",
+              className: "rounded-full!",
+            })}
+            href={`/akun/pendaftaran/${id}/dokumen`}
+          >
+            Data &amp; dokumen atlet
+          </Link>
+        ) : null}
       </div>
 
       {message ? (

@@ -27,6 +27,8 @@ export type WizardAthlete = {
   id: string;
   nama: string;
   jenkel: string;
+  requiresConsent?: boolean;
+  profileComplete?: boolean;
 };
 
 export type WizardClass = {
@@ -69,6 +71,7 @@ type WizardProps = {
   initialTeamName?: string | null;
   recommendationLetterRequired?: boolean;
   existingRecommendationLetter?: boolean;
+  existingGuardianConsents?: Record<string, boolean>;
 };
 
 function remaining(quota: number | null, used: number): string {
@@ -91,6 +94,7 @@ export function Wizard({
   initialTeamName,
   recommendationLetterRequired = false,
   existingRecommendationLetter = false,
+  existingGuardianConsents = {},
 }: WizardProps) {
   const isEdit = mode === "edit";
   const initial = useMemo(
@@ -108,6 +112,9 @@ export function Wizard({
   );
   const [teamName, setTeamName] = useState(initialTeamName ?? "");
   const [letterSelected, setLetterSelected] = useState(false);
+  const [consentSelected, setConsentSelected] = useState<Record<string, boolean>>(
+    {},
+  );
 
   const selected = athletes.filter((athlete) =>
     selectedIds.includes(athlete.id),
@@ -252,8 +259,46 @@ export function Wizard({
     return amount;
   }, [payload, classes, seniCategories, feePerEntry]);
 
+  const participantIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const selection of payload) {
+      ids.add(selection.athleteId);
+      for (const entry of selection.entries) {
+        if (entry.discipline === "seni") {
+          for (const participantId of entry.participantIds) {
+            ids.add(participantId);
+          }
+        }
+      }
+    }
+    return ids;
+  }, [payload]);
+
+  const minorAthletes = useMemo(
+    () =>
+      athletes.filter(
+        (athlete) => participantIds.has(athlete.id) && athlete.requiresConsent,
+      ),
+    [athletes, participantIds],
+  );
+
+  const incompleteAthletes = useMemo(
+    () =>
+      athletes.filter(
+        (athlete) =>
+          participantIds.has(athlete.id) && athlete.profileComplete === false,
+      ),
+    [athletes, participantIds],
+  );
+
+  const consentsReady = minorAthletes.every(
+    (athlete) => consentSelected[athlete.id] || existingGuardianConsents[athlete.id],
+  );
+
   const canSubmit =
     payload.length > 0 &&
+    incompleteAthletes.length === 0 &&
+    consentsReady &&
     (!recommendationLetterRequired ||
       letterSelected ||
       existingRecommendationLetter);
@@ -303,6 +348,7 @@ export function Wizard({
                     ? "border-primary/60 bg-primary-soft"
                     : "border-border bg-surface-2"
                 }`}
+                data-testid={`wizard-athlete-${athlete.id}`}
                 key={athlete.id}
               >
                 <input
@@ -786,6 +832,88 @@ export function Wizard({
             ) : null}
           </section>
 
+          {incompleteAthletes.length > 0 ? (
+            <section className="space-y-3 rounded-2xl border border-warning/30 bg-warning-soft p-5">
+              <h2 className="text-lg font-semibold text-foreground">
+                Lengkapi profil atlet
+              </h2>
+              <p className="text-sm text-warning-foreground">
+                Nomor KK, alamat, dan tanggal lahir wajib lengkap sebelum
+                mengajukan. Buka profil di tab baru agar pilihan di halaman ini
+                tidak hilang.
+              </p>
+              <ul className="space-y-1 text-sm">
+                {incompleteAthletes.map((athlete) => (
+                  <li key={athlete.id}>
+                    <a
+                      className="font-medium text-primary-text underline-offset-4 hover:underline"
+                      href={`/akun/atlet/${athlete.id}`}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {athlete.nama}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {minorAthletes.length > 0 ? (
+            <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">
+                  Surat persetujuan wali
+                </h2>
+                <span className="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning-foreground">
+                  Wajib untuk atlet di bawah 18 tahun
+                </span>
+              </div>
+              <p className="text-sm text-muted">
+                Satu surat untuk satu atlet. Format PDF, JPG, atau PNG,
+                maksimal 4 MB. Surat diunggah saat mengajukan, bukan saat
+                menyimpan draft.
+              </p>
+
+              <div className="space-y-3">
+                {minorAthletes.map((athlete) => (
+                  <div
+                    className="rounded-xl border border-border bg-surface-2 p-3"
+                    key={athlete.id}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-medium text-foreground">
+                        {athlete.nama}
+                      </p>
+                      {existingGuardianConsents[athlete.id] &&
+                      !consentSelected[athlete.id] ? (
+                        <span className="text-xs font-medium text-success-foreground">
+                          Sudah diunggah
+                        </span>
+                      ) : (
+                        <span className="text-xs text-warning-foreground">
+                          Belum ada surat
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      accept="application/pdf,image/jpeg,image/png"
+                      className="mt-2 block w-full text-sm text-muted file:mr-3 file:rounded-[10px] file:border-0 file:bg-surface file:px-3 file:py-2 file:text-sm file:font-medium file:text-foreground"
+                      name={`guardian_consent_${athlete.id}`}
+                      onChange={(event) =>
+                        setConsentSelected((current) => ({
+                          ...current,
+                          [athlete.id]: Boolean(event.target.files?.[0]),
+                        }))
+                      }
+                      type="file"
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           <ActionBar>
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -793,6 +921,7 @@ export function Wizard({
                 onClick={() => {
                   setStep(2);
                   setLetterSelected(false);
+                  setConsentSelected({});
                 }}
                 type="button"
               >

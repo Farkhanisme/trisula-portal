@@ -99,6 +99,9 @@ export const athlete_profiles = sqliteTable(
     nama: text("nama").notNull(),
     jenkel: text("jenkel").notNull(),
     ttl: text("ttl").notNull(),
+    tanggal_lahir: text("tanggal_lahir"),
+    no_kk: text("no_kk"),
+    alamat: text("alamat"),
     sekolah: text("sekolah"),
     created_at: text("created_at").notNull(),
     updated_at: text("updated_at").notNull(),
@@ -240,6 +243,9 @@ export const submissions = sqliteTable(
       .references(() => users.id),
     status: text("status").notNull().default("draft"),
     team_name: text("team_name"),
+    registrant_name: text("registrant_name"),
+    registrant_username: text("registrant_username"),
+    registrant_phone: text("registrant_phone"),
     recommendation_file_id: text("recommendation_file_id").references(
       () => files.id,
     ),
@@ -272,6 +278,9 @@ export const registrations = sqliteTable(
     snapshot_nik: text("snapshot_nik").notNull(),
     snapshot_jenkel: text("snapshot_jenkel").notNull(),
     snapshot_ttl: text("snapshot_ttl"),
+    snapshot_tanggal_lahir: text("snapshot_tanggal_lahir"),
+    snapshot_no_kk: text("snapshot_no_kk"),
+    snapshot_alamat: text("snapshot_alamat"),
     snapshot_sekolah: text("snapshot_sekolah"),
     snapshot_kontingen: text("snapshot_kontingen"),
     snapshot_pelatih: text("snapshot_pelatih"),
@@ -410,6 +419,36 @@ export const files = sqliteTable(
     index("files_kind_idx").on(table.kind),
     index("files_organizer_idx").on(table.organizer_id),
     index("files_event_idx").on(table.event_id),
+  ],
+);
+
+export const submission_athlete_consents = sqliteTable(
+  "submission_athlete_consents",
+  {
+    id: text("id").primaryKey(),
+    submission_id: text("submission_id")
+      .notNull()
+      .references(() => submissions.id),
+    athlete_profile_id: text("athlete_profile_id")
+      .notNull()
+      .references(() => athlete_profiles.id),
+    file_id: text("file_id")
+      .notNull()
+      .references(() => files.id),
+    created_at: text("created_at").notNull(),
+    updated_at: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("submission_athlete_consents_unique").on(
+      table.submission_id,
+      table.athlete_profile_id,
+    ),
+    index("submission_athlete_consents_submission_idx").on(
+      table.submission_id,
+    ),
+    index("submission_athlete_consents_athlete_idx").on(
+      table.athlete_profile_id,
+    ),
   ],
 );
 

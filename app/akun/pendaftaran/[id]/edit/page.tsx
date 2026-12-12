@@ -13,6 +13,8 @@ import {
 } from "@/lib/db/schema";
 import { getUserSubmissionDetail } from "@/lib/registration/queries";
 import { parseRegistrationScope } from "@/lib/registration/scope";
+import { isProfileComplete } from "@/lib/registration/document-requirements";
+import { isUnder18At, listSubmissionConsents } from "@/lib/registration/guardian-consent";
 import type { AthleteSelection } from "@/lib/registration/submit";
 
 type PageProps = {
@@ -63,6 +65,10 @@ export default async function EditSubmissionPage({ params }: PageProps) {
       .from(event_seni_categories)
       .where(eq(event_seni_categories.event_id, detail.event.id)),
   ]);
+  const consents = await listSubmissionConsents(id, db);
+  const existingGuardianConsents = Object.fromEntries(
+    consents.map((row) => [row.athleteProfileId, true]),
+  );
 
   const ageName = new Map(ageCategories.map((row) => [row.id, row.name]));
 
@@ -166,6 +172,9 @@ export default async function EditSubmissionPage({ params }: PageProps) {
           id: row.id,
           nama: row.nama,
           jenkel: row.jenkel,
+          profileComplete: isProfileComplete(row),
+          requiresConsent:
+            isUnder18At(row.tanggal_lahir, detail.event.event_date) === true,
         }))}
         classes={wizardClasses}
         eventName={detail.event.name}
@@ -173,6 +182,7 @@ export default async function EditSubmissionPage({ params }: PageProps) {
         feePerEntry={detail.event.fee_per_entry}
         initialPayload={wizardPayload}
         initialTeamName={detail.submission.team_name}
+        existingGuardianConsents={existingGuardianConsents}
         existingRecommendationLetter={Boolean(
           detail.submission.recommendation_file_id,
         )}

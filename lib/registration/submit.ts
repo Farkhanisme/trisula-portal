@@ -15,6 +15,7 @@ import {
   registration_entries,
   registration_entry_members,
   registrations,
+  submission_athlete_consents,
   submissions,
 } from "../db/schema";
 import {
@@ -85,12 +86,23 @@ export type AthleteSelection = {
   entries: SelectionEntry[];
 };
 
+export type RegistrantSnapshot = {
+  name: string;
+  username: string;
+  phone?: string | null;
+};
+
+/** athleteProfileId -> guardian consent fileId */
+export type GuardianConsentMap = Record<string, string>;
+
 export type DraftInput = {
   userId: string;
   eventId: string;
   submissionId?: string;
   teamName?: string | null;
   recommendationFileId?: string | null;
+  registrant?: RegistrantSnapshot;
+  guardianConsents?: GuardianConsentMap;
   athletes: AthleteSelection[];
   now?: Date;
   db?: Db;
@@ -581,6 +593,28 @@ export async function assertClaimsAvailable(
   return errors;
 }
 
+export function guardianConsentStatements(
+  db: Db,
+  submissionId: string,
+  consents: GuardianConsentMap | undefined,
+  nowIso: string,
+): BatchItem<"sqlite">[] {
+  if (!consents) {
+    return [];
+  }
+
+  return Object.entries(consents).map(([athleteProfileId, fileId]) =>
+    db.insert(submission_athlete_consents).values({
+      id: ulid(),
+      submission_id: submissionId,
+      athlete_profile_id: athleteProfileId,
+      file_id: fileId,
+      created_at: nowIso,
+      updated_at: nowIso,
+    }),
+  );
+}
+
 function submissionStatements(
   db: Db,
   input: DraftInput,
@@ -605,6 +639,9 @@ function submissionStatements(
           sql`registration_id IN (SELECT id FROM registrations WHERE submission_id = ${submissionId})`,
         ),
       db.delete(registrations).where(eq(registrations.submission_id, submissionId)),
+      db
+        .delete(submission_athlete_consents)
+        .where(eq(submission_athlete_consents.submission_id, submissionId)),
     );
 
     updateIndex = statements.length;
@@ -615,6 +652,13 @@ function submissionStatements(
           status,
           submitted_at: status === "submitted" ? nowIso : null,
           recommendation_file_id: recommendationFileId,
+          ...(input.registrant
+            ? {
+                registrant_name: input.registrant.name,
+                registrant_username: input.registrant.username,
+                registrant_phone: input.registrant.phone ?? null,
+              }
+            : {}),
           ...(input.teamName !== undefined
             ? { team_name: normalizeTeamName(input.teamName) }
             : {}),
@@ -631,6 +675,9 @@ function submissionStatements(
         user_id: input.userId,
         status,
         team_name: normalizeTeamName(input.teamName),
+        registrant_name: input.registrant?.name ?? null,
+        registrant_username: input.registrant?.username ?? null,
+        registrant_phone: input.registrant?.phone ?? null,
         recommendation_file_id: recommendationFileId,
         submitted_at: status === "submitted" ? nowIso : null,
         version: 1,
@@ -639,6 +686,15 @@ function submissionStatements(
       }),
     );
   }
+
+  statements.push(
+    ...guardianConsentStatements(
+      db,
+      submissionId,
+      input.guardianConsents,
+      nowIso,
+    ),
+  );
 
   return { statements, updateIndex };
 }
@@ -765,6 +821,9 @@ export async function saveDraft(input: DraftInput): Promise<{
         snapshot_nik: registration.athlete.nik,
         snapshot_jenkel: registration.athlete.jenkel,
         snapshot_ttl: registration.athlete.ttl,
+        snapshot_tanggal_lahir: registration.athlete.tanggal_lahir,
+        snapshot_no_kk: registration.athlete.no_kk,
+        snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
         snapshot_kontingen: registration.selection.kontingen ?? null,
         snapshot_pelatih: registration.selection.pelatih ?? null,
@@ -908,6 +967,9 @@ export async function submitRegistration(
         snapshot_nik: registration.athlete.nik,
         snapshot_jenkel: registration.athlete.jenkel,
         snapshot_ttl: registration.athlete.ttl,
+        snapshot_tanggal_lahir: registration.athlete.tanggal_lahir,
+        snapshot_no_kk: registration.athlete.no_kk,
+        snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
         snapshot_kontingen: registration.selection.kontingen ?? null,
         snapshot_pelatih: registration.selection.pelatih ?? null,

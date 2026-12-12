@@ -12,6 +12,8 @@ import {
 } from "@/lib/db/schema";
 import { getPublicEventBySlug } from "@/lib/public-events";
 import { parseRegistrationScope } from "@/lib/registration/scope";
+import { isProfileComplete } from "@/lib/registration/document-requirements";
+import { isUnder18At } from "@/lib/registration/guardian-consent";
 import { Alert, buttonClasses, Card, PageContainer } from "@/components/ui";
 
 type PageProps = {
@@ -147,6 +149,9 @@ export default async function RegistrationWizardPage({
             id: row.id,
             nama: row.nama,
             jenkel: row.jenkel,
+            profileComplete: isProfileComplete(row),
+            requiresConsent:
+              isUnder18At(row.tanggal_lahir, event.eventDate) === true,
           }))}
           classes={wizardClasses}
           eventName={event.name}

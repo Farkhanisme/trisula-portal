@@ -13,6 +13,7 @@ const migrationFiles = [
   "0003_recommendation_letter.sql",
   "0004_event_poster.sql",
   "0005_bored_patriot.sql",
+  "0006_absent_skaar.sql",
 ];
 
 export default async function globalSetup() {
@@ -30,6 +31,28 @@ export default async function globalSetup() {
     );
     await client.executeMultiple(sql);
   }
+
+  // E2E fixtures predate the athlete document fields. Fill only null columns so
+  // existing specs keep working; feature tests can insert explicit values,
+  // including a minor birth date that requires a guardian consent.
+  await client.executeMultiple(`
+    CREATE TRIGGER IF NOT EXISTS e2e_fill_user_phone
+    AFTER INSERT ON users
+    WHEN NEW.contact_phone IS NULL
+    BEGIN
+      UPDATE users SET contact_phone = '081234567890' WHERE id = NEW.id;
+    END;
+    CREATE TRIGGER IF NOT EXISTS e2e_fill_athlete_docs
+    AFTER INSERT ON athlete_profiles
+    WHEN NEW.tanggal_lahir IS NULL OR NEW.no_kk IS NULL OR NEW.alamat IS NULL
+    BEGIN
+      UPDATE athlete_profiles
+      SET tanggal_lahir = COALESCE(NEW.tanggal_lahir, '2000-01-01'),
+          no_kk = COALESCE(NEW.no_kk, '0000000000000000'),
+          alamat = COALESCE(NEW.alamat, 'Alamat uji coba')
+      WHERE id = NEW.id;
+    END;
+  `);
 
   const now = new Date().toISOString();
   await client.execute({

@@ -10,6 +10,7 @@ import {
   Input,
   PageContainer,
   Select,
+  Textarea,
   buttonClasses,
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
@@ -18,7 +19,10 @@ import { athlete_profiles } from "@/lib/db/schema";
 
 const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
   updated: { tone: "ok", text: "Profil atlet berhasil diperbarui." },
-  validasi: { tone: "error", text: "Data atlet tidak valid." },
+  validasi: {
+    tone: "error",
+    text: "Data atlet tidak valid. NIK/KK 16 digit, tanggal lahir, dan alamat wajib diisi.",
+  },
   duplikat: { tone: "error", text: "NIK sudah terdaftar pada akun ini." },
   dipakai: {
     tone: "error",
@@ -111,6 +115,18 @@ export default async function AthleteDetailPage({
               required
             />
           </Field>
+          <Field htmlFor="no_kk" label="Nomor KK (16 digit)">
+            <Input
+              defaultValue={athlete.no_kk ?? ""}
+              id="no_kk"
+              inputMode="numeric"
+              maxLength={16}
+              minLength={16}
+              name="no_kk"
+              pattern="\d{16}"
+              required
+            />
+          </Field>
           <Field htmlFor="jenkel" label="Jenis kelamin">
             <Select
               defaultValue={athlete.jenkel}
@@ -130,11 +146,36 @@ export default async function AthleteDetailPage({
               required
             />
           </Field>
+          <Field htmlFor="tanggal_lahir" label="Tanggal lahir">
+            <Input
+              defaultValue={athlete.tanggal_lahir ?? ""}
+              id="tanggal_lahir"
+              max={new Date().toISOString().slice(0, 10)}
+              name="tanggal_lahir"
+              required
+              type="date"
+            />
+          </Field>
           <Field htmlFor="sekolah" label="Sekolah (opsional)">
             <Input
               defaultValue={athlete.sekolah ?? ""}
               id="sekolah"
               name="sekolah"
+            />
+          </Field>
+          <Field
+            className="sm:col-span-2"
+            htmlFor="alamat"
+            label="Alamat lengkap"
+          >
+            <Textarea
+              defaultValue={athlete.alamat ?? ""}
+              id="alamat"
+              maxLength={500}
+              minLength={10}
+              name="alamat"
+              required
+              rows={3}
             />
           </Field>
           <div className="sm:col-span-2">

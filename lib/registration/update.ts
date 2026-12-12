@@ -10,6 +10,7 @@ import {
   registration_entries,
   registration_entry_members,
   registrations,
+  submission_athlete_consents,
   submissions,
 } from "../db/schema";
 import {
@@ -18,12 +19,15 @@ import {
   assertEventOpen,
   assertQuota,
   assertSelectionsHaveEntries,
+  guardianConsentStatements,
   loadConfig,
   normalizeTeamName,
   planEntries,
   RegistrationValidationError,
   validateAthletes,
   type AthleteSelection,
+  type GuardianConsentMap,
+  type RegistrantSnapshot,
 } from "./submit";
 import { isRecommendationLetterUsable } from "./letter";
 import { parseRegistrationScope } from "./scope";
@@ -47,6 +51,8 @@ export type UpdateSubmissionInput = {
   athletes: AthleteSelection[];
   teamName?: string | null;
   recommendationFileId?: string | null;
+  registrant?: RegistrantSnapshot;
+  guardianConsents?: GuardianConsentMap;
   now?: Date;
   db?: Db;
 };
@@ -210,6 +216,9 @@ export async function updateSubmission(
     db
       .delete(registrations)
       .where(eq(registrations.submission_id, submissionId)),
+    db
+      .delete(submission_athlete_consents)
+      .where(eq(submission_athlete_consents.submission_id, submissionId)),
   );
 
   for (const [classId, count] of releasedClasses) {
@@ -252,6 +261,9 @@ export async function updateSubmission(
         snapshot_nik: registration.athlete.nik,
         snapshot_jenkel: registration.athlete.jenkel,
         snapshot_ttl: registration.athlete.ttl,
+        snapshot_tanggal_lahir: registration.athlete.tanggal_lahir,
+        snapshot_no_kk: registration.athlete.no_kk,
+        snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
         snapshot_kontingen: registration.selection.kontingen ?? null,
         snapshot_pelatih: registration.selection.pelatih ?? null,
@@ -349,12 +361,28 @@ export async function updateSubmission(
       .set({
         status: "submitted",
         recommendation_file_id: recommendationFileId,
+        ...(input.registrant
+          ? {
+              registrant_name: input.registrant.name,
+              registrant_username: input.registrant.username,
+              registrant_phone: input.registrant.phone ?? null,
+            }
+          : {}),
         ...(input.teamName !== undefined
           ? { team_name: normalizeTeamName(input.teamName) }
           : {}),
         updated_at: nowIso,
       })
       .where(eq(submissions.id, submissionId)),
+  );
+
+  statements.push(
+    ...guardianConsentStatements(
+      db,
+      submissionId,
+      input.guardianConsents,
+      nowIso,
+    ),
   );
 
   await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);

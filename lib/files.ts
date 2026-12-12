@@ -16,7 +16,8 @@ export type FileKind =
   | "event_logo"
   | "event_poster"
   | "organizer_logo"
-  | "recommendation_letter";
+  | "recommendation_letter"
+  | "guardian_consent";
 export type FileRow = typeof files.$inferSelect;
 
 const PUBLIC_EVENT_STATUSES = new Set([
@@ -178,6 +179,13 @@ export async function getAuthorizedFile(
   }
 
   if (file.kind === "recommendation_letter") {
+    if (isUploader || member || support) {
+      return file;
+    }
+    throw new FileAccessDeniedError();
+  }
+
+  if (file.kind === "guardian_consent") {
     if (isUploader || member || support) {
       return file;
     }

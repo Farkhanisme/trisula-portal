@@ -33,7 +33,7 @@ Catatan:
   (`ZodError: expected string, received undefined`) bila variabel hanya
   di-scope ke Production.
 - Preview boleh memakai database Turso terpisah, tetapi jalankan migrasi
-  `0001`–`0005` ke database itu bila dipakai.
+  `0001`–`0006` ke database itu bila dipakai.
 
 ## 2. Region
 
@@ -52,7 +52,7 @@ bun run db:migrate
 # sama dengan: bunx drizzle-kit migrate
 ```
 
-Journal migrasi kini memuat lima berkas:
+Journal migrasi kini memuat enam berkas:
 
 - `0001_init.sql` — skema awal.
 - `0002_quota_triggers.sql` — trigger kuota (memakai `CREATE TRIGGER IF NOT EXISTS`
@@ -62,6 +62,11 @@ Journal migrasi kini memuat lima berkas:
 - `0004_event_poster.sql` — kolom `events.poster_file_id`.
 - `0005_bored_patriot.sql` — kolom `events.registration_scope` untuk cakupan
   pendaftaran (`open` atau `single_entry`).
+- `0006_absent_skaar.sql` — kolom dokumen atlet (`no_kk`, `alamat`,
+  `tanggal_lahir`), snapshot identitas di `registrations`, snapshot pendaftar
+  di `submissions`, dan tabel `submission_athlete_consents` untuk surat
+  persetujuan wali per atlet per pengajuan. Migrasi ini juga mengisi nama dan
+  username pendaftar pada pengajuan lama.
 
 Jika database sudah pernah dibuat sebelum penambahan journal `0002`, trigger
 tetap akan dibuat saat `drizzle-kit migrate` dijalankan (tidak error karena
@@ -69,15 +74,40 @@ tetap akan dibuat saat `drizzle-kit migrate` dijalankan (tidak error karena
 
 Setelah migrasi, verifikasi:
 
-1. `__drizzle_migrations` bertambah sesuai jumlah berkas baru (total lima baris
+1. `__drizzle_migrations` bertambah sesuai jumlah berkas baru (total enam baris
    untuk instalasi baru).
-2. Kolom baru tersedia:
+2. Kolom dan tabel baru tersedia:
 
    ```sql
    SELECT poster_file_id, registration_scope FROM events LIMIT 1;
+   SELECT no_kk, alamat, tanggal_lahir FROM athlete_profiles LIMIT 1;
+   SELECT registrant_name, registrant_username, registrant_phone
+   FROM submissions LIMIT 1;
+   SELECT COUNT(*) FROM submission_athlete_consents;
    ```
 
 3. Halaman `/` dan `/event` mengembalikan HTTP 200 (bukan 500).
+
+### 3.1 Data produksi setelah migrasi
+
+Migrasi bersifat aditif dan tidak menghapus data lama. Kolom dokumen pada atlet
+lama bernilai kosong sampai dilengkapi. Setelah kode baru terpasang:
+
+1. Official/manajer membuka `/akun` dan mengisi nomor HP/WhatsApp pendaftar.
+2. Official melengkapi nomor KK, alamat, dan tanggal lahir setiap atlet di
+   `/akun/atlet`.
+3. Untuk pengajuan yang sudah diajukan atau terkunci, official membuka
+   **Data & dokumen atlet** dari detail pengajuan
+   (`/akun/pendaftaran/<id>/dokumen`) dan mengunggah surat persetujuan wali
+   untuk setiap atlet yang saat tanggal event masih di bawah 18 tahun.
+4. Organizer melihat data dan dokumen di halaman verifikasi; tombol verifikasi
+   entri minor tetap nonaktif sampai surat persetujuan tersedia.
+5. Pengajuan baru diblokir sampai nomor HP/WhatsApp, KK, alamat, tanggal lahir,
+   dan surat persetujuan minor lengkap.
+
+Sebelum migrasi produksi, buat backup database. Jalankan `bun run db:migrate`
+lebih dulu, lalu deploy kode baru agar aplikasi tidak membaca kolom yang belum
+ada.
 
 Seed admin awal (opsional) sekali:
 
