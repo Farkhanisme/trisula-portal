@@ -50,7 +50,7 @@ export default async function DaftarPenyelenggaraPage({ searchParams }: PageProp
             required
           />
         </Field>
-        <Field htmlFor="contact_phone" label="Nomor HP (opsional)">
+        <Field htmlFor="contact_phone" label="Nomor HP">
           <Input
             autoComplete="tel"
             id="contact_phone"
