@@ -79,10 +79,7 @@ export default async function NewAthletePage({ searchParams }: PageProps) {
           <Field htmlFor="sekolah" label="Sekolah (opsional)">
             <Input id="sekolah" name="sekolah" />
           </Field>
-          <Field
-            htmlFor="kelas_sekolah"
-            label="Kelas sekolah (1–6; relatif jenjang)"
-          >
+          <Field htmlFor="kelas_sekolah" label="Kelas sekolah (opsional)">
             <Select defaultValue="" id="kelas_sekolah" name="kelas_sekolah">
               <option value="">— kosong —</option>
               {[1, 2, 3, 4, 5, 6].map((kelas) => (
@@ -91,6 +88,11 @@ export default async function NewAthletePage({ searchParams }: PageProps) {
                 </option>
               ))}
             </Select>
+            <p className="text-xs leading-relaxed text-muted">
+              Opsional di profil. Wajib saat mendaftar tanding: SD/MI kelas
+              1–6; SMP/MTs dan SMA/SMK/MA kelas 1–3. Angka relatif terhadap
+              jenjang.
+            </p>
           </Field>
           <Field
             className="sm:col-span-2"
