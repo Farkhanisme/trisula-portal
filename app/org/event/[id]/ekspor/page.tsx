@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { Alert, buttonClasses, PageContainer } from "@/components/ui";
+import { Alert, buttonClasses, PageContainer, PageHeader } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -77,18 +77,18 @@ export default async function ExportPage({ params, searchParams }: PageProps) {
 
   return (
     <PageContainer>
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href={`/org/event/${id}`}
-        >
-          ← Kembali ke event
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Ekspor paket
-        </h1>
-        <p className="text-muted">{event.name}</p>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/org/event/${id}`}
+          >
+            ← Kembali ke event
+          </Link>
+        }
+        description={event.name}
+        title="Ekspor paket"
+      />
 
       {first(query.error) ? (
         <Alert tone="danger">

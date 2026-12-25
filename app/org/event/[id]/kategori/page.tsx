@@ -13,7 +13,7 @@ import {
   updateSeniCategoryAction,
   updateTandingClassAction,
 } from "@/actions/config";
-import { Alert, Badge, Button, buttonClasses, PageContainer } from "@/components/ui";
+import { Alert, Badge, Button, buttonClasses, PageContainer, PageHeader } from "@/components/ui";
 import { TandingClassBulkEditor } from "@/components/event/TandingClassBulkEditor";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -90,18 +90,18 @@ export default async function EventConfigPage({
 
   return (
     <PageContainer className="space-y-8" size="xwide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href={`/org/event/${id}`}
-        >
-          ← Kembali ke event
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Kategori &amp; biaya
-        </h1>
-        <p className="text-muted">{event.name}</p>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/org/event/${id}`}
+          >
+            ← Kembali ke event
+          </Link>
+        }
+        description={event.name}
+        title="Kategori & biaya"
+      />
 
       {message ? (
         <Alert tone={first(query.saved) ? "success" : "danger"}>{message}</Alert>

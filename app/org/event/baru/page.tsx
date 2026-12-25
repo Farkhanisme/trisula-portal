@@ -2,7 +2,7 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { createEventAction } from "@/actions/events";
-import { Alert, Button, Input, PageContainer, Select, Textarea } from "@/components/ui";
+import { Alert, Button, Input, PageContainer, PageHeader, Select, Textarea } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizers } from "@/lib/db/schema";
@@ -39,21 +39,18 @@ export default async function NewEventPage({ searchParams }: PageProps) {
 
   return (
     <PageContainer size="wide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href="/org/event"
-        >
-          ← Kembali ke daftar event
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Buat event
-        </h1>
-        <p className="text-muted">
-          Event dibuat sebagai draft. Publikasikan setelah kategori dan biaya
-          lengkap.
-        </p>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href="/org/event"
+          >
+            ← Kembali ke daftar event
+          </Link>
+        }
+        description="Event dibuat sebagai draft. Publikasikan setelah kategori dan biaya lengkap."
+        title="Buat event"
+      />
 
       {error === "pending" ? (
         <Alert tone="danger">Organizer belum disetujui.</Alert>

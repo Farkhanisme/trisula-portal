@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { Button, EmptyState, PageContainer } from "@/components/ui";
+import { Button, EmptyState, PageContainer, PageHeader } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { listAuditLogs } from "@/lib/audit-query";
 import { getDb } from "@/lib/db/client";
@@ -54,18 +54,18 @@ export default async function EventAuditPage({
 
   return (
     <PageContainer size="xwide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href={`/org/event/${id}`}
-        >
-          ← Kembali ke event
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Audit event
-        </h1>
-        <p className="text-muted">{event.name}</p>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/org/event/${id}`}
+          >
+            ← Kembali ke event
+          </Link>
+        }
+        description={event.name}
+        title="Audit event"
+      />
 
       <form
         className="flex flex-wrap items-end gap-2 rounded-2xl border border-border bg-surface p-4"

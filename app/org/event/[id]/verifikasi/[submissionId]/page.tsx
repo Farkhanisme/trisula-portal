@@ -11,7 +11,7 @@ import {
 import { markCashPaidAction, markCashRejectedAction } from "@/actions/invoices";
 import { ProofViewer } from "@/components/invoice/ProofViewer";
 import { CorrectEntry } from "@/components/verification/CorrectEntry";
-import { Alert, Badge, type BadgeTone, Button, PageContainer } from "@/components/ui";
+import { Alert, Badge, type BadgeTone, Button, PageContainer, PageHeader } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
 import { formatWaktuID } from "@/lib/format/date";
 import { ageOnEventDate } from "@/lib/registration/document-requirements";
@@ -227,26 +227,30 @@ export default async function VerificationDetailPage({
 
   return (
     <PageContainer size="wide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href={`/org/event/${id}/verifikasi`}
-        >
-          ← Kembali ke antrean
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Detail pengajuan
-        </h1>
-        <p className="text-muted">{detail.event.name}</p>
-        {detail.submission.team_name ? (
-          <p className="text-sm text-muted">
-            Nama tim:{" "}
-            <span className="font-medium text-foreground">
-              {detail.submission.team_name}
-            </span>
-          </p>
-        ) : null}
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/org/event/${id}/verifikasi`}
+          >
+            ← Kembali ke antrean
+          </Link>
+        }
+        description={
+          <>
+            <span className="block">{detail.event.name}</span>
+            {detail.submission.team_name ? (
+              <span className="block text-sm text-muted">
+                Nama tim:{" "}
+                <span className="font-medium text-foreground">
+                  {detail.submission.team_name}
+                </span>
+              </span>
+            ) : null}
+          </>
+        }
+        title="Detail pengajuan"
+      />
 
       {message ? (
         <Alert tone={message.tone === "ok" ? "success" : "danger"}>

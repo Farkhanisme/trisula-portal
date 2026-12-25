@@ -8,6 +8,7 @@ import {
   Button,
   EmptyState,
   PageContainer,
+  PageHeader,
   ResponsiveTable,
 } from "@/components/ui";
 import { ForbiddenError, requireOrganizerMember } from "@/lib/auth/guards";
@@ -92,18 +93,18 @@ export default async function VerificationQueuePage({
 
   return (
     <PageContainer size="xwide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href={`/org/event/${id}`}
-        >
-          ← Kembali ke event
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Verifikasi pendaftaran
-        </h1>
-        <p className="text-muted">{event.name}</p>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/org/event/${id}`}
+          >
+            ← Kembali ke event
+          </Link>
+        }
+        description={event.name}
+        title="Verifikasi pendaftaran"
+      />
 
       {first(query.cancelled) ? (
         <Alert tone="success">Pengajuan berhasil dibatalkan.</Alert>

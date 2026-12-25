@@ -21,6 +21,7 @@ import {
   buttonClasses,
   Input,
   PageContainer,
+  PageHeader,
   Select,
   Textarea,
 } from "@/components/ui";
@@ -117,23 +118,29 @@ export default async function EventDetailPage({
 
   return (
     <PageContainer size="wide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href="/org/event"
-        >
-          ← Kembali ke daftar event
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href="/org/event"
+          >
+            ← Kembali ke daftar event
+          </Link>
+        }
+        description={
+          <span className="break-all font-mono text-xs text-muted">
+            {event.slug}
+          </span>
+        }
+        title={
+          <span className="flex flex-wrap items-center gap-3">
             {event.name}
-          </h1>
-          <Badge tone={STATUS_TONE[event.status] ?? "neutral"}>
-            {STATUS_LABEL[event.status] ?? event.status}
-          </Badge>
-        </div>
-        <p className="break-all font-mono text-xs text-muted">{event.slug}</p>
-      </div>
+            <Badge tone={STATUS_TONE[event.status] ?? "neutral"}>
+              {STATUS_LABEL[event.status] ?? event.status}
+            </Badge>
+          </span>
+        }
+      />
 
       {message ? (
         <Alert tone={message.tone === "ok" ? "success" : "danger"}>

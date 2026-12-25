@@ -14,6 +14,7 @@ import {
   EmptyState,
   Input,
   PageContainer,
+  PageHeader,
   ResponsiveTable,
 } from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
@@ -64,25 +65,27 @@ export default async function OrganizerDetailPage({
 
   return (
     <PageContainer size="xwide">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
+      <PageHeader
+        actions={
+          <Badge tone={STATUS_TONE[organizer.status] ?? "neutral"}>
+            {STATUS_LABEL[organizer.status] ?? organizer.status}
+          </Badge>
+        }
+        back={
           <Link
             className="text-sm text-primary-text underline-offset-4 hover:underline"
             href="/platform/penyelenggara"
           >
             ← Kembali ke daftar
           </Link>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {organizer.name}
-          </h1>
-          <p className="break-all font-mono text-xs text-muted">
+        }
+        description={
+          <span className="break-all font-mono text-xs text-muted">
             {organizer.slug}
-          </p>
-        </div>
-        <Badge tone={STATUS_TONE[organizer.status] ?? "neutral"}>
-          {STATUS_LABEL[organizer.status] ?? organizer.status}
-        </Badge>
-      </div>
+          </span>
+        }
+        title={organizer.name}
+      />
 
       {error === "alasan" ? (
         <Alert tone="danger">Alasan penangguhan wajib diisi.</Alert>
