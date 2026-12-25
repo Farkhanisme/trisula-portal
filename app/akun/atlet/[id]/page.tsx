@@ -9,6 +9,7 @@ import {
   Field,
   Input,
   PageContainer,
+  PageHeader,
   Select,
   Textarea,
   buttonClasses,
@@ -71,17 +72,17 @@ export default async function AthleteDetailPage({
 
   return (
     <PageContainer size="narrow">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href="/akun/atlet"
-        >
-          ← Kembali ke daftar atlet
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {athlete.nama}
-        </h1>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href="/akun/atlet"
+          >
+            ← Kembali ke daftar atlet
+          </Link>
+        }
+        title={athlete.nama}
+      />
 
       {message ? (
         <Alert tone={message.tone === "ok" ? "success" : "danger"}>

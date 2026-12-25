@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createAthleteAction } from "@/actions/athletes";
-import { Alert, Button, Card, Field, Input, PageContainer, Select, Textarea } from "@/components/ui";
+import { Alert, Button, Card, Field, Input, PageContainer, PageHeader, Select, Textarea } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 
 const MESSAGES: Record<string, string> = {
@@ -25,17 +25,17 @@ export default async function NewAthletePage({ searchParams }: PageProps) {
 
   return (
     <PageContainer size="narrow">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href="/akun/atlet"
-        >
-          ← Kembali ke daftar atlet
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Tambah atlet
-        </h1>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href="/akun/atlet"
+          >
+            ← Kembali ke daftar atlet
+          </Link>
+        }
+        title="Tambah atlet"
+      />
 
       {message ? <Alert tone="danger">{message}</Alert> : null}
 

@@ -8,6 +8,7 @@ import {
   Card,
   type BadgeTone,
   PageContainer,
+  PageHeader,
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import {
@@ -84,18 +85,18 @@ export default async function InvoicePage({ params, searchParams }: PageProps) {
 
   return (
     <PageContainer>
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href="/akun"
-        >
-          ← Kembali ke akun
-        </Link>
-        <h1 className="break-all font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Tagihan {invoice.number}
-        </h1>
-        <p className="text-muted">{event.name}</p>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href="/akun"
+          >
+            ← Kembali ke akun
+          </Link>
+        }
+        description={event.name}
+        title={<span className="break-all">Tagihan {invoice.number}</span>}
+      />
 
       {message ? (
         <Alert tone={message.tone === "ok" ? "success" : "danger"}>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { Wizard, type WizardClass, type WizardSeni } from "@/components/registration/Wizard";
-import { PageContainer } from "@/components/ui";
+import { PageContainer, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import {
@@ -168,18 +168,18 @@ export default async function EditSubmissionPage({ params }: PageProps) {
 
   return (
     <PageContainer size="wide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href={`/akun/pendaftaran/${id}`}
-        >
-          ← Kembali ke pengajuan
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Edit pengajuan
-        </h1>
-        <p className="text-muted">{detail.event.name}</p>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/akun/pendaftaran/${id}`}
+          >
+            ← Kembali ke pengajuan
+          </Link>
+        }
+        description={detail.event.name}
+        title="Edit pengajuan"
+      />
 
       <Wizard
         athletes={athletes.map((row) => ({

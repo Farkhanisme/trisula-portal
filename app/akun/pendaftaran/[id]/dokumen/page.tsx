@@ -8,6 +8,7 @@ import {
   Field,
   Input,
   PageContainer,
+  PageHeader,
   Textarea,
   buttonClasses,
 } from "@/components/ui";
@@ -79,25 +80,29 @@ export default async function SubmissionDocumentsPage({
 
   return (
     <PageContainer className="space-y-6" size="wide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href={`/akun/pendaftaran/${id}`}
-        >
-          ← Kembali ke pengajuan
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Data & dokumen atlet
-        </h1>
-        <p className="text-muted">{loaded.detail.event.name}</p>
-        <p className="text-sm text-muted">
-          Tanggal event: {formatTanggalID(eventDate, "Belum ditentukan")}
-        </p>
-        <p className="text-sm text-muted">
-          Halaman ini hanya melengkapi data identitas dan surat persetujuan.
-          Kategori, kuota, invoice, dan status verifikasi tidak berubah.
-        </p>
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/akun/pendaftaran/${id}`}
+          >
+            ← Kembali ke pengajuan
+          </Link>
+        }
+        description={
+          <>
+            <span className="block">{loaded.detail.event.name}</span>
+            <span className="block text-sm">
+              Tanggal event: {formatTanggalID(eventDate, "Belum ditentukan")}
+            </span>
+            <span className="block text-sm">
+              Halaman ini hanya melengkapi data identitas dan surat persetujuan.
+              Kategori, kuota, invoice, dan status verifikasi tidak berubah.
+            </span>
+          </>
+        }
+        title="Data & dokumen atlet"
+      />
 
       {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
 

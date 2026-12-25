@@ -7,6 +7,7 @@ import {
   Field,
   Input,
   PageContainer,
+  PageHeader,
   buttonClasses,
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/guards";
@@ -107,82 +108,92 @@ export default async function RegistrationDetailPage({
 
   return (
     <PageContainer size="wide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href="/akun/pendaftaran"
-        >
-          ← Kembali ke pendaftaran saya
-        </Link>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {detail.event.name}
-        </h1>
-        <p className="text-muted">
-          Status pengajuan:{" "}
-          {SUBMISSION_STATUS[detail.submission.status] ??
-            detail.submission.status}
-          {invoiceStatus
-            ? ` · Invoice: ${INVOICE_STATUS[invoiceStatus] ?? invoiceStatus}`
-            : ""}
-        </p>
-        {detail.submission.team_name ? (
-          <p className="text-sm text-muted">
-            Nama tim:{" "}
-            <span className="font-medium text-foreground">
-              {detail.submission.team_name}
-            </span>
-          </p>
-        ) : null}
-        {kontingen || pelatih || noPelatih ? (
-          <p className="text-sm text-muted">
-            Kontingen:{" "}
-            <span className="font-medium text-foreground">
-              {kontingen ?? "-"}
-            </span>{" "}
-            · Pelatih:{" "}
-            <span className="font-medium text-foreground">
-              {pelatih ?? "-"}
-            </span>
-            {noPelatih ? (
-              <>
-                {" "}
-                · No. pelatih:{" "}
-                <span className="font-medium text-foreground">{noPelatih}</span>
-              </>
+      <PageHeader
+        actions={
+          <>
+            {detail.submission.recommendation_file_id ? (
+              <a
+                className="block w-fit text-sm text-primary-text underline-offset-4 hover:underline"
+                href={`/api/files/${detail.submission.recommendation_file_id}`}
+              >
+                Lihat surat rekomendasi
+              </a>
             ) : null}
-          </p>
-        ) : null}
-        {detail.submission.recommendation_file_id ? (
-          <a
-            className="block w-fit text-sm text-primary-text underline-offset-4 hover:underline"
-            href={`/api/files/${detail.submission.recommendation_file_id}`}
-          >
-            Lihat surat rekomendasi
-          </a>
-        ) : null}
-        {editable ? (
+            {editable ? (
+              <Link
+                className={buttonClasses({
+                  variant: "secondary",
+                  className: "rounded-full!",
+                })}
+                href={`/akun/pendaftaran/${id}/edit`}
+              >
+                Edit entri
+              </Link>
+            ) : null}
+            {detail.submission.status !== "cancelled" ? (
+              <Link
+                className={buttonClasses({
+                  variant: "secondary",
+                  className: "rounded-full!",
+                })}
+                href={`/akun/pendaftaran/${id}/dokumen`}
+              >
+                Data &amp; dokumen atlet
+              </Link>
+            ) : null}
+          </>
+        }
+        back={
           <Link
-            className={buttonClasses({
-              variant: "secondary",
-              className: "rounded-full!",
-            })}
-            href={`/akun/pendaftaran/${id}/edit`}
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href="/akun/pendaftaran"
           >
-            Edit entri
+            ← Kembali ke pendaftaran saya
           </Link>
-        ) : null}
-        {detail.submission.status !== "cancelled" ? (
-          <Link
-            className={buttonClasses({
-              variant: "secondary",
-              className: "rounded-full!",
-            })}
-            href={`/akun/pendaftaran/${id}/dokumen`}
-          >
-            Data &amp; dokumen atlet
-          </Link>
-        ) : null}
-      </div>
+        }
+        description={
+          <>
+            <span className="block">
+              Status pengajuan:{" "}
+              {SUBMISSION_STATUS[detail.submission.status] ??
+                detail.submission.status}
+              {invoiceStatus
+                ? ` · Invoice: ${INVOICE_STATUS[invoiceStatus] ?? invoiceStatus}`
+                : ""}
+            </span>
+            {detail.submission.team_name ? (
+              <span className="block text-sm text-muted">
+                Nama tim:{" "}
+                <span className="font-medium text-foreground">
+                  {detail.submission.team_name}
+                </span>
+              </span>
+            ) : null}
+            {kontingen || pelatih || noPelatih ? (
+              <span className="block text-sm text-muted">
+                Kontingen:{" "}
+                <span className="font-medium text-foreground">
+                  {kontingen ?? "-"}
+                </span>{" "}
+                · Pelatih:{" "}
+                <span className="font-medium text-foreground">
+                  {pelatih ?? "-"}
+                </span>
+                {noPelatih ? (
+                  <>
+                    {" "}
+                    · No. pelatih:{" "}
+                    <span className="font-medium text-foreground">
+                      {noPelatih}
+                    </span>
+                  </>
+                ) : null}
+              </span>
+            ) : null}
+          </>
+        }
+        title={detail.event.name}
+      />
 
       {message ? (
         <Alert tone={message.tone === "ok" ? "success" : "danger"}>
