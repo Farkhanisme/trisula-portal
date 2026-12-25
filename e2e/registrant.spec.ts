@@ -108,6 +108,9 @@ async function login(page: Page, username: string) {
 
 async function submitSelection(page: Page, classId: string) {
   await page.goto(`/event/${EVENT.slug}/daftar`);
+  await page.getByLabel("Kontingen", { exact: true }).fill("PAC Registrant");
+  await page.getByLabel(/^Pelatih/).fill("Pelatih Registrant");
+  await page.getByLabel(/^No\. pelatih/).fill("081234567890");
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await page.locator("select").first().selectOption(classId);

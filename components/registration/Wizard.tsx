@@ -348,7 +348,9 @@ export function Wizard({
               value={teamName}
             />
             <span className="block text-xs text-muted">
-              Membantu penyelenggara membedakan tim dari kontingen yang sama.
+              Opsional. Wajib diisi hanya jika mengikuti kategori seni beregu
+              (tim). Membantu penyelenggara membedakan tim dari kontingen yang
+              sama.
             </span>
           </label>
           {legacySharedConflict ? (
@@ -368,27 +370,36 @@ export function Wizard({
               />
             </label>
             <label className="space-y-1 text-xs text-foreground">
-              <span className="block font-medium">Pelatih</span>
+              <span className="block font-medium">
+                Pelatih <span className="font-normal text-muted">(wajib)</span>
+              </span>
               <input
+                aria-required="true"
                 className={inputClasses}
                 onChange={(event) => setPelatih(event.target.value)}
+                required
                 value={pelatih}
               />
             </label>
             <label className="space-y-1 text-xs text-foreground">
-              <span className="block font-medium">No. pelatih</span>
+              <span className="block font-medium">
+                No. pelatih{" "}
+                <span className="font-normal text-muted">(wajib)</span>
+              </span>
               <input
+                aria-required="true"
                 autoComplete="tel"
                 className={inputClasses}
                 inputMode="tel"
                 onChange={(event) => setNoPelatih(event.target.value)}
+                required
                 value={noPelatih}
               />
             </label>
           </div>
           <p className="text-xs text-muted">
-            Data kontingen dan pelatih berlaku untuk semua atlet dalam pengajuan
-            ini.
+            Kontingen, pelatih, dan no. pelatih wajib diisi sebelum mengajukan.
+            Data tersebut berlaku untuk semua atlet dalam pengajuan ini.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             {athletes.map((athlete) => (

@@ -112,6 +112,9 @@ test("edit kelas saat unpaid memindahkan klaim & kuota, lalu terkunci setelah bu
 }) => {
   await login(page);
   await page.goto(`/event/${EVENT.slug}/daftar`);
+  await page.getByLabel("Kontingen", { exact: true }).fill("PAC Edit");
+  await page.getByLabel(/^Pelatih/).fill("Pelatih Edit");
+  await page.getByLabel(/^No\. pelatih/).fill("081234567890");
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await page.locator("select").first().selectOption({ index: 1 });
@@ -196,6 +199,9 @@ test("draft dapat dilanjutkan dan diajukan tanpa baris yatim", async ({ page }) 
   expect(draft.status).toBe("draft");
 
   await page.goto(`/akun/pendaftaran/${draftId}/edit`);
+  await page.getByLabel("Kontingen", { exact: true }).fill("PAC Draft");
+  await page.getByLabel(/^Pelatih/).fill("Pelatih Draft");
+  await page.getByLabel(/^No\. pelatih/).fill("081234567890");
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await page.locator("select").first().selectOption({ index: 1 });
   await page.getByRole("button", { name: "Lanjut tinjau" }).click();

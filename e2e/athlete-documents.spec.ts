@@ -125,24 +125,24 @@ async function seed() {
 
   await client.execute({
     sql: `INSERT INTO athlete_profiles
-      (id, user_id, nik, no_kk, nama, jenkel, ttl, tanggal_lahir, alamat,
+      (id, user_id, nik, nama, jenkel, ttl, tanggal_lahir, alamat,
        created_at, updated_at)
       VALUES
-        ('docs-minor', ?, '1111222233334444', '5555666677778888', 'Atlet Minor',
-         'Putra', 'Bandung, 01-01-2012', '2012-01-01',
+        ('docs-minor', ?, '1111222233334444', 'Atlet Minor',
+         'Putra', 'Bandung', '2012-01-01',
          'Jl. Contoh Minor No. 1, Bandung', ?, ?),
-        ('docs-adult', ?, '9999000011112222', '3333444455556666', 'Atlet Dewasa',
-         'Putra', 'Bandung, 01-01-2000', '2000-01-01',
+        ('docs-adult', ?, '9999000011112222', 'Atlet Dewasa',
+         'Putra', 'Bandung', '2000-01-01',
          'Jl. Contoh Dewasa No. 2, Bandung', ?, ?)`,
     args: [OFFICIAL.id, NOW, NOW, OFFICIAL.id, NOW, NOW],
   });
 
   await client.execute({
     sql: `INSERT INTO athlete_profiles
-      (id, user_id, nik, no_kk, nama, jenkel, ttl, tanggal_lahir, alamat,
+      (id, user_id, nik, nama, jenkel, ttl, tanggal_lahir, alamat,
        created_at, updated_at)
-      VALUES ('docs-wizard-minor', ?, '1212121212121212', '3434343434343434',
-       'Atlet Wizard Minor', 'Putra', 'Bandung, 01-01-2012', '2012-01-01',
+      VALUES ('docs-wizard-minor', ?, '1212121212121212',
+       'Atlet Wizard Minor', 'Putra', 'Bandung', '2012-01-01',
        'Jl. Contoh Wizard No. 3, Bandung', ?, ?)`,
     args: [OFFICIAL.id, NOW, NOW],
   });
@@ -162,9 +162,8 @@ async function seed() {
       athleteId: "docs-minor",
       nama: "Atlet Minor",
       nik: "1111222233334444",
-      noKk: "5555666677778888",
       alamat: "Jl. Contoh Minor No. 1, Bandung",
-      ttl: "Bandung, 01-01-2012",
+      ttl: "Bandung",
       tanggalLahir: "2012-01-01",
     },
     {
@@ -172,9 +171,8 @@ async function seed() {
       athleteId: "docs-adult",
       nama: "Atlet Dewasa",
       nik: "9999000011112222",
-      noKk: "3333444455556666",
       alamat: "Jl. Contoh Dewasa No. 2, Bandung",
-      ttl: "Bandung, 01-01-2000",
+      ttl: "Bandung",
       tanggalLahir: "2000-01-01",
     },
   ];
@@ -184,10 +182,10 @@ async function seed() {
       sql: `INSERT INTO registrations
         (id, submission_id, event_id, athlete_profile_id, snapshot_nama,
          snapshot_nik, snapshot_jenkel, snapshot_ttl, snapshot_tanggal_lahir,
-         snapshot_no_kk, snapshot_alamat, snapshot_kontingen, snapshot_pelatih,
-         status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'Putra', ?, ?, ?, ?, 'Tim Dokumen', 'Pelatih',
-         'submitted', ?, ?)`,
+         snapshot_alamat, snapshot_kontingen, snapshot_pelatih,
+         snapshot_no_pelatih, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'Putra', ?, ?, ?, 'Tim Dokumen', 'Pelatih',
+         '081234567890', 'submitted', ?, ?)`,
       args: [
         row.id,
         SUBMISSION,
@@ -197,7 +195,6 @@ async function seed() {
         row.nik,
         row.ttl,
         row.tanggalLahir,
-        row.noKk,
         row.alamat,
         NOW,
         NOW,
@@ -289,7 +286,7 @@ test("organizer melihat data lengkap dan verifikasi minor menunggu surat", async
   await expect(page.getByText("@docs.registrant")).toBeVisible();
   await expect(page.getByText("081234567890").first()).toBeVisible();
   await expect(page.getByText("Atlet Minor").first()).toBeVisible();
-  await expect(page.getByText("5555666677778888").first()).toBeVisible();
+  await expect(page.getByText("Tempat lahir: Bandung").first()).toBeVisible();
   await expect(
     page.getByText("Jl. Contoh Minor No. 1, Bandung").first(),
   ).toBeVisible();
@@ -335,6 +332,9 @@ test("organizer melihat data lengkap dan verifikasi minor menunggu surat", async
 test("wizard mewajibkan surat persetujuan per atlet minor", async ({ page }) => {
   await login(page, OFFICIAL.username);
   await page.goto(`/event/${EVENT.slug}/daftar`);
+  await page.getByLabel("Kontingen", { exact: true }).fill("PAC Dokumen");
+  await page.getByLabel(/^Pelatih/).fill("Pelatih Dokumen");
+  await page.getByLabel(/^No\. pelatih/).fill("081234567890");
 
   const wizardAthlete = page.getByTestId(
     "wizard-athlete-docs-wizard-minor",
@@ -359,15 +359,16 @@ test("wizard mewajibkan surat persetujuan per atlet minor", async ({ page }) => 
   await expect(page).toHaveURL(/\/akun\?daftar=1/, { timeout: 30_000 });
 });
 
-test("profil atlet menyimpan KK, alamat, dan tanggal lahir", async ({ page }) => {
+test("profil atlet menyimpan tempat lahir, alamat, dan tanggal lahir", async ({
+  page,
+}) => {
   await login(page, OFFICIAL.username);
   await page.goto("/akun/atlet/baru");
 
   await page.fill('input[name="nama"]', "Atlet Form Baru");
   await page.fill('input[name="nik"]', "1313131313131313");
-  await page.fill('input[name="no_kk"]', "1414141414141414");
   await page.selectOption('select[name="jenkel"]', "Putra");
-  await page.fill('input[name="ttl"]', "Bandung, 01-01-2015");
+  await page.fill('input[name="ttl"]', "Bandung");
   await page.fill('input[name="tanggal_lahir"]', "2015-01-01");
   await page.fill('textarea[name="alamat"]', "Jl. Contoh Form No. 4, Bandung");
   await page.getByRole("button", { name: "Simpan atlet" }).click();

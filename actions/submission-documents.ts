@@ -17,7 +17,6 @@ import {
 } from "@/lib/db/schema";
 import {
   assertAlamat,
-  assertNoKk,
   assertTanggalLahir,
 } from "@/lib/validation/athlete";
 import { isValidPhone } from "@/lib/validation/contact";
@@ -79,14 +78,12 @@ export async function completeSubmissionDocumentsAction(
 
   const updates = new Map<
     string,
-    { noKk: string | null; alamat: string; tanggalLahir: string }
+    { alamat: string; tanggalLahir: string }
   >();
 
   for (const athlete of loaded.athletes) {
     try {
-      const noKkValue = field(formData, `no_kk_${athlete.id}`);
       updates.set(athlete.id, {
-        noKk: noKkValue ? assertNoKk(noKkValue) : null,
         alamat: assertAlamat(field(formData, `alamat_${athlete.id}`)),
         tanggalLahir: assertTanggalLahir(
           field(formData, `tanggal_lahir_${athlete.id}`),
@@ -167,7 +164,6 @@ export async function completeSubmissionDocumentsAction(
       db
         .update(athlete_profiles)
         .set({
-          no_kk: values.noKk,
           alamat: values.alamat,
           tanggal_lahir: values.tanggalLahir,
           updated_at: now,
@@ -176,7 +172,6 @@ export async function completeSubmissionDocumentsAction(
       db
         .update(registrations)
         .set({
-          snapshot_no_kk: values.noKk,
           snapshot_alamat: values.alamat,
           snapshot_tanggal_lahir: values.tanggalLahir,
           updated_at: now,

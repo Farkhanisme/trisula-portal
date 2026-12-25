@@ -27,7 +27,7 @@ const MESSAGES: Record<string, { tone: "success" | "danger"; text: string }> = {
   },
   data: {
     tone: "danger",
-    text: "Alamat minimal 10 karakter dan tanggal lahir harus valid. Nomor KK opsional, tetapi jika diisi harus 16 digit.",
+    text: "Alamat minimal 10 karakter dan tanggal lahir harus valid.",
   },
   persetujuan: {
     tone: "danger",
@@ -141,7 +141,6 @@ export default async function SubmissionDocumentsPage({
 
           {loaded.athletes.map((athlete) => {
             const registration = snapshotByAthlete.get(athlete.id);
-            const noKk = athlete.no_kk ?? registration?.snapshot_no_kk ?? "";
             const alamat =
               athlete.alamat ?? registration?.snapshot_alamat ?? "";
             const tanggalLahir =
@@ -186,17 +185,6 @@ export default async function SubmissionDocumentsPage({
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field htmlFor={`no_kk_${athlete.id}`} label="Nomor KK (opsional)">
-                    <Input
-                      defaultValue={noKk}
-                      id={`no_kk_${athlete.id}`}
-                      inputMode="numeric"
-                      maxLength={16}
-                      minLength={16}
-                      name={`no_kk_${athlete.id}`}
-                      pattern="\d{16}"
-                    />
-                  </Field>
                   <Field
                     htmlFor={`tanggal_lahir_${athlete.id}`}
                     label="Tanggal lahir"

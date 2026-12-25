@@ -293,7 +293,6 @@ export async function updateSubmission(
         snapshot_jenkel: registration.athlete.jenkel,
         snapshot_ttl: registration.athlete.ttl,
         snapshot_tanggal_lahir: registration.athlete.tanggal_lahir,
-        snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
         snapshot_kelas_sekolah: registration.athlete.kelas_sekolah ?? null,

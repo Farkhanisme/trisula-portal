@@ -23,6 +23,7 @@ import type { FileRow } from "../files";
 import { parseRegistrationScope } from "../registration/scope";
 import { downloadFromTelegram } from "../telegram";
 import { buildManifest, sha256Hex, type ExportCounts } from "./manifest";
+import { formatExportTtl } from "./ttl";
 import { assertValidExportRows, KELAS_SEKOLAH_RANGES } from "./validate";
 import {
   buildSeniXlsx,
@@ -240,7 +241,10 @@ export async function buildExportPackage(
       k_usia: entry.snapshot_age_category,
       kontingen: registration.snapshot_kontingen ?? "",
       sekolah: registration.snapshot_sekolah ?? "",
-      ttl: registration.snapshot_ttl ?? "",
+      ttl: formatExportTtl(
+        registration.snapshot_ttl,
+        registration.snapshot_tanggal_lahir,
+      ),
       pelatih: registration.snapshot_pelatih ?? "",
       no_pelatih: registration.snapshot_no_pelatih ?? "",
     };

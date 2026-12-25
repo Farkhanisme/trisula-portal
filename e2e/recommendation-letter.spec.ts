@@ -181,8 +181,8 @@ async function login(page: Page, username: string) {
 
 async function fillDelegation(page: Page) {
   await page.getByLabel("Kontingen", { exact: true }).fill("PAC Kejajar");
-  await page.getByLabel("Pelatih", { exact: true }).fill("Pelatih Kontingen");
-  await page.getByLabel("No. pelatih").fill("081234567890");
+  await page.getByLabel(/^Pelatih/).fill("Pelatih Kontingen");
+  await page.getByLabel(/^No\. pelatih/).fill("081234567890");
 }
 
 async function fillStepTwo(page: Page, classId: string, athleteCount: number) {
@@ -260,7 +260,7 @@ test("event wajib: satu surat untuk banyak atlet dan organizer bisa membukanya",
   await expect(
     page.getByLabel("Kontingen", { exact: true }),
   ).toHaveValue("PAC Kejajar");
-  await expect(page.getByLabel("Pelatih", { exact: true })).toHaveValue(
+  await expect(page.getByLabel(/^Pelatih/)).toHaveValue(
     "Pelatih Kontingen",
   );
   await expect(page.getByLabel("No. pelatih")).toHaveValue("081234567890");

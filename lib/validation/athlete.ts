@@ -47,14 +47,6 @@ export function assertNik(value: string): string {
   return nik;
 }
 
-export function assertNoKk(value: string): string {
-  const noKk = value.trim();
-  if (!/^\d{16}$/.test(noKk)) {
-    throw new AthleteValidationError("Nomor KK harus 16 digit angka");
-  }
-  return noKk;
-}
-
 export function assertAlamat(value: string): string {
   const alamat = value.trim();
   if (alamat.length < 10) {
@@ -138,7 +130,6 @@ export type CreateAthleteInput = {
   userId: string;
   nama: string;
   nik: string;
-  noKk?: string | null;
   jenkel: string;
   ttl: string;
   tanggalLahir: string;
@@ -154,13 +145,13 @@ export async function createAthlete(input: CreateAthleteInput) {
   const jenkel = input.jenkel.trim();
   const ttl = input.ttl.trim();
   const nik = assertNik(input.nik);
-  const noKk =
-    input.noKk && input.noKk.trim() ? assertNoKk(input.noKk) : null;
   const alamat = assertAlamat(input.alamat);
   const tanggalLahir = assertTanggalLahir(input.tanggalLahir);
 
   if (!nama || !jenkel || !ttl) {
-    throw new AthleteValidationError("Nama, jenkel, dan TTL wajib diisi");
+    throw new AthleteValidationError(
+      "Nama, jenis kelamin, dan tempat lahir wajib diisi",
+    );
   }
 
   const now = new Date().toISOString();
@@ -172,7 +163,6 @@ export async function createAthlete(input: CreateAthleteInput) {
         id: ulid(),
         user_id: input.userId,
         nik,
-        no_kk: noKk,
         nama,
         jenkel,
         ttl,
@@ -197,7 +187,6 @@ export async function createAthlete(input: CreateAthleteInput) {
 export type UpdateAthleteInput = {
   nama?: string;
   nik?: string;
-  noKk?: string | null;
   jenkel?: string;
   ttl?: string;
   tanggalLahir?: string;
@@ -222,10 +211,6 @@ export async function updateAthlete(
   }
   if (input.nik !== undefined) {
     patch.nik = assertNik(input.nik);
-  }
-  if (input.noKk !== undefined) {
-    patch.no_kk =
-      input.noKk && input.noKk.trim() ? assertNoKk(input.noKk) : null;
   }
   if (input.jenkel !== undefined) {
     patch.jenkel = input.jenkel.trim();

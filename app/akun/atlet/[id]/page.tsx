@@ -21,7 +21,7 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
   updated: { tone: "ok", text: "Profil atlet berhasil diperbarui." },
   validasi: {
     tone: "error",
-    text: "Data atlet tidak valid. NIK 16 digit, tanggal lahir, dan alamat wajib diisi. Nomor KK opsional, tetapi jika diisi harus 16 digit.",
+    text: "Data atlet tidak valid. NIK 16 digit, tempat lahir, tanggal lahir, dan alamat wajib diisi.",
   },
   duplikat: { tone: "error", text: "NIK sudah terdaftar pada akun ini." },
   dipakai: {
@@ -115,17 +115,6 @@ export default async function AthleteDetailPage({
               required
             />
           </Field>
-          <Field htmlFor="no_kk" label="Nomor KK (opsional)">
-            <Input
-              defaultValue={athlete.no_kk ?? ""}
-              id="no_kk"
-              inputMode="numeric"
-              maxLength={16}
-              minLength={16}
-              name="no_kk"
-              pattern="\d{16}"
-            />
-          </Field>
           <Field htmlFor="jenkel" label="Jenis kelamin">
             <Select
               defaultValue={athlete.jenkel}
@@ -137,11 +126,12 @@ export default async function AthleteDetailPage({
               <option value="Putri">Putri</option>
             </Select>
           </Field>
-          <Field htmlFor="ttl" label="Tempat/tanggal lahir">
+          <Field htmlFor="ttl" label="Tempat lahir">
             <Input
               defaultValue={athlete.ttl}
               id="ttl"
               name="ttl"
+              placeholder="mis. Bandung"
               required
             />
           </Field>

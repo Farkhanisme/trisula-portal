@@ -507,8 +507,6 @@ export default async function VerificationDetailPage({
           const nama = registration?.snapshot_nama ?? athlete.nama;
           const nik = registration?.snapshot_nik ?? athlete.nik;
           const jenkel = registration?.snapshot_jenkel ?? athlete.jenkel;
-          const noKk =
-            registration?.snapshot_no_kk ?? athlete.no_kk ?? "belum ada";
           const alamat = registration?.snapshot_alamat ?? athlete.alamat;
           const tanggalLahir =
             registration?.snapshot_tanggal_lahir ??
@@ -526,7 +524,7 @@ export default async function VerificationDetailPage({
                 <div>
                   <p className="font-semibold text-foreground">{nama}</p>
                   <p className="text-xs text-muted">
-                    NIK {nik} · KK {noKk} · {jenkel}
+                    NIK {nik} · {jenkel}
                   </p>
                 </div>
                 <Badge tone={minor ? "warning" : "neutral"}>
@@ -541,8 +539,10 @@ export default async function VerificationDetailPage({
                 Alamat: {alamat ?? "Belum diisi"}
               </p>
               <p className="text-sm text-muted">
-                Tempat/tanggal lahir: {ttl}
-                {tanggalLahir ? ` · ${tanggalLahir}` : ""}
+                Tempat lahir: {ttl ?? "Belum diisi"}
+              </p>
+              <p className="text-sm text-muted">
+                Tanggal lahir: {tanggalLahir ?? "Belum diisi"}
               </p>
               <p className="mt-2 text-sm">
                 Surat persetujuan wali:{" "}

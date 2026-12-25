@@ -44,7 +44,6 @@ export async function createAthleteAction(formData: FormData): Promise<void> {
       userId: auth.user.id,
       nama: field(formData, "nama"),
       nik: field(formData, "nik"),
-      noKk: field(formData, "no_kk") || null,
       jenkel: field(formData, "jenkel"),
       ttl: field(formData, "ttl"),
       tanggalLahir: field(formData, "tanggal_lahir"),
@@ -76,8 +75,7 @@ export async function updateAthleteAction(formData: FormData): Promise<void> {
       {
         nama: field(formData, "nama"),
         nik: field(formData, "nik"),
-        noKk: field(formData, "no_kk") || null,
-        jenkel: field(formData, "jenkel"),
+          jenkel: field(formData, "jenkel"),
         ttl: field(formData, "ttl"),
         tanggalLahir: field(formData, "tanggal_lahir"),
         alamat: field(formData, "alamat"),

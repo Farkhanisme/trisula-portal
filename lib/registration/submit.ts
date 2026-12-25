@@ -182,6 +182,15 @@ export function assertFinalRequirements(
   if (!shared.kontingen || !shared.kontingen.trim()) {
     errors.push({ code: "KONTINGEN_WAJIB", message: "Kontingen wajib diisi." });
   }
+  if (!shared.pelatih || !shared.pelatih.trim()) {
+    errors.push({ code: "PELATIH_WAJIB", message: "Pelatih wajib diisi." });
+  }
+  if (!shared.noPelatih || !shared.noPelatih.trim()) {
+    errors.push({
+      code: "NO_PELATIH_WAJIB",
+      message: "No. pelatih wajib diisi.",
+    });
+  }
   const hasTeamEntry = plan.some((registration) =>
     registration.entries.some((entry) => {
       if (entry.discipline !== "seni" || !entry.seniCategoryId) return false;
@@ -1010,7 +1019,6 @@ export async function saveDraft(input: DraftInput): Promise<{
         snapshot_jenkel: registration.athlete.jenkel,
         snapshot_ttl: registration.athlete.ttl,
         snapshot_tanggal_lahir: registration.athlete.tanggal_lahir,
-        snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
         snapshot_kelas_sekolah: registration.athlete.kelas_sekolah ?? null,
@@ -1183,7 +1191,6 @@ export async function submitRegistration(
         snapshot_jenkel: registration.athlete.jenkel,
         snapshot_ttl: registration.athlete.ttl,
         snapshot_tanggal_lahir: registration.athlete.tanggal_lahir,
-        snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
         snapshot_kelas_sekolah: registration.athlete.kelas_sekolah ?? null,

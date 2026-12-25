@@ -161,6 +161,9 @@ async function login(page: Page, username: string) {
 
 async function submitScope(page: Page, value: string) {
   await page.goto(`/event/${EVENT.slug}/daftar`);
+  await page.getByLabel("Kontingen", { exact: true }).fill("PAC Single");
+  await page.getByLabel(/^Pelatih/).fill("Pelatih Single");
+  await page.getByLabel(/^No\. pelatih/).fill("081234567890");
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await page.getByLabel("Pilih satu kategori").selectOption(value);
@@ -196,6 +199,9 @@ test("entri kedua pada kategori lain ditolak", async ({ page }) => {
   await submitScope(page, "tanding:sc-c1");
 
   await page.goto(`/event/${EVENT.slug}/daftar`);
+  await page.getByLabel("Kontingen", { exact: true }).fill("PAC Single");
+  await page.getByLabel(/^Pelatih/).fill("Pelatih Single");
+  await page.getByLabel(/^No\. pelatih/).fill("081234567890");
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await page.getByLabel("Pilih satu kategori").selectOption("tanding:sc-c2");

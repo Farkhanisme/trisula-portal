@@ -60,7 +60,7 @@ Halaman Atlet menampilkan daftar profil. Untuk atlet baru, klik tombol Tambah at
 
 Waktu: 00:01:55
 
-Isi nama lengkap, NIK enam belas digit, jenis kelamin, tempat dan tanggal lahir, alamat, serta sekolah. Nomor KK opsional. Periksa kembali, lalu klik Simpan atlet.
+Isi nama lengkap, NIK enam belas digit, jenis kelamin, tempat lahir, tanggal lahir, alamat, serta sekolah. Periksa kembali, lalu klik Simpan atlet.
 
 ## 10 — Mulai pendaftaran
 

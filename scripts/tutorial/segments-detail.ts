@@ -104,10 +104,10 @@ export const DETAIL_SEGMENTS: DetailSegment[] = [
     kind: "step",
     step: "09",
     title: "Lengkapi profil atlet",
-    caption: "Isi identitas, tanggal lahir, alamat, dan sekolah.",
+    caption: "Isi identitas, tempat lahir, tanggal lahir, alamat, dan sekolah.",
     action: "Klik «Simpan atlet»",
     narration:
-      "Isi nama lengkap, NIK enam belas digit, jenis kelamin, tempat dan tanggal lahir, alamat, serta sekolah. Nomor KK opsional. Periksa kembali, lalu klik Simpan atlet.",
+      "Isi nama lengkap, NIK enam belas digit, jenis kelamin, tempat lahir, tanggal lahir, alamat, serta sekolah. Periksa kembali, lalu klik Simpan atlet.",
   },
   {
     id: "10",

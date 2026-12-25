@@ -176,7 +176,7 @@ Kolom (urutan ini, nama header persis):
 | `kontingen` | ya | |
 | `sekolah` | tidak | |
 | `nik` | ya | 16 digit, ditulis sebagai **teks** |
-| `ttl` | tidak | teks bebas |
+| `ttl` | tidak | teks bebas; exporter menggabungkan tempat lahir dan tanggal lahir menjadi `Tempat lahir, DD-MM-YYYY` |
 | `pelatih` | tidak | |
 | `no_pelatih` | tidak | teks, jaga angka 0 di depan |
 | `kelas_sekolah` | kondisional | wajib untuk `Usia Dini` (1–6), `Pra Remaja` (1–3), `Remaja` (1–3); kosong untuk kategori usia lain. Angka relatif terhadap jenjang yang ditentukan kategori usia (bukan 1–12 absolut). |
@@ -187,6 +187,7 @@ Aturan:
 - NIK ganda dalam file → seluruh impor dibatalkan.
 - `kelas_sekolah` wajib berupa bilangan bulat dalam rentang kategori usia; nilai di luar rentang atau kosong untuk kategori kanonik menggagalkan seluruh paket.
 - Baris hanya berasal dari registrasi `verified` dengan invoice `paid`.
+- Pengajuan baru mewajibkan `kontingen`, `pelatih`, dan `no_pelatih`; data lama yang tersimpan sebelum aturan ini dapat berisi kosong.
 
 ## 7. `atlet_seni.xlsx`
 
@@ -204,7 +205,7 @@ Kolom:
 | `kontingen` | ya | |
 | `sekolah` | tidak | |
 | `nik` | kondisional | wajib untuk individu; **kosong** untuk tim |
-| `ttl` | tidak | |
+| `ttl` | tidak | gabungan tempat lahir dan tanggal lahir (`Tempat lahir, DD-MM-YYYY`) dari exporter |
 | `pelatih` | tidak | |
 | `no_pelatih` | tidak | |
 | `kategori_seni` | ya | `TUNGGAL` atau `BEREGU` |
@@ -225,6 +226,7 @@ Aturan:
 - Jika `seni_mode = single`, satu NIK hanya boleh muncul pada satu baris `atlet_seni`. NIK pada `anggota_*_nik` juga dihitung. Pelanggaran menggagalkan seluruh paket.
 - Jika `seni_mode = multiple`, NIK yang sama boleh muncul di beberapa baris asalkan `kategori_seni` berbeda. Pasangan `(nik, kategori_seni)` tidak boleh berulang, termasuk bila NIK muncul sebagai anggota tim.
 - Baris hanya berasal dari registrasi `verified` dengan invoice `paid`.
+- Pengajuan baru mewajibkan `kontingen`, `pelatih`, dan `no_pelatih`; data lama yang tersimpan sebelum aturan ini dapat berisi kosong.
 
 ## 8. Normalisasi dan pencocokan
 
@@ -235,7 +237,7 @@ Aturan:
 | `k_usia`, `kelas` | pencocokan case-insensitive setelah normalisasi spasi |
 | `nik` | hanya digit, tepat 16; sel Excel bertipe teks |
 | `kelas_sekolah` | bilangan bulat relatif; wajib 1–6 untuk `Usia Dini`, 1–3 untuk `Pra Remaja`/`Remaja`; kosong untuk kategori lain |
-| `ttl` | teks bebas; trim |
+| `ttl` | teks bebas; trim; exporter menggabungkan tempat lahir + tanggal lahir (`Tempat lahir, DD-MM-YYYY`) |
 | `no_pelatih` | teks; leading zero dipertahankan |
 | Angka berat | bilangan bulat ≥ 0 atau kosong |
 

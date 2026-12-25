@@ -40,7 +40,7 @@ Prinsip:
 - **Nama:** `trim` + rapikan spasi ganda; huruf tidak diubah (sama dengan `normalizeName` aplikasi skor).
 - **Jenis kelamin:** hanya `Putra` atau `Putri`; input lain ditolak.
 - **NIK:** tepat 16 digit angka, tanpa spasi/titik. Wajib.
-- **TTL:** teks bebas, disarankan `TEMPAT, DD-MM-YYYY`.
+- **Tempat lahir:** teks bebas (profil atlet). **Tanggal lahir:** tanggal ISO `YYYY-MM-DD`. Saat ekspor xlsx, keduanya digabung menjadi kolom `ttl` dengan format `Tempat lahir, DD-MM-YYYY`.
 - **Username:** huruf kecil, `^[a-z0-9._-]{3,32}$`, unik global.
 - **Password:** minimal 8 karakter; disimpan `scrypt$N$r$p$salt_b64$hash_b64`.
 
@@ -110,7 +110,7 @@ Indeks unik: `(organizer_id, user_id)`, `(user_id)`.
 | nik | TEXT NOT NULL | 16 digit |
 | nama | TEXT NOT NULL | |
 | jenkel | TEXT NOT NULL | `Putra`/`Putri` |
-| ttl | TEXT NOT NULL | |
+| ttl | TEXT NOT NULL | tempat lahir (tanpa tanggal) |
 | sekolah | TEXT | |
 | created_at, updated_at | TEXT NOT NULL | |
 
@@ -230,8 +230,8 @@ Pembatalan mandiri oleh pendaftar hanya diizinkan sebelum ada registrasi `verifi
 | event_id | TEXT NOT NULL | |
 | athlete_profile_id | TEXT NOT NULL | FK |
 | snapshot_nama, snapshot_nik, snapshot_jenkel | TEXT NOT NULL | |
-| snapshot_ttl, snapshot_sekolah | TEXT | |
-| snapshot_kontingen, snapshot_pelatih, snapshot_no_pelatih | TEXT | opsional; disalin dari data kontingen pengajuan |
+| snapshot_ttl, snapshot_sekolah | TEXT | `snapshot_ttl` = tempat lahir |
+| snapshot_kontingen, snapshot_pelatih, snapshot_no_pelatih | TEXT | disalin dari data kontingen pengajuan; pengajuan baru wajib mengisi kontingen, pelatih, dan no. pelatih |
 | status | TEXT NOT NULL DEFAULT 'draft' | `draft`/`submitted`/`verified`/`rejected`/`cancelled` |
 | rejection_reason | TEXT | |
 | verified_by, verified_at | TEXT | |
@@ -451,7 +451,7 @@ Retensi: metadata seluruh run disimpan (ukurannya kecil). Bot hanya menghapus pe
 ### 5.6 Profil atlet
 
 - `/akun/atlet`: daftar atlet milik akun.
-- Tambah/edit: nama, NIK, jenkel, TTL, sekolah.
+- Tambah/edit: nama, NIK, jenkel, tempat lahir, tanggal lahir, alamat, sekolah, dan kelas sekolah. Nomor KK tidak dipakai lagi.
 - NIK divalidasi 16 digit dan unik per akun.
 - Profil dapat dipakai di banyak event.
 - Profil yang sudah dipakai di pendaftaran tidak bisa dihapus; hanya bisa diedit (snapshot lama tidak berubah).

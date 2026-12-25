@@ -15,6 +15,7 @@ const migrationFiles = [
   "0005_bored_patriot.sql",
   "0006_absent_skaar.sql",
   "0007_typical_thunderbird.sql",
+  "0008_light_invisible_woman.sql",
 ];
 
 export default async function globalSetup() {
@@ -45,11 +46,10 @@ export default async function globalSetup() {
     END;
     CREATE TRIGGER IF NOT EXISTS e2e_fill_athlete_docs
     AFTER INSERT ON athlete_profiles
-    WHEN NEW.tanggal_lahir IS NULL OR NEW.no_kk IS NULL OR NEW.alamat IS NULL
+    WHEN NEW.tanggal_lahir IS NULL OR NEW.alamat IS NULL
     BEGIN
       UPDATE athlete_profiles
       SET tanggal_lahir = COALESCE(NEW.tanggal_lahir, '2000-01-01'),
-          no_kk = COALESCE(NEW.no_kk, '0000000000000000'),
           alamat = COALESCE(NEW.alamat, 'Alamat uji coba')
       WHERE id = NEW.id;
     END;

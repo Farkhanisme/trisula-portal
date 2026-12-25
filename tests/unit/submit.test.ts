@@ -196,6 +196,8 @@ async function submit(athletes: AthleteSelection[], userId = "u1") {
     userId,
     eventId: "e1",
     kontingen: "PAC Uji",
+    pelatih: "Pelatih Uji",
+    noPelatih: "081200000001",
     teamName: "Tim Uji",
     athletes,
     now: new Date(NOW),
@@ -457,6 +459,8 @@ describe("submit pendaftaran", () => {
       eventId: "e1",
       submissionId: draft.submissionId,
       kontingen: "PAC Uji",
+      pelatih: "Pelatih Uji",
+      noPelatih: "081200000001",
       athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
       now: new Date(NOW),
       db,
@@ -525,6 +529,8 @@ describe("submit pendaftaran", () => {
       eventId: "e1",
       teamName: "Tim Tieng",
       kontingen: "PAC Uji",
+      pelatih: "Pelatih Uji",
+      noPelatih: "081200000001",
       athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
       now: new Date(NOW),
       db,
@@ -560,6 +566,8 @@ describe("submit pendaftaran", () => {
       eventId: "e1",
       teamName: "T".repeat(150),
       kontingen: "PAC Uji",
+      pelatih: "Pelatih Uji",
+      noPelatih: "081200000001",
       athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
       now: new Date(NOW),
       db,
@@ -607,6 +615,8 @@ describe("submit pendaftaran", () => {
       userId: "u1",
       eventId: "e1",
       kontingen: "PAC Uji",
+      pelatih: "Pelatih Uji",
+      noPelatih: "081200000001",
       athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
       recommendationFileId: "f-letter",
       now: new Date(NOW),
@@ -819,11 +829,50 @@ describe("validasi final pendaftaran", () => {
         userId: "u1",
         eventId: "e1",
         kontingen: "   ",
+        pelatih: "Pelatih Uji",
+        noPelatih: "081200000001",
         athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
         now: new Date(NOW),
         db,
       }),
     ).rejects.toThrow("Kontingen wajib diisi.");
+  });
+
+  test("pelatih dan no. pelatih wajib saat submit, draft tetap boleh kosong", async () => {
+    const draft = await saveDraft({
+      userId: "u1",
+      eventId: "e1",
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+    expect(draft.submissionId).toBeTruthy();
+
+    await expect(
+      submitRegistration({
+        userId: "u1",
+        eventId: "e1",
+        kontingen: "PAC Uji",
+        pelatih: "   ",
+        noPelatih: "   ",
+        athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+        now: new Date(NOW),
+        db,
+      }),
+    ).rejects.toThrow("Pelatih wajib diisi.");
+
+    await expect(
+      submitRegistration({
+        userId: "u1",
+        eventId: "e1",
+        kontingen: "PAC Uji",
+        pelatih: "   ",
+        noPelatih: "   ",
+        athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+        now: new Date(NOW),
+        db,
+      }),
+    ).rejects.toThrow("No. pelatih wajib diisi.");
   });
 
   test("kelas sekolah wajib dan mengikuti rentang kategori usia", async () => {
@@ -878,6 +927,8 @@ describe("validasi final pendaftaran", () => {
         userId: "u1",
         eventId: "e1",
         kontingen: "PAC Uji",
+        pelatih: "Pelatih Uji",
+        noPelatih: "081200000001",
         athletes: [
           selection("a1", [
             {

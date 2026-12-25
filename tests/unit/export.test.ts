@@ -160,7 +160,8 @@ beforeEach(async () => {
       snapshot_nama: "Atlet Tanding",
       snapshot_nik: "1111111111111111",
       snapshot_jenkel: "Putra",
-      snapshot_ttl: "Bandung, 01-01-2010",
+      snapshot_ttl: "Bandung",
+      snapshot_tanggal_lahir: "2010-01-01",
       snapshot_sekolah: "SMP 1",
       snapshot_kontingen: "Kontingen A",
       snapshot_kelas_sekolah: null,
@@ -176,6 +177,8 @@ beforeEach(async () => {
       snapshot_nama: "Tim Seni",
       snapshot_nik: "2222222222222222",
       snapshot_jenkel: "Putra",
+      snapshot_ttl: "Jakarta",
+      snapshot_tanggal_lahir: "2001-02-03",
       snapshot_kontingen: "Kontingen A",
       snapshot_kelas_sekolah: null,
       status: "verified",
@@ -306,6 +309,9 @@ describe("paket ekspor", () => {
     );
     const tandingSheet = tandingBook.getWorksheet("Atlet")!;
     expect(tandingSheet.getRow(2).getCell(7).value).toBe("1111111111111111");
+    expect(tandingSheet.getRow(2).getCell(8).value).toBe(
+      "Bandung, 01-01-2010",
+    );
 
     const seniBook = new ExcelJS.Workbook();
     await seniBook.xlsx.load(
@@ -315,6 +321,7 @@ describe("paket ekspor", () => {
     const nikCell = seniSheet.getRow(2).getCell(6).value;
     expect(nikCell === null || nikCell === "").toBe(true);
     expect(seniSheet.getRow(2).getCell(1).value).toBe("Tim Garuda");
+    expect(seniSheet.getRow(2).getCell(7).value).toBe("Jakarta, 03-02-2001");
     expect(seniSheet.getRow(2).getCell(11).value).toBe("Tim Garuda");
     expect(seniSheet.getRow(2).getCell(13).value).toBe("4444444444444444");
   });

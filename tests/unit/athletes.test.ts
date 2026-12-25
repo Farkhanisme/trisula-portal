@@ -18,7 +18,6 @@ import {
   assertAlamat,
   assertKelasSekolah,
   assertNik,
-  assertNoKk,
   assertTanggalLahir,
   createAthlete,
   deleteAthlete,
@@ -75,21 +74,14 @@ beforeEach(async () => {
 const base = {
   nama: "Budi Atlet",
   nik: "1234567890123456",
-  noKk: "6543210987654321",
   jenkel: "Putra",
-  ttl: "Bandung, 01-01-2010",
+  ttl: "Bandung",
   tanggalLahir: "2010-01-01",
   alamat: "Jl. Contoh No. 1, Bandung",
   sekolah: "SMP 1",
 };
 
 describe("validasi dokumen atlet", () => {
-  test("nomor KK harus 16 digit", () => {
-    expect(() => assertNoKk("123")).toThrow(AthleteValidationError);
-    expect(() => assertNoKk("12345678901234a")).toThrow(AthleteValidationError);
-    expect(assertNoKk(" 6543210987654321 ")).toBe("6543210987654321");
-  });
-
   test("alamat minimal 10 karakter", () => {
     expect(() => assertAlamat("Jl. A")).toThrow(AthleteValidationError);
     expect(assertAlamat("  Jl. Contoh No. 1, Bandung  ")).toBe(
@@ -136,30 +128,6 @@ describe("profil atlet", () => {
       .from(athlete_profiles)
       .where(eq(athlete_profiles.nik, base.nik));
     expect(rows).toHaveLength(2);
-  });
-
-  test("nomor KK opsional dan bisa dikosongkan", async () => {
-    const tanpaKk = await createAthlete({
-      userId: "u1",
-      ...base,
-      noKk: null,
-      db,
-    });
-    expect(tanpaKk.no_kk).toBeNull();
-
-    const denganKk = await createAthlete({
-      userId: "u2",
-      ...base,
-      db,
-    });
-    expect(denganKk.no_kk).toBe(base.noKk);
-
-    await updateAthlete(denganKk.id, "u2", { noKk: null }, db);
-    const [row] = await db
-      .select()
-      .from(athlete_profiles)
-      .where(eq(athlete_profiles.id, denganKk.id));
-    expect(row.no_kk).toBeNull();
   });
 
   test("NIK sama pada akun yang sama ditolak", async () => {

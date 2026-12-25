@@ -8,7 +8,6 @@ import {
 export type AthleteDocumentProfile = {
   id: string;
   nama: string;
-  no_kk: string | null;
   alamat: string | null;
   tanggal_lahir: string | null;
 };

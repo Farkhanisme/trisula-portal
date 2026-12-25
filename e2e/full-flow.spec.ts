@@ -150,6 +150,9 @@ test("alur penuh dari approval sampai ekspor", async ({ page }) => {
   // 3. Registrant submits through the wizard.
   await login(page, REG.username);
   await page.goto(`/event/${EVENT.slug}/daftar`);
+  await page.getByLabel("Kontingen", { exact: true }).fill("PAC Full Flow");
+  await page.getByLabel(/^Pelatih/).fill("Pelatih Full Flow");
+  await page.getByLabel(/^No\. pelatih/).fill("081234567890");
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Lanjut pilih kategori" }).click();
   await page.locator("select").first().selectOption({ index: 1 });

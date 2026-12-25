@@ -123,6 +123,8 @@ beforeEach(async () => {
     event_id: "e1",
     user_id: "u1",
     kontingen: "PAC Awal",
+    pelatih: "Pelatih Awal",
+    no_pelatih: "081200000000",
     status: "submitted",
     submitted_at: NOW,
     created_at: NOW,
@@ -147,6 +149,9 @@ beforeEach(async () => {
     snapshot_nik: "1111111111111111",
     snapshot_jenkel: "Putra",
     snapshot_ttl: "Bandung, 01-01-2010",
+    snapshot_kontingen: "PAC Awal",
+    snapshot_pelatih: "Pelatih Awal",
+    snapshot_no_pelatih: "081200000000",
     status: "submitted",
     created_at: NOW,
     updated_at: NOW,
@@ -435,6 +440,29 @@ describe("updateSubmission", () => {
         db,
       }),
     ).rejects.toThrow(/surat rekomendasi/i);
+  });
+
+  test("menolak update bila pelatih atau no. pelatih kosong", async () => {
+    await db
+      .update(submissions)
+      .set({ pelatih: null, no_pelatih: null })
+      .where(eq(submissions.id, "s1"));
+
+    await expect(
+      updateSubmission("s1", {
+        userId: "u1",
+        athletes: selection("c3"),
+        db,
+      }),
+    ).rejects.toThrow(/Pelatih wajib diisi/);
+
+    await expect(
+      updateSubmission("s1", {
+        userId: "u1",
+        athletes: selection("c3"),
+        db,
+      }),
+    ).rejects.toThrow(/No\. pelatih wajib diisi/);
   });
 
   test("event wajib surat mempertahankan surat lama saat update", async () => {
