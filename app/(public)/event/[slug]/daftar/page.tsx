@@ -14,7 +14,13 @@ import { getPublicEventBySlug } from "@/lib/public-events";
 import { parseRegistrationScope } from "@/lib/registration/scope";
 import { isProfileComplete } from "@/lib/registration/document-requirements";
 import { isUnder18At } from "@/lib/registration/guardian-consent";
-import { Alert, buttonClasses, Card, PageContainer } from "@/components/ui";
+import {
+  Alert,
+  buttonClasses,
+  Card,
+  PageContainer,
+  PageHeader,
+} from "@/components/ui";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -93,14 +99,11 @@ export default async function RegistrationWizardPage({
   if (event.status !== "published") {
     return (
       <PageContainer className="space-y-4 py-16" size="narrow">
-        <h1 className="text-3xl font-semibold">Pendaftaran ditutup</h1>
-        <p className="text-muted">
-          Event ini tidak sedang membuka pendaftaran.
-        </p>
-        <Link
-          className={buttonClasses()}
-          href={`/event/${event.slug}`}
-        >
+        <PageHeader
+          description="Event ini tidak sedang membuka pendaftaran."
+          title="Pendaftaran ditutup"
+        />
+        <Link className={buttonClasses()} href={`/event/${event.slug}`}>
           Kembali ke event
         </Link>
       </PageContainer>
@@ -109,26 +112,24 @@ export default async function RegistrationWizardPage({
 
   return (
     <PageContainer className="space-y-6" size="wide">
-      <div className="space-y-2">
-        <Link
-          className="text-sm text-primary-text underline-offset-4 hover:underline"
-          href={`/event/${event.slug}`}
-        >
-          ← Kembali ke event
-        </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Daftar: {event.name}
-        </h1>
-        <p className="text-muted">
-          Pilih atlet dan kategori, lalu ajukan pendaftaran.
-        </p>
-        {first(query.draft) ? (
-          <Alert tone="success">
-            Draft berhasil disimpan. Anda dapat melanjutkan dari halaman
-            pendaftaran akun.
-          </Alert>
-        ) : null}
-      </div>
+      <PageHeader
+        back={
+          <Link
+            className="text-sm text-primary-text underline-offset-4 hover:underline"
+            href={`/event/${event.slug}`}
+          >
+            ← Kembali ke event
+          </Link>
+        }
+        description="Pilih atlet dan kategori, lalu ajukan pendaftaran."
+        title={`Daftar: ${event.name}`}
+      />
+      {first(query.draft) ? (
+        <Alert tone="success">
+          Draft berhasil disimpan. Anda dapat melanjutkan dari halaman
+          pendaftaran akun.
+        </Alert>
+      ) : null}
 
       {athletes.length === 0 ? (
         <Card className="space-y-3">
