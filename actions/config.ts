@@ -77,6 +77,7 @@ export async function createAgeCategoryAction(formData: FormData): Promise<void>
       actorUserId: context.user.id,
       name: field(formData, "name"),
       orderIndex: optionalInt(formData, "order_index"),
+      poolEnabled: formData.get("pool_enabled") === "on",
     });
   } catch (error) {
     mapError(error, path);
@@ -125,6 +126,7 @@ export async function updateAgeCategoryAction(formData: FormData): Promise<void>
       actorUserId: context.user.id,
       name: field(formData, "name") || undefined,
       orderIndex: optionalInt(formData, "order_index"),
+      poolEnabled: formData.get("pool_enabled") === "on",
     });
   } catch (error) {
     mapError(error, path);

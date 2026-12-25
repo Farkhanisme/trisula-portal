@@ -122,6 +122,7 @@ beforeEach(async () => {
     id: "s1",
     event_id: "e1",
     user_id: "u1",
+    kontingen: "PAC Awal",
     status: "submitted",
     submitted_at: NOW,
     created_at: NOW,
@@ -300,7 +301,7 @@ describe("updateSubmission", () => {
       .from(event_athlete_claims)
       .where(eq(event_athlete_claims.registration_entry_id, entry.id));
     expect(claims).toHaveLength(1);
-    expect(claims[0].scope_key).toBe("tanding:c3");
+    expect(claims[0].scope_key).toBe("tanding");
 
     const [invoice] = await db.select().from(invoices).where(eq(invoices.id, "i1"));
     expect(invoice.amount).toBe(100000);

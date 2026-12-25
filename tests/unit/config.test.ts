@@ -301,7 +301,7 @@ describe("konfigurasi event", () => {
     expect(meta.new_fee).toBe(120000);
   });
 
-  test("TUNGGAL wajib team_size 1, GANDA wajib 2", async () => {
+  test("TUNGGAL wajib team_size 1, BEREGU wajib 3, GANDA ditolak", async () => {
     await expect(
       createSeniCategory({
         eventId: "e1",
@@ -326,7 +326,72 @@ describe("konfigurasi event", () => {
         teamSize: 2,
         db,
       }),
+    ).rejects.toThrow("Kategori seni hanya TUNGGAL atau BEREGU");
+
+    await expect(
+      createSeniCategory({
+        eventId: "e1",
+        actorUserId: "owner",
+        ageCategoryId: "ac1",
+        jenkel: "Putra",
+        name: "Beregu Salah",
+        kategoriSeni: "BEREGU",
+        teamSize: 2,
+        db,
+      }),
+    ).rejects.toThrow(ConfigValidationError);
+
+    await expect(
+      createSeniCategory({
+        eventId: "e1",
+        actorUserId: "owner",
+        ageCategoryId: "ac1",
+        jenkel: "Putra",
+        name: "Beregu Putra",
+        kategoriSeni: "BEREGU",
+        teamSize: 3,
+        db,
+      }),
     ).resolves.toBeDefined();
+  });
+
+  test("pool_enabled default false dan hanya boleh untuk Usia Dini/Pra Remaja", async () => {
+    await db.insert(event_age_categories).values({
+      id: "ac-usia-dini",
+      event_id: "e1",
+      name: "Usia Dini",
+      order_index: 1,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+    const created = await createAgeCategory({
+      eventId: "e1",
+      actorUserId: "owner",
+      name: "Pra Remaja",
+      poolEnabled: true,
+      db,
+    });
+    expect(created.pool_enabled).toBe(1);
+
+    const defaulted = await createAgeCategory({
+      eventId: "e1",
+      actorUserId: "owner",
+      name: "Remaja",
+      db,
+    });
+    expect(defaulted.pool_enabled).toBe(0);
+
+    await expect(
+      updateAgeCategory("e1", "ac1", { actorUserId: "owner", poolEnabled: true }, db),
+    ).rejects.toThrow("Sistem 2 Pool hanya untuk kategori Usia Dini dan Pra Remaja");
+
+    const updated = await updateAgeCategory(
+      "e1",
+      "ac-usia-dini",
+      { actorUserId: "owner", poolEnabled: true },
+      db,
+    );
+    expect(updated.pool_enabled).toBe(1);
   });
 
   test("rename kategori usia setelah freeze ditolak, update urutan diizinkan", async () => {

@@ -52,9 +52,24 @@ export class ConfigValidationError extends Error {
 
 const SENI_TEAM_SIZE: Record<string, number> = {
   TUNGGAL: 1,
-  GANDA: 2,
   BEREGU: 3,
 };
+
+const POOL_ELIGIBLE_AGE_CATEGORIES = new Set(["usia dini", "pra remaja"]);
+
+export function isPoolEligibleAgeCategory(name: string): boolean {
+  return POOL_ELIGIBLE_AGE_CATEGORIES.has(
+    normalizeConfigName(name ?? "").toLowerCase(),
+  );
+}
+
+function assertPoolEnabledAllowed(name: string, poolEnabled: boolean): void {
+  if (poolEnabled && !isPoolEligibleAgeCategory(name)) {
+    throw new ConfigValidationError(
+      "Sistem 2 Pool hanya untuk kategori Usia Dini dan Pra Remaja",
+    );
+  }
+}
 
 const MAX_BULK_CLASSES = 200;
 const MAX_BULK_AGE_CATEGORIES = 100;
@@ -257,6 +272,7 @@ export type CreateAgeCategoryInput = {
   actorUserId: string;
   name: string;
   orderIndex?: number;
+  poolEnabled?: boolean;
   db?: Db;
 };
 
@@ -266,6 +282,8 @@ export async function createAgeCategory(input: CreateAgeCategoryInput) {
   if (!name) {
     throw new ConfigValidationError("Nama kategori usia wajib diisi");
   }
+  const poolEnabled = input.poolEnabled === true;
+  assertPoolEnabledAllowed(name, poolEnabled);
 
   const { frozen, event, role } = await assertConfigMutable(input.eventId, {
     actorUserId: input.actorUserId,
@@ -282,6 +300,7 @@ export async function createAgeCategory(input: CreateAgeCategoryInput) {
       event_id: input.eventId,
       name,
       order_index: input.orderIndex ?? 0,
+      pool_enabled: poolEnabled ? 1 : 0,
       created_at: now,
       updated_at: now,
     })
@@ -303,6 +322,7 @@ export type UpdateAgeCategoryInput = {
   name?: string;
   orderIndex?: number;
   isActive?: boolean;
+  poolEnabled?: boolean;
 };
 
 export async function updateAgeCategory(
@@ -318,6 +338,10 @@ export async function updateAgeCategory(
   if (name !== undefined && !name) {
     throw new ConfigValidationError("Nama kategori usia wajib diisi");
   }
+  const nextName = name ?? current.name;
+  if (input.poolEnabled === true) {
+    assertPoolEnabledAllowed(nextName, true);
+  }
 
   const { frozen, event, role } = await assertConfigMutable(eventId, {
     actorUserId: input.actorUserId,
@@ -331,6 +355,9 @@ export async function updateAgeCategory(
   if (name !== undefined) patch.name = name;
   if (input.orderIndex !== undefined) patch.order_index = input.orderIndex;
   if (input.isActive !== undefined) patch.is_active = input.isActive ? 1 : 0;
+  if (input.poolEnabled !== undefined) {
+    patch.pool_enabled = input.poolEnabled ? 1 : 0;
+  }
 
   patch.updated_at = new Date().toISOString();
   const [row] = await db
@@ -345,6 +372,12 @@ export async function updateAgeCategory(
       action: "update",
       id: categoryId,
       ...(nameChanged ? { old_name: current.name, new_name: name } : {}),
+      ...(input.poolEnabled !== undefined
+        ? {
+            old_pool_enabled: current.pool_enabled,
+            new_pool_enabled: input.poolEnabled ? 1 : 0,
+          }
+        : {}),
     });
   }
 
@@ -790,16 +823,15 @@ function normalizeSeni(
   if (!kategori) {
     throw new ConfigValidationError("Kategori seni wajib diisi");
   }
+  if (kategori !== "TUNGGAL" && kategori !== "BEREGU") {
+    throw new ConfigValidationError("Kategori seni hanya TUNGGAL atau BEREGU");
+  }
 
   const required = SENI_TEAM_SIZE[kategori];
-  if (required !== undefined) {
-    if (teamSize !== required) {
-      throw new ConfigValidationError(
-        `${kategori} wajib team_size ${required}`,
-      );
-    }
-  } else if (!Number.isInteger(teamSize) || teamSize < 1 || teamSize > 6) {
-    throw new ConfigValidationError("team_size kustom harus 1–6");
+  if (teamSize !== required) {
+    throw new ConfigValidationError(
+      `${kategori} wajib team_size ${required}`,
+    );
   }
 
   return { kategori, teamSize };

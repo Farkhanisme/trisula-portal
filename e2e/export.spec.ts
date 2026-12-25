@@ -63,8 +63,8 @@ async function seed() {
     [EMPTY_EVENT.id, EMPTY_EVENT.slug, "Event Kosong"],
   ]) {
     await client.execute({
-      sql: `INSERT INTO events (id, organizer_id, slug, name, status, fee_per_entry, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 'registration_closed', 100000, ?, ?)`,
+      sql: `INSERT INTO events (id, organizer_id, slug, name, status, fee_per_entry, event_date, event_end_date, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'registration_closed', 100000, '2026-12-20', '2026-12-21', ?, ?)`,
       args: [id, ORG.id, slug, name, NOW, NOW],
     });
     await client.execute({
@@ -95,9 +95,9 @@ async function seed() {
   await client.execute({
     sql: `INSERT INTO registrations
       (id, submission_id, event_id, athlete_profile_id, snapshot_nama, snapshot_nik,
-       snapshot_jenkel, status, created_at, updated_at)
+       snapshot_jenkel, snapshot_kontingen, status, created_at, updated_at)
       VALUES ('exp-reg', 'exp-sub', ?, 'exp-ath', 'Atlet Ekspor', '1111111111111111',
-       'Putra', 'verified', ?, ?)`,
+       'Putra', 'Kontingen Ekspor', 'verified', ?, ?)`,
     args: [EVENT.id, NOW, NOW],
   });
   await client.execute({

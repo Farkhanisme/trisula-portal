@@ -6,6 +6,7 @@ import {
   ExportTooLargeError,
   buildAndRecordExport,
 } from "@/lib/export/package";
+import { ExportValidationError } from "@/lib/export/validate";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -58,6 +59,15 @@ async function handle(request: Request, context: RouteContext) {
   } catch (error) {
     if (error instanceof ExportTooLargeError) {
       return new Response(error.message, { status: 413 });
+    }
+    if (error instanceof ExportValidationError) {
+      return new Response(
+        error.errors
+          .slice(0, 5)
+          .map((issue) => `${issue.sheet}${issue.row ? ` baris ${issue.row}` : ""}: ${issue.pesan}`)
+          .join("\n"),
+        { status: 400 },
+      );
     }
     if (error instanceof ForbiddenError) {
       return new Response("Forbidden", { status: 403 });

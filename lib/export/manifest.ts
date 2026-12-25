@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const PORTAL_NAME = "trisula-portal";
-export const PORTAL_VERSION = "1.2.0";
+export const PORTAL_VERSION = "1.3.0";
 
 export type ExportCounts = {
   age_categories: number;

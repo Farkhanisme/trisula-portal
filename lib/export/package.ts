@@ -17,11 +17,13 @@ import {
   registration_entries,
   registration_entry_members,
   registrations,
+  submissions,
 } from "../db/schema";
 import type { FileRow } from "../files";
 import { parseRegistrationScope } from "../registration/scope";
 import { downloadFromTelegram } from "../telegram";
 import { buildManifest, sha256Hex, type ExportCounts } from "./manifest";
+import { assertValidExportRows, KELAS_SEKOLAH_RANGES } from "./validate";
 import {
   buildSeniXlsx,
   buildTandingXlsx,
@@ -158,8 +160,15 @@ export async function buildExportPackage(
   const seniById = new Map(seniCategories.map((row) => [row.id, row]));
 
   const registrationRows = await db
-    .select({ registration: registrations })
+    .select({
+      registration: registrations,
+      teamName: submissions.team_name,
+    })
     .from(registrations)
+    .innerJoin(
+      submissions,
+      eq(registrations.submission_id, submissions.id),
+    )
     .innerJoin(
       invoices,
       eq(invoices.submission_id, registrations.submission_id),
@@ -208,15 +217,23 @@ export async function buildExportPackage(
   }
 
   const registrationById = new Map(
-    registrationRows.map((row) => [row.registration.id, row.registration]),
+    registrationRows.map((row) => [
+      row.registration.id,
+      { registration: row.registration, teamName: row.teamName },
+    ]),
   );
+
+  const normalizeSpaces = (value: unknown) =>
+    String(value ?? "").trim().replace(/\s+/g, " ");
+  const nameKey = (value: unknown) => normalizeSpaces(value).toLowerCase();
 
   const tandingRows: TandingRow[] = [];
   const seniRows: SeniRow[] = [];
 
   for (const entry of entryRows) {
-    const registration = registrationById.get(entry.registration_id);
-    if (!registration) continue;
+    const registrationEntry = registrationById.get(entry.registration_id);
+    if (!registrationEntry) continue;
+    const { registration, teamName: submissionTeamName } = registrationEntry;
 
     const base = {
       jenkel: registration.snapshot_jenkel,
@@ -229,11 +246,15 @@ export async function buildExportPackage(
     };
 
     if (entry.discipline === "tanding") {
+      const range = KELAS_SEKOLAH_RANGES[nameKey(entry.snapshot_age_category)];
       tandingRows.push({
         ...base,
         nama_atlet: registration.snapshot_nama,
         kelas: entry.snapshot_category_name,
         nik: registration.snapshot_nik,
+        kelas_sekolah: range
+          ? (registration.snapshot_kelas_sekolah ?? null)
+          : null,
       });
       continue;
     }
@@ -245,7 +266,7 @@ export async function buildExportPackage(
     const teamSize = category?.team_size ?? members.length;
 
     if (teamSize > 1) {
-      const teamName = entry.team_name ?? `Tim ${entry.snapshot_category_name}`;
+      const teamName = normalizeSpaces(submissionTeamName);
       seniRows.push({
         ...base,
         nama_atlet: teamName,
@@ -268,6 +289,13 @@ export async function buildExportPackage(
       });
     }
   }
+
+  assertValidExportRows({
+    event,
+    tandingRows,
+    seniRows,
+    seniMode: event.seni_mode,
+  });
 
   const [tandingXlsx, seniXlsx] = await Promise.all([
     buildTandingXlsx(tandingRows),
@@ -304,16 +332,16 @@ export async function buildExportPackage(
         {
           name: event.name,
           eventname_suggestion: event.slug,
-          description: event.description,
-          location: event.venue,
-          city: event.city,
-          event_date: event.event_date,
-          event_end_date: event.event_end_date ?? event.event_date,
+          description: event.description ?? "",
+          location: event.venue ?? "",
+          city: event.city ?? "",
+          event_date: event.event_date ?? "",
+          event_end_date: event.event_end_date ?? event.event_date ?? "",
           logo: logoName,
-          contact_name: event.contact_name,
-          contact_phone: event.contact_phone,
+          contact_name: event.contact_name ?? "",
+          contact_phone: event.contact_phone ?? "",
           kategori_pertandingan: "Tanding, Seni",
-          timezone: event.timezone,
+          timezone: event.timezone ?? "",
         },
         null,
         2,
@@ -333,6 +361,7 @@ export async function buildExportPackage(
             key: category.id,
             name: category.name,
             order: category.order_index,
+            pool_enabled: category.pool_enabled === 1,
           })),
           tanding_classes: tandingClasses.map((sportClass) => ({
             key: sportClass.id,

@@ -11,6 +11,7 @@ export type TandingRow = {
   ttl: string;
   pelatih: string;
   no_pelatih: string;
+  kelas_sekolah: number | null;
 };
 
 export type SeniRow = {
@@ -39,6 +40,7 @@ const TANDING_HEADERS = [
   "ttl",
   "pelatih",
   "no_pelatih",
+  "kelas_sekolah",
 ];
 
 const SENI_HEADERS = [
@@ -67,7 +69,10 @@ const SENI_HEADERS = [
   "anggota_6_nik",
 ];
 
-async function writeSheet(headers: string[], rows: Array<Array<string>>) {
+async function writeSheet(
+  headers: string[],
+  rows: Array<Array<string | number>>,
+) {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Atlet");
   sheet.addRow(headers);
@@ -105,6 +110,7 @@ export async function buildTandingXlsx(rows: TandingRow[]): Promise<Uint8Array> 
       row.ttl,
       row.pelatih,
       row.no_pelatih,
+      row.kelas_sekolah ?? "",
     ]),
   );
 }

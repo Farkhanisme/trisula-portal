@@ -17,7 +17,9 @@ import {
   assertClaimsAvailable,
   assertEligibility,
   assertEventOpen,
+  assertFinalRequirements,
   assertQuota,
+  assertSchoolGrades,
   assertSelectionsHaveEntries,
   guardianConsentStatements,
   loadConfig,
@@ -25,6 +27,7 @@ import {
   planEntries,
   RegistrationValidationError,
   resolveSharedFields,
+  staleClaimCleanupStatement,
   validateAthletes,
   type AthleteSelection,
   type GuardianConsentMap,
@@ -119,6 +122,7 @@ export async function updateSubmission(
   const config = await loadConfig(input.userId, submission.event_id, db);
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
+  assertSchoolGrades(config, input.athletes);
   assertSelectionsHaveEntries(
     input.athletes,
     parseRegistrationScope(config.event.registration_scope) ?? "open",
@@ -254,6 +258,24 @@ export async function updateSubmission(
     pelatih: submission.pelatih,
     noPelatih: submission.no_pelatih,
   });
+  assertFinalRequirements(
+    config,
+    plan,
+    shared,
+    input.teamName !== undefined
+      ? normalizeTeamName(input.teamName)
+      : (submission.team_name ?? null),
+  );
+
+  const cleanupStaleClaims = staleClaimCleanupStatement(
+    db,
+    submission.event_id,
+    plan,
+  );
+  if (cleanupStaleClaims) {
+    statements.push(cleanupStaleClaims);
+  }
+
   for (const registration of plan) {
     amount += registration.entries.reduce(
       (sum, entry) => sum + entry.feeAmount,
@@ -274,6 +296,7 @@ export async function updateSubmission(
         snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
+        snapshot_kelas_sekolah: registration.athlete.kelas_sekolah ?? null,
         snapshot_kontingen: shared.kontingen,
         snapshot_pelatih: shared.pelatih,
         snapshot_no_pelatih: shared.noPelatih,

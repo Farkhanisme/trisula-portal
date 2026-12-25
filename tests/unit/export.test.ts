@@ -31,6 +31,7 @@ import {
   recordExport,
 } from "../../lib/export/package";
 import { sha256Hex } from "../../lib/export/manifest";
+import { ExportValidationError } from "../../lib/export/validate";
 
 const NOW = "2026-06-01T00:00:00.000Z";
 
@@ -74,6 +75,7 @@ beforeEach(async () => {
     status: "registration_closed",
     fee_per_entry: 100000,
     event_date: "2026-08-17",
+    event_end_date: "2026-08-18",
     timezone: "Asia/Jakarta",
     created_at: NOW,
     updated_at: NOW,
@@ -100,9 +102,9 @@ beforeEach(async () => {
     event_id: "e1",
     age_category_id: "ac1",
     jenkel: "Putra",
-    name: "Seni Ganda",
-    kategori_seni: "GANDA",
-    team_size: 2,
+    name: "Seni Beregu",
+    kategori_seni: "BEREGU",
+    team_size: 3,
     created_at: NOW,
     updated_at: NOW,
   });
@@ -113,6 +115,7 @@ beforeEach(async () => {
       event_id: "e1",
       user_id: "u1",
       status: "completed",
+      team_name: "Tim Garuda",
       submitted_at: NOW,
       created_at: NOW,
       updated_at: NOW,
@@ -160,6 +163,7 @@ beforeEach(async () => {
       snapshot_ttl: "Bandung, 01-01-2010",
       snapshot_sekolah: "SMP 1",
       snapshot_kontingen: "Kontingen A",
+      snapshot_kelas_sekolah: null,
       status: "verified",
       created_at: NOW,
       updated_at: NOW,
@@ -173,6 +177,7 @@ beforeEach(async () => {
       snapshot_nik: "2222222222222222",
       snapshot_jenkel: "Putra",
       snapshot_kontingen: "Kontingen A",
+      snapshot_kelas_sekolah: null,
       status: "verified",
       created_at: NOW,
       updated_at: NOW,
@@ -209,7 +214,7 @@ beforeEach(async () => {
       registration_id: "r2",
       discipline: "seni",
       seni_category_id: "s2",
-      snapshot_category_name: "Seni Ganda",
+      snapshot_category_name: "Seni Beregu",
       snapshot_age_category: "Dewasa",
       snapshot_jenkel: "Putra",
       fee_amount: 100000,
@@ -247,6 +252,14 @@ beforeEach(async () => {
       snapshot_nama: "Anggota Dua",
       snapshot_nik: "5555555555555555",
     },
+    {
+      id: "m3",
+      entry_id: "en2",
+      athlete_profile_id: "dummy",
+      position: 3,
+      snapshot_nama: "Anggota Tiga",
+      snapshot_nik: "6666666666666666",
+    },
   ]);
 });
 
@@ -272,7 +285,8 @@ describe("paket ekspor", () => {
     const manifest = JSON.parse(
       await zip.file("manifest.json")!.async("string"),
     );
-    expect(manifest.schema_version).toBe(1);
+    expect(manifest.schema_version).toBe(2);
+    expect(manifest.portal_version).toBe("1.3.0");
     expect(manifest.export_version).toBe(1);
     expect(manifest.counts.tanding_rows).toBe(1);
 
@@ -300,6 +314,8 @@ describe("paket ekspor", () => {
     const seniSheet = seniBook.getWorksheet("Atlet")!;
     const nikCell = seniSheet.getRow(2).getCell(6).value;
     expect(nikCell === null || nikCell === "").toBe(true);
+    expect(seniSheet.getRow(2).getCell(1).value).toBe("Tim Garuda");
+    expect(seniSheet.getRow(2).getCell(11).value).toBe("Tim Garuda");
     expect(seniSheet.getRow(2).getCell(13).value).toBe("4444444444444444");
   });
 
@@ -450,6 +466,7 @@ test(
           snapshot_nama: `Atlet Bulk ${index}`,
           snapshot_nik: String(1000000000000000 + index),
           snapshot_jenkel: "Putra",
+          snapshot_kontingen: "Kontingen Bulk",
           status: "verified",
           created_at: NOW,
           updated_at: NOW,
@@ -504,4 +521,164 @@ test("paket yang dipaksa >4 MB ditolak dan versi tidak naik", async () => {
 
   const [event] = await db.select().from(events).where(eq(events.id, "e1"));
   expect(event.last_export_version).toBe(0);
+});
+
+describe("validasi ekspor v2", () => {
+  async function activateUsiaDini() {
+    await db
+      .update(event_age_categories)
+      .set({ name: "Usia Dini", pool_enabled: 1 })
+      .where(eq(event_age_categories.id, "ac1"));
+    await db
+      .update(events)
+      .set({ seni_mode: "single" })
+      .where(eq(events.id, "e1"));
+    await db
+      .update(registration_entries)
+      .set({ snapshot_age_category: "Usia Dini" })
+      .where(eq(registration_entries.id, "en1"));
+    await db
+      .update(registrations)
+      .set({ snapshot_kelas_sekolah: 5 })
+      .where(eq(registrations.id, "r1"));
+  }
+
+  test("menulis pool_enabled dan kelas_sekolah serta menormalkan teks null", async () => {
+    await activateUsiaDini();
+    await db
+      .update(events)
+      .set({
+        description: null,
+        venue: null,
+        city: null,
+        contact_name: null,
+        contact_phone: null,
+      })
+      .where(eq(events.id, "e1"));
+
+    const result = await buildExportPackage("e1", "u1", {
+      db,
+      now: new Date(NOW),
+    });
+    const zip = await JSZip.loadAsync(result.zip);
+    const config = JSON.parse(await zip.file("config.json")!.async("string"));
+    expect(config.age_categories[0].pool_enabled).toBe(true);
+    const eventJson = JSON.parse(await zip.file("event.json")!.async("string"));
+    expect(eventJson.description).toBe("");
+    expect(eventJson.location).toBe("");
+    expect(eventJson.city).toBe("");
+    expect(eventJson.contact_name).toBe("");
+    expect(eventJson.contact_phone).toBe("");
+
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(
+      Buffer.from(await zip.file("atlet_tanding.xlsx")!.async("uint8array")),
+    );
+    const sheet = book.getWorksheet("Atlet")!;
+    expect(sheet.getRow(1).getCell(11).value).toBe("kelas_sekolah");
+    expect(Number(sheet.getRow(2).getCell(11).value)).toBe(5);
+  });
+
+  test("menolak kontingen kosong", async () => {
+    await db
+      .update(registrations)
+      .set({ snapshot_kontingen: null })
+      .where(eq(registrations.id, "r1"));
+
+    await expect(
+      buildExportPackage("e1", "u1", { db, now: new Date(NOW) }),
+    ).rejects.toBeInstanceOf(ExportValidationError);
+    try {
+      await buildExportPackage("e1", "u1", { db, now: new Date(NOW) });
+    } catch (error) {
+      expect((error as ExportValidationError).errors[0].sheet).toBe("atlet_tanding");
+      expect((error as ExportValidationError).errors[0].pesan).toContain("Kontingen");
+    }
+  });
+
+  test("menolak kelas sekolah di luar rentang kategori", async () => {
+    await activateUsiaDini();
+    await db
+      .update(registrations)
+      .set({ snapshot_kelas_sekolah: 7 })
+      .where(eq(registrations.id, "r1"));
+
+    await expect(
+      buildExportPackage("e1", "u1", { db, now: new Date(NOW) }),
+    ).rejects.toThrow(/Kelas sekolah/);
+  });
+
+  test("menolak nama tim ganda pada kategori seni yang sama", async () => {
+    await db.insert(submissions).values({
+      id: "s3",
+      event_id: "e1",
+      user_id: "u1",
+      status: "completed",
+      team_name: "Tim Garuda",
+      submitted_at: NOW,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+    await db.insert(invoices).values({
+      id: "i3",
+      submission_id: "s3",
+      number: "INV/event-ekspor/3",
+      amount: 100000,
+      status: "paid",
+      created_at: NOW,
+      updated_at: NOW,
+    });
+    await db.insert(registrations).values({
+      id: "r2b",
+      submission_id: "s3",
+      event_id: "e1",
+      athlete_profile_id: "dummy",
+      snapshot_nama: "Tim Garuda",
+      snapshot_nik: "7777777777777777",
+      snapshot_jenkel: "Putra",
+      snapshot_kontingen: "Kontingen A",
+      status: "verified",
+      created_at: NOW,
+      updated_at: NOW,
+    });
+    await db.insert(registration_entries).values({
+      id: "en2b",
+      registration_id: "r2b",
+      discipline: "seni",
+      seni_category_id: "s2",
+      snapshot_category_name: "Seni Beregu",
+      snapshot_age_category: "Dewasa",
+      snapshot_jenkel: "Putra",
+      fee_amount: 100000,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+    await db.insert(registration_entry_members).values(
+      ["8111111111111111", "8222222222222222", "8333333333333333"].map(
+        (nik, index) => ({
+          id: `m2b-${index}`,
+          entry_id: "en2b",
+          athlete_profile_id: "dummy",
+          position: index + 1,
+          snapshot_nama: `Anggota ${index + 1}`,
+          snapshot_nik: nik,
+        }),
+      ),
+    );
+
+    await expect(
+      buildExportPackage("e1", "u1", { db, now: new Date(NOW) }),
+    ).rejects.toThrow(/Nama tim ganda/);
+  });
+
+  test("menolak tanggal event kosong", async () => {
+    await db
+      .update(events)
+      .set({ event_date: null, event_end_date: null })
+      .where(eq(events.id, "e1"));
+
+    await expect(
+      buildExportPackage("e1", "u1", { db, now: new Date(NOW) }),
+    ).rejects.toThrow(/Tanggal mulai/);
+  });
 });

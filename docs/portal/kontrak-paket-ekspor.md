@@ -2,8 +2,8 @@
 
 > **Salinan.** Sumber kanonik dokumen ini ada di repo aplikasi skor: `trisula_navatara/docs/portal/kontrak-paket-ekspor.md`. Perubahan format harus disinkronkan ke kedua repo dalam satu rilis dan menaikkan `schema_version` bila tidak kompatibel. Portal tidak boleh mengubah nama kolom, arti nilai, atau struktur ZIP secara sepihak.
 
-**Status:** Final v1.2
-**Tanggal:** 2026-12-03
+**Status:** Final v1.3
+**Tanggal:** 2026-12-25
 **Dipakai oleh:** Portal (menghasilkan) dan aplikasi Trisula Navatara (mengimpor)
 
 ---
@@ -42,9 +42,9 @@ Aturan:
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "portal": "trisula-portal",
-  "portal_version": "1.2.0",
+  "portal_version": "1.3.0",
   "export_version": 3,
   "exported_at": "2026-12-03T10:00:00.000Z",
   "event": {
@@ -73,7 +73,7 @@ Aturan:
 
 Aturan:
 
-- `schema_version` wajib `1`. Versi lain ditolak dengan pesan "Paket dibuat oleh versi portal yang tidak didukung."
+- `schema_version` wajib `2`. Versi lain ditolak dengan pesan "Paket dibuat oleh versi portal yang tidak didukung."
 - `export_version` bilangan bulat naik satu setiap ekspor untuk event yang sama.
 - `files[].sha256` adalah SHA-256 heksadesimal dari isi file; `manifest.json` sendiri tidak di-hash.
 - Importer memverifikasi setiap file yang tercantum dan menolak paket bila hash tidak cocok.
@@ -108,7 +108,8 @@ Aturan:
 
 - `eventname_suggestion` adalah usulan untuk kolom `eventname` aplikasi skor. Importer menampilkan kolom ini di pratinjau dan mengizinkan penyelenggara mengubahnya.
 - `eventname` final harus unik di `master.db`. Jika bentrok, importer menolak dan meminta nama lain.
-- `event_date` dan `event_end_date` memakai `YYYY-MM-DD`; `event_end_date` boleh sama.
+- Semua field teks (`description`, `location`, `city`, `contact_name`, `contact_phone`, `kategori_pertandingan`, `timezone`) wajib berupa string; nilai kosong ditulis `""`, bukan `null`.
+- `event_date` dan `event_end_date` wajib diisi dengan format `YYYY-MM-DD`; `event_end_date` boleh sama. Bila event belum memiliki tanggal, portal menolak ekspor dengan pesan yang jelas.
 - `logo` boleh `null` atau string kosong **hanya jika ZIP tidak memuat file logo**; jika diisi, harus cocok dengan nama file logo di ZIP.
 
 ## 5. `config.json`
@@ -117,7 +118,7 @@ Aturan:
 {
   "seni_mode": "single",
   "age_categories": [
-    { "key": "01JAGE1", "name": "Usia Dini", "order": 1 }
+    { "key": "01JAGE1", "name": "Usia Dini", "order": 1, "pool_enabled": false }
   ],
   "tanding_classes": [
     {
@@ -148,9 +149,11 @@ Aturan:
 
 - `name` pada kategori usia dan kelas adalah **sumber kebenaran** dan harus sama persis dengan `k_usia`/`kelas` di baris atlet setelah normalisasi spasi. Untuk kategori seni, pencocokan memakai `age_category`, `jenkel`, dan `kategori_seni`; `name` hanya nama tampilan.
 - `key` hanya untuk ketertelusuran dan re-impor; aplikasi skor tidak menyimpannya sebagai ID.
-- `kategori_seni` ditulis uppercase: `TUNGGAL`, `GANDA`, `BEREGU`, atau label kustom uppercase.
-- `team_size`: `TUNGGAL` = 1, `GANDA` = 2, `BEREGU` = 3, kustom 1–6.
+- Untuk sementara `kategori_seni` hanya boleh `TUNGGAL` atau `BEREGU` (uppercase). `GANDA` dan kategori kreatif ditunda.
+- `team_size`: `TUNGGAL` = 1, `BEREGU` = 3. Kombinasi lain ditolak.
 - `team_size = 1` selalu berupa baris individu; `team_size > 1` selalu berupa baris tim.
+- `age_categories[].pool_enabled` adalah boolean (default `false`). Hanya boleh `true` untuk kategori usia bernama `Usia Dini` atau `Pra Remaja` (setelah normalisasi spasi, case-insensitive). Kategori lain wajib `false`.
+- `registration_scope` (bila dikirim) adalah field tambahan yang harus diabaikan importer; tidak disimpan sebagai konfigurasi event.
 - `active: false` berarti kategori/kelas tidak ditawarkan lagi, tetapi data lama tetap valid. Importer tetap menulisnya sebagai nonaktif.
 - `seni_mode` disertakan agar importer dapat memvalidasi aturan duplikat. Importer tidak menyimpan nilai ini sebagai konfigurasi event.
 - Setiap baris `atlet_seni` harus cocok dengan salah satu `seni_categories` berdasarkan `age_category`, `jenkel`, dan `kategori_seni`. Kombinasi `(age_category, jenkel, kategori_seni)` harus unik di dalam `config.json`; `name` hanya nama tampilan. Untuk baris tim, jumlah anggota harus sama dengan `team_size`; untuk baris individu (`team_size = 1`), seluruh kolom anggota kosong.
@@ -160,7 +163,7 @@ Aturan:
 
 Sheet: `Atlet`.
 
-Urutan kolom mengikuti template referensi `docs/referensi/Template_Impor_Atlet_Tanding.xlsx` (sheet `Atlet`). Sheet `Referensi` dan `Petunjuk` pada template tidak dibaca importer.
+Urutan kolom mengikuti template referensi `trisula-portal/docs/referensi/Template_Impor_Atlet_Tanding.xlsx` (sheet `Atlet`). Sheet `Referensi` dan `Petunjuk` pada template tidak dibaca importer.
 
 Kolom (urutan ini, nama header persis):
 
@@ -176,18 +179,20 @@ Kolom (urutan ini, nama header persis):
 | `ttl` | tidak | teks bebas |
 | `pelatih` | tidak | |
 | `no_pelatih` | tidak | teks, jaga angka 0 di depan |
+| `kelas_sekolah` | kondisional | wajib untuk `Usia Dini` (1–6), `Pra Remaja` (1–3), `Remaja` (1–3); kosong untuk kategori usia lain. Angka relatif terhadap jenjang yang ditentukan kategori usia (bukan 1–12 absolut). |
 
 Aturan:
 
 - Satu baris = satu atlet pada satu kelas. Tanding selalu satu kelas per atlet, jadi NIK tidak boleh muncul dua kali.
 - NIK ganda dalam file → seluruh impor dibatalkan.
+- `kelas_sekolah` wajib berupa bilangan bulat dalam rentang kategori usia; nilai di luar rentang atau kosong untuk kategori kanonik menggagalkan seluruh paket.
 - Baris hanya berasal dari registrasi `verified` dengan invoice `paid`.
 
 ## 7. `atlet_seni.xlsx`
 
 Sheet: `Atlet`.
 
-Urutan kolom mengikuti template referensi `docs/referensi/Template_Impor_Atlet_Seni.xlsx` (sheet `Atlet`) untuk kolom wajib, ditambah kolom `kategori_seni`, `nama_tim`, dan `anggota_*` yang diperkenalkan kontrak ini. Sheet `Referensi` dan `Petunjuk` pada template tidak dibaca importer.
+Urutan kolom mengikuti template referensi `trisula-portal/docs/referensi/Template_Impor_Atlet_Seni.xlsx` (sheet `Atlet`) untuk kolom wajib, ditambah kolom `kategori_seni`, `nama_tim`, dan `anggota_*` yang diperkenalkan kontrak ini. Sheet `Referensi` dan `Petunjuk` pada template tidak dibaca importer.
 
 Kolom:
 
@@ -202,18 +207,17 @@ Kolom:
 | `ttl` | tidak | |
 | `pelatih` | tidak | |
 | `no_pelatih` | tidak | |
-| `kategori_seni` | ya | `TUNGGAL`/`GANDA`/`BEREGU`/kustom uppercase |
-| `nama_tim` | kondisional | wajib untuk tim, kosong untuk individu |
-| `anggota_1_nama` … `anggota_6_nama` | kondisional | diisi untuk tim, sesuai `team_size` |
+| `kategori_seni` | ya | `TUNGGAL` atau `BEREGU` |
+| `nama_tim` | kondisional | wajib untuk `BEREGU`, kosong untuk `TUNGGAL` |
+| `anggota_1_nama` … `anggota_6_nama` | kondisional | untuk `BEREGU` saat ini tepat 3 anggota berurutan tanpa lubang; kolom ke-4 s.d. ke-6 kosong (disisakan untuk kategori tim lain di masa depan) |
 | `anggota_1_nik` … `anggota_6_nik` | kondisional | diisi untuk tim |
 
 Aturan:
 
 - **Individu:** `nik` terisi, `nama_tim` dan kolom anggota kosong.
 - **Tim:** `nik` kosong, `nama_atlet` = `nama_tim` setelah normalisasi spasi, kolom anggota terisi berurutan tanpa lubang.
-- `TUNGGAL` wajib berupa baris individu: `nik` terisi, `nama_tim` kosong, dan seluruh kolom `anggota_*` kosong.
-- Semua kategori dengan `team_size = 1`, termasuk label kustom, wajib berupa baris individu dengan aturan yang sama.
-- `GANDA`, `BEREGU`, dan label kustom dengan `team_size > 1` wajib berupa baris tim: `nik` kosong, `nama_atlet` sama dengan `nama_tim` setelah normalisasi spasi, dan jumlah anggota sama dengan `team_size`.
+- `TUNGGAL` wajib berupa baris individu: `nik` terisi, `nama_tim` kosong, dan seluruh kolom `anggota_*` kosong. `team_size` = 1.
+- `BEREGU` wajib berupa baris tim: `nik` kosong, `nama_atlet` sama dengan `nama_tim` setelah normalisasi spasi, dan tepat 3 anggota (nama + NIK 16 digit), tanpa lubang. `team_size` = 3.
 - Untuk baris tim, jumlah anggota harus sama dengan `team_size`; untuk baris individu, seluruh kolom anggota kosong.
 - Kunci duplikat dalam file:
   - NIK terisi → `nik + kategori_seni`.
@@ -230,6 +234,7 @@ Aturan:
 | `jenkel` | hanya `Putra`/`Putri` (case-insensitive saat dibaca) |
 | `k_usia`, `kelas` | pencocokan case-insensitive setelah normalisasi spasi |
 | `nik` | hanya digit, tepat 16; sel Excel bertipe teks |
+| `kelas_sekolah` | bilangan bulat relatif; wajib 1–6 untuk `Usia Dini`, 1–3 untuk `Pra Remaja`/`Remaja`; kosong untuk kategori lain |
 | `ttl` | teks bebas; trim |
 | `no_pelatih` | teks; leading zero dipertahankan |
 | Angka berat | bilangan bulat ≥ 0 atau kosong |
@@ -247,7 +252,7 @@ Excel:
 ### 9.1 Validasi paket
 
 1. ZIP terbaca, maksimal **4 MB**, sesuai allowlist §2, tanpa folder dan tanpa path traversal.
-2. `manifest.json` ada, `schema_version = 1`.
+2. `manifest.json` ada, `schema_version = 2`.
 3. Semua file di `files` ada dan SHA-256 cocok; tidak ada file tambahan di ZIP selain `manifest.json` dan file yang tercantum di `files`.
 4. `event.json` dan `config.json` valid menurut skema.
 5. Kedua xlsx punya sheet `Atlet` dan header yang dikenal.
@@ -273,10 +278,10 @@ Pratinjau tidak menulis apa pun.
 Dalam satu transaksi logis:
 
 1. Buat/perbarui baris `event` di `master.db`:
-   - `eventname` final (unik), `authentication` acak 6–8 karakter alfanumerik (bisa diedit di pratinjau), `event_name`, `description`, `location`, `event_date`, `event_end_date`, `kategori_pertandingan`, `status = 'active'`.
-   - Simpan `portal_event_id` dan `portal_export_version` (kolom baru atau tabel `event_portal_link`).
+   - `eventname` final (unik), `authentication` acak 6–8 karakter alfanumerik (bisa diedit di pratinjau), `event_name`, `description`, `location`, `event_date`, `event_end_date`, `kategori_pertandingan`, `status = 'draft'`. Aktivasi event memakai aksi aktifkan event yang sudah ada setelah impor.
+   - Simpan `portal_event_id`, `portal_export_version`, dan `portal_organizer_name`.
 2. Buat direktori dan database event (`server/db/events/<id>/match.db`), terapkan migrasi.
-3. Tulis `kategori_usia` dan `tanding_kelas` dari `config.json` (`sumber_master_id = NULL`).
+3. Tulis `kategori_usia` (termasuk `pool_enabled`) dan `tanding_kelas` dari `config.json` (`sumber_master_id = NULL`).
 3b. `seni_categories` **tidak** ditulis sebagai master data karena aplikasi skor tidak memiliki tabel master kategori seni. Config ini hanya dipakai untuk validasi dan pratinjau; nilai `kategori_seni` disimpan sebagai teks pada `peserta_seni` saat impor atlet.
 4. Impor `atlet_tanding.xlsx` memakai aturan impor tanding yang ada.
 5. Impor `atlet_seni.xlsx` memakai aturan seni yang diperluas (membaca `kategori_seni` dan anggota).
@@ -288,10 +293,11 @@ Jika ada satu baris invalid → batalkan seluruh penerapan (atomik) dan kembalik
 ### 9.4 Impor ulang
 
 - Paket dengan `export_version` ≤ versi terakhir yang diterapkan ditolak.
-- Konfigurasi: hanya menambah kategori/kelas yang belum ada; tidak pernah rename atau hapus.
+- Konfigurasi: hanya menambah kategori/kelas yang belum ada; tidak pernah rename atau hapus. `pool_enabled` kategori yang sudah ada di aplikasi skor tidak ditimpa oleh paket re-impor.
 - Atlet: tambah berdasarkan NIK; perbarui data atlet yang sudah ada hanya jika event belum punya jadwal/partai.
 - Jika sudah ada jadwal/partai: hanya atlet baru yang ditambahkan; perubahan pada atlet lama dilewati dan dilaporkan.
 - Atlet yang tidak ada di paket baru **tidak dihapus**; penghapusan manual oleh admin.
+- Penerapan paket ditolak bila event tertaut sedang memiliki partai/penampilan aktif.
 
 ### 9.5 Eventname dan authentication
 
@@ -306,13 +312,14 @@ Perubahan yang diperlukan:
 1. `validateImportRows` menerima `kategori_seni` dan tidak menolak baris seni yang punya kategori.
 2. `duplicateKey` untuk seni memakai `nik + kategori_seni`, atau `nama|jenkel|k_usia|kategori_seni` bila NIK kosong.
 3. `importAtletSeni` menulis `kategori_seni` ke `peserta_seni`.
-4. Baris tim: `nama_atlet` = nama tim, `nik` = NULL, `kategori_seni` = GANDA/BEREGU atau label kustom dengan `team_size > 1`.
+4. Baris tim: `nama_atlet` = nama tim, `nik` = NULL, `kategori_seni` = `BEREGU`; penerapan menyimpan `anggota` sebagai referensi.
 5. Kolom opsional `anggota` pada `peserta_seni` menyimpan `Nama (NIK); ...` untuk referensi; tidak wajib ditampilkan di UI v1.
 6. Impor tetap atomik: satu baris invalid membatalkan seluruh paket.
 7. Validasi `seni_mode`: kumpulkan seluruh NIK dari kolom `nik` dan `anggota_*_nik`. Untuk `single`, tolak jika ada NIK yang muncul lebih dari sekali. Untuk `multiple`, tolak jika ada pasangan `(nik, kategori_seni)` yang berulang.
 8. Setiap baris seni harus cocok dengan `config.seni_categories` berdasarkan `age_category`, `jenkel`, dan `kategori_seni`; untuk baris tim, jumlah anggota harus sama dengan `team_size`; untuk baris individu, kolom anggota kosong.
-9. Validasi bentuk baris berdasarkan `kategori_seni` dan `team_size`: semua kategori dengan `team_size = 1` (termasuk `TUNGGAL` dan label kustom) harus individu; `team_size > 1` harus tim; campuran bentuk yang tidak sesuai menggagalkan paket.
+9. Validasi bentuk baris berdasarkan `kategori_seni` dan `team_size`: `TUNGGAL` (`team_size = 1`) harus individu; `BEREGU` (`team_size = 3`) harus tim; campuran bentuk yang tidak sesuai menggagalkan paket.
 10. Tolak `config.json` bila kombinasi `(age_category, jenkel, kategori_seni)` pada `seni_categories` duplikat.
+11. Tolak baris `atlet_tanding.xlsx` bila `kelas_sekolah` kosong/di luar rentang untuk `Usia Dini`, `Pra Remaja`, atau `Remaja`; aturan nilai mengikuti §6 dan §8.
 
 ## 11. Laporan error
 
@@ -340,9 +347,9 @@ Sheet `Ringkasan`:
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "portal": "trisula-portal",
-  "portal_version": "1.2.0",
+  "portal_version": "1.3.0",
   "export_version": 1,
   "exported_at": "2026-12-03T10:00:00.000Z",
   "event": {

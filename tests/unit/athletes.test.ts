@@ -16,6 +16,7 @@ import {
   AthleteNotFoundError,
   AthleteValidationError,
   assertAlamat,
+  assertKelasSekolah,
   assertNik,
   assertNoKk,
   assertTanggalLahir,
@@ -232,5 +233,33 @@ describe("profil atlet", () => {
       .from(athlete_profiles)
       .where(eq(athlete_profiles.id, created.id));
     expect(rows).toHaveLength(0);
+  });
+});
+describe("kelas sekolah", () => {
+  test("assertKelasSekolah menerima 1–6 dan menolak nilai lain", () => {
+    expect(assertKelasSekolah(1)).toBe(1);
+    expect(assertKelasSekolah("6")).toBe(6);
+    expect(assertKelasSekolah("")).toBeNull();
+    expect(() => assertKelasSekolah(0)).toThrow(AthleteValidationError);
+    expect(() => assertKelasSekolah(7)).toThrow(AthleteValidationError);
+    expect(() => assertKelasSekolah("abc")).toThrow(AthleteValidationError);
+  });
+
+  test("createAthlete dan updateAthlete menyimpan kelas sekolah", async () => {
+    const created = await createAthlete({
+      ...base,
+      userId: "u1",
+      kelasSekolah: 4,
+      db,
+    });
+    expect(created.kelas_sekolah).toBe(4);
+
+    const updated = await updateAthlete(
+      created.id,
+      "u1",
+      { kelasSekolah: 5 },
+      db,
+    );
+    expect(updated.kelas_sekolah).toBe(5);
   });
 });

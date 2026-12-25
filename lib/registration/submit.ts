@@ -1,5 +1,5 @@
 import type { BatchItem } from "drizzle-orm/batch";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { ulid } from "ulid";
 import { getDb, type Db } from "../db/client";
 import {
@@ -122,6 +122,79 @@ export type SubmitResult = {
 };
 
 export const MAX_TEAM_NAME_CHARS = 100;
+
+export const KELAS_SEKOLAH_RANGES: Record<string, [number, number]> = {
+  "usia dini": [1, 6],
+  "pra remaja": [1, 3],
+  remaja: [1, 3],
+};
+
+export function kelasSekolahRangeForAgeCategory(
+  ageCategoryName: string,
+): [number, number] | null {
+  const key = String(ageCategoryName ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  return KELAS_SEKOLAH_RANGES[key] ?? null;
+}
+
+export function assertSchoolGrades(
+  config: LoadedConfig,
+  athletes: AthleteSelection[],
+): void {
+  const errors: EligibilityError[] = [];
+  for (const selection of athletes) {
+    const athlete = config.athleteById.get(selection.athleteId);
+    if (!athlete) continue;
+    const grade = athlete.kelas_sekolah;
+    for (const entry of selection.entries) {
+      if (entry.discipline !== "tanding") continue;
+      const sportClass = config.classById.get(entry.classId);
+      if (!sportClass) continue;
+      const ageName = config.ageCategoryName.get(sportClass.age_category_id) ?? "";
+      const range = kelasSekolahRangeForAgeCategory(ageName);
+      if (!range) continue;
+      const [min, max] = range;
+      if (
+        grade === null ||
+        grade === undefined ||
+        !Number.isInteger(grade) ||
+        grade < min ||
+        grade > max
+      ) {
+        errors.push({
+          code: "KELAS_SEKOLAH_WAJIB",
+          message: `Kelas sekolah ${ageName} wajib diisi antara ${min}–${max}.`,
+        });
+      }
+    }
+  }
+  if (errors.length > 0) {
+    throw new RegistrationValidationError(errors);
+  }
+}
+
+export function assertFinalRequirements(
+  config: LoadedConfig,
+  plan: PlannedRegistration[],
+  shared: StoredSharedFields,
+  teamName: string | null,
+): void {
+  const errors: EligibilityError[] = [];
+  if (!shared.kontingen || !shared.kontingen.trim()) {
+    errors.push({ code: "KONTINGEN_WAJIB", message: "Kontingen wajib diisi." });
+  }
+  const hasTeamEntry = plan.some((registration) =>
+    registration.entries.some((entry) => {
+      if (entry.discipline !== "seni" || !entry.seniCategoryId) return false;
+      return (config.seniById.get(entry.seniCategoryId)?.team_size ?? 1) > 1;
+    }),
+  );
+  if (hasTeamEntry && !teamName) {
+    errors.push({ code: "NAMA_TIM_WAJIB", message: "Nama tim wajib diisi." });
+  }
+  if (errors.length > 0) {
+    throw new RegistrationValidationError(errors);
+  }
+}
 
 export function normalizeTeamName(
   value: string | null | undefined,
@@ -446,7 +519,7 @@ export function planEntries(
             config.ageCategoryName.get(sportClass.age_category_id) ?? "",
           snapshotJenkel: sportClass.jenkel,
           participants: [{ profile: athlete, position: 1 }],
-          claimScope: `tanding:${sportClass.id}`,
+          claimScope: "tanding",
         };
       }
 
@@ -482,7 +555,10 @@ export function planEntries(
           }
           return { profile, position: index + 1 };
         }),
-        claimScope: `seni:${category.id}`,
+        claimScope:
+          config.event.seni_mode === "multiple"
+            ? `seni:${category.kategori_seni.toUpperCase()}`
+            : "seni:single",
       };
     });
 
@@ -493,6 +569,39 @@ export function planEntries(
       entries,
     };
   });
+}
+
+export function staleClaimCleanupStatement(
+  db: Db,
+  eventId: string,
+  plan: PlannedRegistration[],
+): BatchItem<"sqlite"> | null {
+  const niks = [
+    ...new Set(
+      plan.flatMap((registration) =>
+        registration.entries.flatMap((entry) =>
+          entry.participants.map((participant) => participant.profile.nik),
+        ),
+      ),
+    ),
+  ];
+  if (niks.length === 0) return null;
+  return db
+    .delete(event_athlete_claims)
+    .where(
+      and(
+        eq(event_athlete_claims.event_id, eventId),
+        inArray(event_athlete_claims.nik, niks),
+        sql`${event_athlete_claims.registration_entry_id} IN (
+          SELECT re.id
+          FROM registration_entries re
+          JOIN registrations r ON r.id = re.registration_id
+          JOIN submissions s ON s.id = r.submission_id
+          WHERE s.event_id = ${eventId}
+            AND s.status IN ('rejected', 'cancelled')
+        )`,
+      ),
+    );
 }
 
 export function assertQuota(
@@ -568,10 +677,20 @@ export async function assertClaimsAvailable(
       entry_id: event_athlete_claims.registration_entry_id,
     })
     .from(event_athlete_claims)
+    .innerJoin(
+      registration_entries,
+      eq(event_athlete_claims.registration_entry_id, registration_entries.id),
+    )
+    .innerJoin(
+      registrations,
+      eq(registration_entries.registration_id, registrations.id),
+    )
+    .innerJoin(submissions, eq(registrations.submission_id, submissions.id))
     .where(
       and(
         eq(event_athlete_claims.event_id, config.event.id),
         inArray(event_athlete_claims.nik, niks),
+        notInArray(submissions.status, ["rejected", "cancelled"]),
       ),
     );
 
@@ -582,12 +701,22 @@ export async function assertClaimsAvailable(
       .map((claim) => `${claim.nik}:${claim.scope_key}`),
   );
 
-  const errors: EligibilityError[] = proposed
-    .filter((item) => taken.has(`${item.nik}:${item.scopeKey}`))
-    .map((item) => ({
-      code: "KLAIM_NIK_TERPAKAI",
-      message: `NIK ${item.nik} sudah terdaftar pada kategori ini`,
-    }));
+  const seenProposed = new Set<string>();
+  const errors: EligibilityError[] = [];
+  const pushed = new Set<string>();
+  for (const item of proposed) {
+    const key = `${item.nik}:${item.scopeKey}`;
+    const duplicateInPlan = seenProposed.has(key);
+    seenProposed.add(key);
+    if (taken.has(key) || duplicateInPlan) {
+      if (pushed.has(key)) continue;
+      pushed.add(key);
+      errors.push({
+        code: "KLAIM_NIK_TERPAKAI",
+        message: `NIK ${item.nik} sudah terdaftar pada kategori ini`,
+      });
+    }
+  }
 
   const scope =
     parseRegistrationScope(config.event.registration_scope) ?? "open";
@@ -884,6 +1013,7 @@ export async function saveDraft(input: DraftInput): Promise<{
         snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
+        snapshot_kelas_sekolah: registration.athlete.kelas_sekolah ?? null,
         snapshot_kontingen: shared.kontingen,
         snapshot_pelatih: shared.pelatih,
         snapshot_no_pelatih: shared.noPelatih,
@@ -947,6 +1077,7 @@ export async function submitRegistration(
   const config = await loadConfig(input.userId, input.eventId, db);
   assertEventOpen(config, now, true);
   validateAthletes(config, input.athletes);
+  assertSchoolGrades(config, input.athletes);
   assertSelectionsHaveEntries(
     input.athletes,
     parseRegistrationScope(config.event.registration_scope) ?? "open",
@@ -1023,6 +1154,22 @@ export async function submitRegistration(
   );
 
   const shared = resolveSharedFields(input, existingShared);
+  const effectiveTeamName =
+    input.teamName !== undefined
+      ? normalizeTeamName(input.teamName)
+      : ((
+          await db
+            .select({ team_name: submissions.team_name })
+            .from(submissions)
+            .where(eq(submissions.id, submissionId))
+            .limit(1)
+        )[0]?.team_name ?? null);
+  assertFinalRequirements(config, plan, shared, effectiveTeamName);
+
+  const cleanupStaleClaims = staleClaimCleanupStatement(db, input.eventId, plan);
+  if (cleanupStaleClaims) {
+    statements.push(cleanupStaleClaims);
+  }
 
   for (const registration of plan) {
     statements.push(
@@ -1039,6 +1186,7 @@ export async function submitRegistration(
         snapshot_no_kk: registration.athlete.no_kk,
         snapshot_alamat: registration.athlete.alamat,
         snapshot_sekolah: registration.athlete.sekolah,
+        snapshot_kelas_sekolah: registration.athlete.kelas_sekolah ?? null,
         snapshot_kontingen: shared.kontingen,
         snapshot_pelatih: shared.pelatih,
         snapshot_no_pelatih: shared.noPelatih,

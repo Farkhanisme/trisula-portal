@@ -50,6 +50,13 @@
       "when": 1797045375073,
       "tag": "0007_typical_thunderbird",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798173769826,
+      "tag": "0008_light_invisible_woman",
+      "breakpoints": true
     }
   ]
 }

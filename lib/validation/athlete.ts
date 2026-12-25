@@ -66,6 +66,19 @@ export function assertAlamat(value: string): string {
   return alamat;
 }
 
+export function assertKelasSekolah(
+  value: number | string | null | undefined,
+): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(String(value).trim());
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 6) {
+    throw new AthleteValidationError(
+      "Kelas sekolah harus bilangan bulat 1–6 (relatif terhadap jenjang)",
+    );
+  }
+  return parsed;
+}
+
 export function assertTanggalLahir(value: string): string {
   const tanggal = value.trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tanggal);
@@ -131,6 +144,7 @@ export type CreateAthleteInput = {
   tanggalLahir: string;
   alamat: string;
   sekolah?: string | null;
+  kelasSekolah?: number | null;
   db?: Db;
 };
 
@@ -165,6 +179,7 @@ export async function createAthlete(input: CreateAthleteInput) {
         tanggal_lahir: tanggalLahir,
         alamat,
         sekolah: input.sekolah?.trim() || null,
+        kelas_sekolah: assertKelasSekolah(input.kelasSekolah),
         created_at: now,
         updated_at: now,
       })
@@ -188,6 +203,7 @@ export type UpdateAthleteInput = {
   tanggalLahir?: string;
   alamat?: string;
   sekolah?: string | null;
+  kelasSekolah?: number | null;
 };
 
 export async function updateAthlete(
@@ -225,6 +241,9 @@ export async function updateAthlete(
   }
   if (input.sekolah !== undefined) {
     patch.sekolah = input.sekolah?.trim() || null;
+  }
+  if (input.kelasSekolah !== undefined) {
+    patch.kelas_sekolah = assertKelasSekolah(input.kelasSekolah);
   }
 
   if (Object.keys(patch).length === 0) {

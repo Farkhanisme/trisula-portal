@@ -30,6 +30,12 @@ function mapError(error: unknown, path: string): never {
   fail(path, "gagal");
 }
 
+function optionalKelasSekolah(formData: FormData): number | null {
+  const raw = field(formData, "kelas_sekolah");
+  if (!raw) return null;
+  return Number(raw);
+}
+
 export async function createAthleteAction(formData: FormData): Promise<void> {
   const auth = await requireUser("/akun/atlet/baru");
 
@@ -44,6 +50,7 @@ export async function createAthleteAction(formData: FormData): Promise<void> {
       tanggalLahir: field(formData, "tanggal_lahir"),
       alamat: field(formData, "alamat"),
       sekolah: field(formData, "sekolah") || null,
+      kelasSekolah: optionalKelasSekolah(formData),
     });
   } catch (error) {
     mapError(error, "/akun/atlet/baru");
@@ -75,6 +82,7 @@ export async function updateAthleteAction(formData: FormData): Promise<void> {
         tanggalLahir: field(formData, "tanggal_lahir"),
         alamat: field(formData, "alamat"),
         sekolah: field(formData, "sekolah") || null,
+        kelasSekolah: optionalKelasSekolah(formData),
       },
     );
   } catch (error) {

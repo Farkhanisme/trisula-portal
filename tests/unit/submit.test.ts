@@ -195,6 +195,8 @@ async function submit(athletes: AthleteSelection[], userId = "u1") {
   return submitRegistration({
     userId,
     eventId: "e1",
+    kontingen: "PAC Uji",
+    teamName: "Tim Uji",
     athletes,
     now: new Date(NOW),
     db,
@@ -247,7 +249,7 @@ describe("submit pendaftaran", () => {
       .where(eq(event_athlete_claims.event_id, "e1"));
     expect(claims).toHaveLength(1);
     expect(claims[0].nik).toBe("1111111111111111");
-    expect(claims[0].scope_key).toBe("tanding:c1");
+    expect(claims[0].scope_key).toBe("tanding");
 
     const logs = await db
       .select()
@@ -454,6 +456,7 @@ describe("submit pendaftaran", () => {
       userId: "u1",
       eventId: "e1",
       submissionId: draft.submissionId,
+      kontingen: "PAC Uji",
       athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
       now: new Date(NOW),
       db,
@@ -497,7 +500,7 @@ describe("submit pendaftaran", () => {
     const claims = await db
       .select()
       .from(event_athlete_claims)
-      .where(eq(event_athlete_claims.scope_key, "seni:s2"));
+      .where(eq(event_athlete_claims.scope_key, "seni:single"));
     expect(claims).toHaveLength(2);
   });
 
@@ -521,6 +524,7 @@ describe("submit pendaftaran", () => {
       userId: "u1",
       eventId: "e1",
       teamName: "Tim Tieng",
+      kontingen: "PAC Uji",
       athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
       now: new Date(NOW),
       db,
@@ -555,6 +559,7 @@ describe("submit pendaftaran", () => {
       userId: "u1",
       eventId: "e1",
       teamName: "T".repeat(150),
+      kontingen: "PAC Uji",
       athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
       now: new Date(NOW),
       db,
@@ -601,6 +606,7 @@ describe("submit pendaftaran", () => {
     const result = await submitRegistration({
       userId: "u1",
       eventId: "e1",
+      kontingen: "PAC Uji",
       athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
       recommendationFileId: "f-letter",
       now: new Date(NOW),
@@ -707,7 +713,7 @@ describe("submit pendaftaran", () => {
 
     await expect(
       submit([selection("a1", [{ discipline: "tanding", classId: "c4" }])]),
-    ).rejects.toThrow(/satu kategori/i);
+    ).rejects.toThrow(/sudah terdaftar|satu kategori/i);
   });
 
   test("pengajuan rejected tidak mengunci entri baru", async () => {
@@ -749,7 +755,7 @@ describe("submit pendaftaran", () => {
         [selection("a-x", [{ discipline: "tanding", classId: "c4" }])],
         "u2",
       ),
-    ).rejects.toThrow(/satu kategori/i);
+    ).rejects.toThrow(/sudah terdaftar|satu kategori/i);
   });
 
   test("open tetap membuat baris registrasi untuk anggota tim murni", async () => {
@@ -795,5 +801,95 @@ describe("submit pendaftaran", () => {
         selection("a2", []),
       ]),
     ).rejects.toThrow(RegistrationValidationError);
+  });
+});
+describe("validasi final pendaftaran", () => {
+  test("kontingen wajib saat submit, tetapi draft boleh kosong", async () => {
+    const draft = await saveDraft({
+      userId: "u1",
+      eventId: "e1",
+      athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+      now: new Date(NOW),
+      db,
+    });
+    expect(draft.submissionId).toBeTruthy();
+
+    await expect(
+      submitRegistration({
+        userId: "u1",
+        eventId: "e1",
+        kontingen: "   ",
+        athletes: [selection("a1", [{ discipline: "tanding", classId: "c1" }])],
+        now: new Date(NOW),
+        db,
+      }),
+    ).rejects.toThrow("Kontingen wajib diisi.");
+  });
+
+  test("kelas sekolah wajib dan mengikuti rentang kategori usia", async () => {
+    await db.insert(event_age_categories).values({
+      id: "ac-pra",
+      event_id: "e1",
+      name: "Pra Remaja",
+      created_at: NOW,
+      updated_at: NOW,
+    });
+    await db.insert(event_tanding_classes).values({
+      id: "c-pra",
+      event_id: "e1",
+      age_category_id: "ac-pra",
+      jenkel: "Putra",
+      name: "Kelas Pra A",
+      quota: 10,
+      used_count: 0,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+
+    await expect(
+      submit([
+        selection("a1", [{ discipline: "tanding", classId: "c-pra" }]),
+      ]),
+    ).rejects.toThrow(/Kelas sekolah/);
+
+    await db
+      .update(athlete_profiles)
+      .set({ kelas_sekolah: 4 })
+      .where(eq(athlete_profiles.id, "a1"));
+    await expect(
+      submit([
+        selection("a1", [{ discipline: "tanding", classId: "c-pra" }]),
+      ]),
+    ).rejects.toThrow(/Kelas sekolah/);
+
+    await db
+      .update(athlete_profiles)
+      .set({ kelas_sekolah: 2 })
+      .where(eq(athlete_profiles.id, "a1"));
+    const ok = await submit([
+      selection("a1", [{ discipline: "tanding", classId: "c-pra" }]),
+    ]);
+    expect(ok.submissionId).toBeTruthy();
+  });
+
+  test("nama tim wajib untuk entri tim seni", async () => {
+    await expect(
+      submitRegistration({
+        userId: "u1",
+        eventId: "e1",
+        kontingen: "PAC Uji",
+        athletes: [
+          selection("a1", [
+            {
+              discipline: "seni",
+              seniCategoryId: "s2",
+              participantIds: ["a1", "a2"],
+            },
+          ]),
+        ],
+        now: new Date(NOW),
+        db,
+      }),
+    ).rejects.toThrow("Nama tim wajib diisi");
   });
 });

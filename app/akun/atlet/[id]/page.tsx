@@ -163,6 +163,23 @@ export default async function AthleteDetailPage({
             />
           </Field>
           <Field
+            htmlFor="kelas_sekolah"
+            label="Kelas sekolah (1–6; relatif jenjang)"
+          >
+            <Select
+              defaultValue={athlete.kelas_sekolah ?? ""}
+              id="kelas_sekolah"
+              name="kelas_sekolah"
+            >
+              <option value="">— kosong —</option>
+              {[1, 2, 3, 4, 5, 6].map((kelas) => (
+                <option key={kelas} value={kelas}>
+                  Kelas {kelas}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field
             className="sm:col-span-2"
             htmlFor="alamat"
             label="Alamat lengkap"

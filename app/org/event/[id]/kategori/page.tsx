@@ -25,7 +25,7 @@ import {
 } from "@/lib/db/schema";
 import { registrationScopeLabel } from "@/lib/registration/scope";
 import { formatClassWeight } from "@/lib/format/weight";
-import { isFrozen } from "@/lib/validation/config";
+import { isFrozen, isPoolEligibleAgeCategory } from "@/lib/validation/config";
 
 const ERROR_MESSAGES: Record<string, string> = {
   frozen:
@@ -231,6 +231,19 @@ export default async function EventConfigPage({
                       type="number"
                     />
                   </label>
+                  {isPoolEligibleAgeCategory(category.name) ? (
+                    <label className="flex min-h-11 items-center gap-2 text-xs text-muted sm:min-h-10">
+                      <input
+                        defaultChecked={category.pool_enabled === 1}
+                        disabled={readOnly}
+                        name="pool_enabled"
+                        type="checkbox"
+                      />
+                      <span className="font-medium text-foreground">
+                        Sistem 2 Pool
+                      </span>
+                    </label>
+                  ) : null}
                   {!readOnly ? (
                     <button className={subtleButtonClass} type="submit">
                       Simpan
@@ -240,6 +253,9 @@ export default async function EventConfigPage({
                 <Badge tone={category.is_active === 1 ? "success" : "neutral"}>
                   {category.is_active === 1 ? "aktif" : "nonaktif"}
                 </Badge>
+                {category.pool_enabled === 1 ? (
+                  <Badge tone="neutral">2 Pool</Badge>
+                ) : null}
                 {!readOnly && category.is_active === 1 ? (
                   <form action={deactivateAgeCategoryAction}>
                     <input name="event_id" type="hidden" value={id} />
