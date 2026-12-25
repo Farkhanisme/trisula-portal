@@ -246,3 +246,10 @@ test("drawer mobile menampilkan ruang kerja sebagai daftar langsung", async ({
   await expect(panel.getByText("Organizer Navigasi").first()).toBeVisible();
   await expect(panel.getByText("Approved", { exact: true })).toBeVisible();
 });
+
+test("mesh workspace hanya tampil di area workspace", async ({ page }) => {
+  await login(page, USERS.registrant.username);
+  await expect(page.getByTestId("workspace-mesh")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByTestId("workspace-mesh")).toHaveCount(0);
+});

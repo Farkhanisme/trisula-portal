@@ -415,7 +415,14 @@ export function AppShell({
             />
           </aside>
 
-          <main className="min-w-0">{children}</main>
+          <main className="relative min-w-0">
+            <div
+              aria-hidden="true"
+              className="workspace-mesh pointer-events-none absolute inset-x-0 top-0 h-64"
+              data-testid="workspace-mesh"
+            />
+            <div className="relative">{children}</div>
+          </main>
         </div>
       )}
 

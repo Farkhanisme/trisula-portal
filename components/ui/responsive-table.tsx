@@ -39,7 +39,7 @@ export function ResponsiveTable({
   return (
     <>
       <div
-        className="hidden overflow-hidden rounded-2xl border border-border md:block"
+        className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block"
         data-testid="responsive-table-desktop"
       >
         <div className="overflow-x-auto">

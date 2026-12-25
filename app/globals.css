@@ -175,6 +175,12 @@
     background-image: var(--hero-mesh);
   }
 
+  .workspace-mesh {
+    background-image: var(--hero-mesh);
+    -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+  }
+
   .poster-scrim {
     background-image: var(--overlay-scrim);
   }
