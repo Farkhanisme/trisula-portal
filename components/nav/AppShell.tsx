@@ -7,7 +7,7 @@ import { logoutAction } from "@/actions/auth";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
-import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
+import { WorkspaceNav } from "./WorkspaceNav";
 import type {
   NavAreaKey,
   NavIcon,
@@ -404,7 +404,7 @@ export function AppShell({
             data-testid="workspace-sidebar"
           >
             <div className="space-y-2">
-              <WorkspaceSwitcher current={area} workspaces={workspaces} />
+              <WorkspaceNav current={area} workspaces={workspaces} />
               {workspace ? <WorkspaceBlock workspace={workspace} /> : null}
             </div>
 

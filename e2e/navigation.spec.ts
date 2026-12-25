@@ -133,6 +133,7 @@ test("pendaftar dengan satu ruang kerja melihat sidebar statis tanpa dropdown", 
   await expect(
     sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
   ).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Akun" })).toHaveCount(0);
   await expect(sidebar.getByRole("link", { name: "Atlet" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Pendaftaran" })).toBeVisible();
   await expect(
@@ -155,22 +156,16 @@ test("owner berpindah ruang kerja lewat sidebar", async ({ page }) => {
   await login(page, USERS.owner.username);
 
   const sidebar = page.getByTestId("workspace-sidebar");
-  const button = sidebar.getByRole("button", {
-    name: /Ganti ruang kerja, saat ini Akun/,
-  });
-  await expect(button).toBeVisible();
-  await button.click();
-  await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(sidebar.getByRole("link", { name: "Akun" })).toBeVisible();
+  await expect(
+    sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
+  ).toHaveCount(0);
+  const akunLink = sidebar.getByRole("link", { name: "Akun" });
+  await expect(akunLink).toBeVisible();
+  await expect(akunLink).toHaveAttribute("aria-current", "page");
   await expect(sidebar.getByRole("link", { name: "Organizer" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(0);
   await expect(sidebar.getByRole("link", { name: "Publik" })).toHaveCount(0);
 
-  await page.keyboard.press("Escape");
-  await expect(button).toHaveAttribute("aria-expanded", "false");
-  await expect(button).toBeFocused();
-
-  await button.click();
   await sidebar.getByRole("link", { name: "Organizer" }).click();
   await expect(page).toHaveURL(/\/org$/, { timeout: 20_000 });
   await expect(page.getByText("Dashboard organizer")).toBeVisible();
@@ -178,27 +173,29 @@ test("owner berpindah ruang kerja lewat sidebar", async ({ page }) => {
     page.getByRole("heading", { name: "Organizer Navigasi" }),
   ).toBeVisible();
   await expect(
-    sidebar.getByRole("button", {
-      name: /Ganti ruang kerja, saat ini Organizer/,
-    }),
-  ).toBeVisible();
+    sidebar.getByRole("link", { name: "Organizer" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    sidebar.getByRole("link", { name: "Akun" }),
+  ).not.toHaveAttribute("aria-current", "page");
   await expect(sidebar.getByText("Approved", { exact: true })).toBeVisible();
 });
 
-test("platform admin melihat Platform di pengalih ruang kerja", async ({
-  page,
-}) => {
+test("platform admin melihat Platform di sidebar", async ({ page }) => {
   await login(page, USERS.admin.username);
 
   const sidebar = page.getByTestId("workspace-sidebar");
-  await sidebar
-    .getByRole("button", { name: /Ganti ruang kerja, saat ini Akun/ })
-    .click();
+  await expect(
+    sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
+  ).toHaveCount(0);
   await expect(sidebar.getByRole("link", { name: "Platform" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(0);
   await sidebar.getByRole("link", { name: "Platform" }).click();
   await expect(page).toHaveURL(/\/platform$/, { timeout: 20_000 });
   await expect(page.getByText("Ringkasan platform")).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "Platform" }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 test("pengguna multi-ruang kerja melihat semua ruang kerja tanpa Publik", async ({
@@ -207,17 +204,17 @@ test("pengguna multi-ruang kerja melihat semua ruang kerja tanpa Publik", async 
   await login(page, USERS.dual.username);
 
   const sidebar = page.getByTestId("workspace-sidebar");
-  const button = sidebar.getByRole("button", {
-    name: /Ganti ruang kerja, saat ini Akun/,
-  });
-  await button.click();
+  await expect(
+    sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
+  ).toHaveCount(0);
+  await expect(sidebar.getByText("Ruang kerja", { exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Akun" })).toHaveCount(1);
   await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(1);
   await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(1);
   await expect(sidebar.getByRole("link", { name: "Publik" })).toHaveCount(0);
-
-  await page.locator("main").click({ position: { x: 4, y: 4 } });
-  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    sidebar.getByRole("link", { name: "Akun" }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 test("drawer mobile menampilkan ruang kerja sebagai daftar langsung", async ({
