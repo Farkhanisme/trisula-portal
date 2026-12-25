@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { PageContainer, PageHeader } from "@/components/ui";
+import { GlassPanel, PageContainer, PageHeader } from "@/components/ui";
 import { requireOrganizerMember } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizers } from "@/lib/db/schema";
@@ -65,26 +65,28 @@ export default async function OrgDashboardPage() {
         title={organizer.name}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link
-          className="rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/50"
-          href="/org/event"
-        >
-          <p className="text-sm font-semibold text-foreground">Event</p>
-          <p className="mt-1 text-sm text-muted">
-            Buat event, atur kategori, dan publikasikan.
-          </p>
-        </Link>
-        <Link
-          className="rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/50"
-          href="/akun"
-        >
-          <p className="text-sm font-semibold text-foreground">Akun</p>
-          <p className="mt-1 text-sm text-muted">
-            Kelola password dan identitas akun Anda.
-          </p>
-        </Link>
-      </div>
+      <GlassPanel padding="md">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link
+            className="group rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md motion-reduce:transform-none"
+            href="/org/event"
+          >
+            <p className="text-sm font-semibold text-foreground">Event</p>
+            <p className="mt-1 text-sm text-muted">
+              Buat event, atur kategori, dan publikasikan.
+            </p>
+          </Link>
+          <Link
+            className="group rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md motion-reduce:transform-none"
+            href="/akun"
+          >
+            <p className="text-sm font-semibold text-foreground">Akun</p>
+            <p className="mt-1 text-sm text-muted">
+              Kelola password dan identitas akun Anda.
+            </p>
+          </Link>
+        </div>
+      </GlassPanel>
     </PageContainer>
   );
 }

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import {
-  Card,
   EmptyState,
   PageContainer,
   PageHeader,
   ResponsiveTable,
+  StatTile,
 } from "@/components/ui";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { formatTanggalID } from "@/lib/format/date";
@@ -22,29 +22,27 @@ export default async function PlatformDashboardPage() {
         title="Ringkasan platform"
       />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <p className="text-sm text-muted">Menunggu</p>
-          <p className="mt-2 text-3xl font-semibold">
-            {summary.organizerCounts.pending}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">Disetujui</p>
-          <p className="mt-2 text-3xl font-semibold">
-            {summary.organizerCounts.approved}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">Ditangguhkan</p>
-          <p className="mt-2 text-3xl font-semibold">
-            {summary.organizerCounts.suspended}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">Event aktif</p>
-          <p className="mt-2 text-3xl font-semibold">{summary.activeEvents}</p>
-        </Card>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          label="Menunggu"
+          tone="warning"
+          value={summary.organizerCounts.pending}
+        />
+        <StatTile
+          label="Disetujui"
+          tone="success"
+          value={summary.organizerCounts.approved}
+        />
+        <StatTile
+          label="Ditangguhkan"
+          tone="danger"
+          value={summary.organizerCounts.suspended}
+        />
+        <StatTile
+          label="Event aktif"
+          tone="primary"
+          value={summary.activeEvents}
+        />
       </div>
 
       <section className="space-y-4">
