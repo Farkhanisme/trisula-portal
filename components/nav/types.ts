@@ -5,8 +5,10 @@ export type NavLink = {
 
 export type NavAreaKey = "public" | "akun" | "org" | "platform";
 
-export type NavArea = NavLink & {
-  key: NavAreaKey;
+export type WorkspaceAreaKey = Exclude<NavAreaKey, "public">;
+
+export type WorkspaceArea = NavLink & {
+  key: WorkspaceAreaKey;
 };
 
 export type NavIcon =

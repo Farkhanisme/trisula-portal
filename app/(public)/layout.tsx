@@ -4,7 +4,7 @@ import { getAuthContext } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizer_members } from "@/lib/db/schema";
 import { AppShell } from "@/components/nav/AppShell";
-import { areaLinks, navUser } from "@/components/nav/roles";
+import { navUser, workspaceLinks } from "@/components/nav/roles";
 import type { NavUser } from "@/components/nav/types";
 
 export default async function PublicLayout({
@@ -13,7 +13,7 @@ export default async function PublicLayout({
   children: ReactNode;
 }) {
   const auth = await getAuthContext();
-  let areas = areaLinks(null, false);
+  let workspaces = workspaceLinks(null, false);
   let user: NavUser | null = null;
 
   if (auth) {
@@ -27,20 +27,12 @@ export default async function PublicLayout({
     const hasOrganizer =
       Boolean(membership) || Boolean(auth.supportAccess);
 
-    areas = areaLinks(auth, hasOrganizer);
+    workspaces = workspaceLinks(auth, hasOrganizer);
     user = navUser(auth, undefined, membership?.role);
   }
 
   return (
-    <AppShell
-      area="public"
-      areas={areas}
-      publicLinks={[
-        { href: "/", label: "Beranda" },
-        { href: "/event", label: "Event" },
-      ]}
-      user={user}
-    >
+    <AppShell area="public" user={user} workspaces={workspaces}>
       {children}
     </AppShell>
   );

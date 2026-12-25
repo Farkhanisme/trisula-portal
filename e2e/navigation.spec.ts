@@ -1,5 +1,5 @@
 import { createClient } from "@libsql/client";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import { hashPassword } from "../lib/auth/password";
 
@@ -8,21 +8,39 @@ const NOW = "2026-12-04T00:00:00.000Z";
 const dbFile = `file:${path.join(process.cwd(), "e2e.db")}`;
 
 const USERS = {
-  registrant: { id: "nav-reg", username: "nav.pendaftar" },
-  owner: { id: "nav-owner", username: "nav.owner" },
-  admin: { id: "nav-admin", username: "nav.admin" },
+  registrant: { id: "nav-reg", username: "nav.pendaftar", admin: false },
+  owner: { id: "nav-owner", username: "nav.owner", admin: false },
+  admin: { id: "nav-admin", username: "nav.admin", admin: true },
+  dual: { id: "nav-dual", username: "nav.dual", admin: true },
 };
 
 async function seedRoles() {
   const client = createClient({ url: dbFile });
   const hash = await hashPassword(PASSWORD);
+  const ids = Object.values(USERS).map((user) => user.id);
+  const placeholders = ids.map(() => "?").join(", ");
 
-  const ids = [USERS.registrant.id, USERS.owner.id, USERS.admin.id];
-  await client.execute("DELETE FROM sessions WHERE user_id IN (?, ?, ?)", ids);
-  await client.execute("DELETE FROM audit_logs WHERE actor_user_id IN (?, ?, ?)", ids);
-  await client.execute("DELETE FROM organizer_members WHERE user_id IN (?, ?, ?)", ids);
+  await client.execute(
+    `DELETE FROM sessions WHERE user_id IN (${placeholders})`,
+    ids,
+  );
+  await client.execute(
+    `DELETE FROM audit_logs WHERE actor_user_id IN (${placeholders})`,
+    ids,
+  );
+  await client.execute(
+    `DELETE FROM organizer_members WHERE user_id IN (${placeholders})`,
+    ids,
+  );
   await client.execute("DELETE FROM organizers WHERE id = 'nav-org'");
-  await client.execute("DELETE FROM users WHERE id IN (?, ?, ?)", ids);
+  await client.execute(`DELETE FROM users WHERE id IN (${placeholders})`, ids);
+
+  const names: Record<string, string> = {
+    registrant: "Nav Pendaftar",
+    owner: "Nav Owner",
+    admin: "Nav Admin",
+    dual: "Nav Dual",
+  };
 
   for (const [key, user] of Object.entries(USERS)) {
     await client.execute({
@@ -34,8 +52,8 @@ async function seedRoles() {
         user.id,
         user.username,
         hash,
-        key === "admin" ? "Nav Admin" : key === "owner" ? "Nav Owner" : "Nav Pendaftar",
-        key === "admin" ? 1 : 0,
+        names[key],
+        user.admin ? 1 : 0,
         NOW,
         NOW,
       ],
@@ -49,8 +67,9 @@ async function seedRoles() {
   });
   await client.execute({
     sql: `INSERT INTO organizer_members (id, organizer_id, user_id, role, created_at)
-      VALUES ('nav-member', 'nav-org', ?, 'owner', ?)`,
-    args: [USERS.owner.id, NOW],
+      VALUES ('nav-member', 'nav-org', ?, 'owner', ?),
+             ('nav-dual-member', 'nav-org', ?, 'admin', ?)`,
+    args: [USERS.owner.id, NOW, USERS.dual.id, NOW],
   });
 
   await client.close();
@@ -64,19 +83,11 @@ async function login(page: Page, username: string) {
   await expect(page).toHaveURL(/\/akun$/);
 }
 
-async function openAreaMenu(banner: Locator) {
-  const button = banner.getByRole("button", { name: "Ganti area" });
-  await expect(button).toBeVisible();
-  await button.click();
-  await expect(button).toHaveAttribute("aria-expanded", "true");
-  return button;
-}
-
 test.beforeAll(async () => {
   await seedRoles();
 });
 
-test("pengunjung melihat menu publik dan tidak melihat menu internal", async ({
+test("pengunjung melihat navigasi publik dan tidak melihat menu internal", async ({
   page,
 }) => {
   await page.goto("/");
@@ -86,71 +97,152 @@ test("pengunjung melihat menu publik dan tidak melihat menu internal", async ({
   await expect(banner.getByRole("link", { name: "Daftar" })).toBeVisible();
   await expect(banner.getByRole("link", { name: "Beranda" })).toBeVisible();
   await expect(banner.getByRole("link", { name: "Event" })).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
   await expect(
-    banner.getByRole("button", { name: "Ganti area" }),
+    page.getByRole("button", { name: /Ganti ruang kerja/ }),
   ).toHaveCount(0);
   await expect(banner.getByRole("link", { name: "Platform" })).toHaveCount(0);
   await expect(banner.getByRole("link", { name: "Organizer" })).toHaveCount(0);
 });
 
-test("user login tidak melihat menu publik di beranda", async ({ page }) => {
+test("user login di halaman publik tetap melihat menu publik dan tombol Dashboard", async ({
+  page,
+}) => {
   await login(page, USERS.registrant.username);
   await page.goto("/");
 
   const banner = page.getByRole("banner");
-  await expect(banner.getByRole("link", { name: "Beranda" })).toHaveCount(0);
-  await expect(banner.getByRole("link", { name: "Event" })).toHaveCount(0);
+  await expect(banner.getByRole("link", { name: "Beranda" })).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Event" })).toBeVisible();
+  await expect(page.getByTestId("workspace-sidebar")).toHaveCount(0);
   await expect(
-    banner.getByRole("button", { name: "Ganti area" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: /Ganti ruang kerja/ }),
+  ).toHaveCount(0);
+
+  await banner.getByRole("link", { name: "Dashboard" }).click();
+  await expect(page).toHaveURL(/\/akun$/);
 });
 
-test("pendaftar hanya melihat menu akun", async ({ page }) => {
+test("pendaftar dengan satu ruang kerja melihat sidebar statis tanpa dropdown", async ({
+  page,
+}) => {
   await login(page, USERS.registrant.username);
+
+  const sidebar = page.getByTestId("workspace-sidebar");
+  await expect(sidebar.getByText("Akun", { exact: true })).toBeVisible();
+  await expect(
+    sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
+  ).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Atlet" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Pendaftaran" })).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "Ganti password" }),
+  ).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(0);
 
   const banner = page.getByRole("banner");
   await expect(banner.getByText("Pendaftar", { exact: true })).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Beranda" })).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Event" })).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
 
-  const areaButton = await openAreaMenu(banner);
-  await expect(banner.getByRole("link", { name: "Akun" })).toHaveCount(1);
-  await expect(banner.getByRole("link", { name: "Platform" })).toHaveCount(0);
-  await expect(banner.getByRole("link", { name: "Organizer" })).toHaveCount(0);
-
-  await page.keyboard.press("Escape");
-  await expect(areaButton).toHaveAttribute("aria-expanded", "false");
   await banner.getByRole("button", { name: "Keluar" }).click();
   await expect(page).toHaveURL(/\/masuk$/);
 });
 
-test("owner melihat menu organizer dan dashboard-nya", async ({ page }) => {
+test("owner berpindah ruang kerja lewat sidebar", async ({ page }) => {
   await login(page, USERS.owner.username);
 
-  const banner = page.getByRole("banner");
-  await expect(banner.getByText("Owner", { exact: true })).toBeVisible();
+  const sidebar = page.getByTestId("workspace-sidebar");
+  const button = sidebar.getByRole("button", {
+    name: /Ganti ruang kerja, saat ini Akun/,
+  });
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(sidebar.getByRole("link", { name: "Akun" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Organizer" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Publik" })).toHaveCount(0);
 
-  await openAreaMenu(banner);
-  await expect(banner.getByRole("link", { name: "Organizer" })).toBeVisible();
-  await expect(banner.getByRole("link", { name: "Platform" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(button).toBeFocused();
 
-  await banner.getByRole("link", { name: "Organizer" }).click();
+  await button.click();
+  await sidebar.getByRole("link", { name: "Organizer" }).click();
   await expect(page).toHaveURL(/\/org$/, { timeout: 20_000 });
   await expect(page.getByText("Dashboard organizer")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Organizer Navigasi" }),
   ).toBeVisible();
+  await expect(
+    sidebar.getByRole("button", {
+      name: /Ganti ruang kerja, saat ini Organizer/,
+    }),
+  ).toBeVisible();
+  await expect(sidebar.getByText("Approved", { exact: true })).toBeVisible();
 });
 
-test("platform admin melihat menu platform", async ({ page }) => {
+test("platform admin melihat Platform di pengalih ruang kerja", async ({
+  page,
+}) => {
   await login(page, USERS.admin.username);
 
-  const banner = page.getByRole("banner");
-  await expect(banner.getByText("Platform Admin", { exact: true })).toBeVisible();
-
-  await openAreaMenu(banner);
-  await expect(banner.getByRole("link", { name: "Platform" })).toBeVisible();
-  await expect(banner.getByRole("link", { name: "Organizer" })).toHaveCount(0);
-
-  await banner.getByRole("link", { name: "Platform" }).click();
+  const sidebar = page.getByTestId("workspace-sidebar");
+  await sidebar
+    .getByRole("button", { name: /Ganti ruang kerja, saat ini Akun/ })
+    .click();
+  await expect(sidebar.getByRole("link", { name: "Platform" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(0);
+  await sidebar.getByRole("link", { name: "Platform" }).click();
   await expect(page).toHaveURL(/\/platform$/, { timeout: 20_000 });
   await expect(page.getByText("Ringkasan platform")).toBeVisible();
+});
+
+test("pengguna multi-ruang kerja melihat semua ruang kerja tanpa Publik", async ({
+  page,
+}) => {
+  await login(page, USERS.dual.username);
+
+  const sidebar = page.getByTestId("workspace-sidebar");
+  const button = sidebar.getByRole("button", {
+    name: /Ganti ruang kerja, saat ini Akun/,
+  });
+  await button.click();
+  await expect(sidebar.getByRole("link", { name: "Akun" })).toHaveCount(1);
+  await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(1);
+  await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(1);
+  await expect(sidebar.getByRole("link", { name: "Publik" })).toHaveCount(0);
+
+  await page.locator("main").click({ position: { x: 4, y: 4 } });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+});
+
+test("drawer mobile menampilkan ruang kerja sebagai daftar langsung", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, USERS.owner.username);
+  await page.goto("/");
+
+  await page.getByTestId("mobile-nav-toggle").click();
+  const panel = page.getByTestId("mobile-nav-panel");
+  await expect(panel.getByRole("link", { name: "Beranda" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Event" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Akun" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Organizer" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Platform" })).toHaveCount(0);
+  await expect(
+    panel.getByRole("button", { name: /Ganti ruang kerja/ }),
+  ).toHaveCount(0);
+
+  await panel.getByRole("link", { name: "Organizer" }).click();
+  await expect(page).toHaveURL(/\/org$/, { timeout: 20_000 });
+  await expect(panel).toBeHidden();
+
+  await page.getByTestId("mobile-nav-toggle").click();
+  await expect(panel.getByText("Organizer Navigasi").first()).toBeVisible();
+  await expect(panel.getByText("Approved", { exact: true })).toBeVisible();
 });

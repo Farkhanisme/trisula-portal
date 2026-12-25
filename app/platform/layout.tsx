@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/nav/AppShell";
 import {
-  areaLinks,
   navUser,
   platformSections,
+  workspaceLinks,
 } from "@/components/nav/roles";
 import { requirePlatformAdmin, type AuthContext } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
@@ -26,14 +26,14 @@ export default async function PlatformLayout({
 
   const hasOrganizer =
     Boolean(membership) || Boolean(auth.supportAccess);
-  const areas = areaLinks(auth, hasOrganizer);
+  const workspaces = workspaceLinks(auth, hasOrganizer);
   const user = navUser(auth);
   const badge = auth.supportAccess ? "Dukungan" : "Platform Admin";
 
   return (
     <AppShell
       area="platform"
-      areas={areas}
+      workspaces={workspaces}
       sections={platformSections}
       user={user}
       workspace={{

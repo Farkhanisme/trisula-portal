@@ -3,29 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import type { NavArea, NavAreaKey } from "./types";
+import type { WorkspaceArea, WorkspaceAreaKey } from "./types";
 
-type AreaDropdownProps = {
-  areas: NavArea[];
-  current: NavAreaKey;
-  className?: string;
-  inline?: boolean;
-  onNavigate?: () => void;
+type WorkspaceSwitcherProps = {
+  workspaces: WorkspaceArea[];
+  current: WorkspaceAreaKey;
 };
 
-export function AreaDropdown({
-  areas,
+export function WorkspaceSwitcher({
+  workspaces,
   current,
-  className,
-  inline = false,
-  onNavigate,
-}: AreaDropdownProps) {
+}: WorkspaceSwitcherProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const currentArea = areas.find((item) => item.key === current);
+  const currentArea = workspaces.find((item) => item.key === current);
 
   useEffect(() => {
     setOpen(false);
@@ -60,21 +54,26 @@ export function AreaDropdown({
     };
   }, [open]);
 
-  if (!currentArea || areas.length <= 1) {
+  if (!currentArea) {
     return null;
   }
 
+  if (workspaces.length <= 1) {
+    return (
+      <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+        {currentArea.label}
+      </p>
+    );
+  }
+
   return (
-    <div
-      className={["relative", className].filter(Boolean).join(" ")}
-      ref={containerRef}
-    >
+    <div className="relative" ref={containerRef}>
       <button
         aria-controls={open ? panelId : undefined}
         aria-expanded={open}
         aria-haspopup="true"
-        aria-label="Ganti area"
-        className="inline-flex h-11 w-full items-center justify-between gap-2 rounded-full border border-border bg-surface px-3 text-xs font-semibold text-foreground transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:h-9 lg:w-auto"
+        aria-label={`Ganti ruang kerja, saat ini ${currentArea.label}`}
+        className="inline-flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-foreground transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         onClick={() => setOpen((value) => !value)}
         ref={buttonRef}
         type="button"
@@ -99,16 +98,14 @@ export function AreaDropdown({
 
       {open ? (
         <div
-          className={[
-            "rounded-xl border border-border bg-surface p-1 shadow-lg",
-            inline
-              ? "mt-2"
-              : "absolute left-0 top-full z-50 mt-2 min-w-48",
-          ].join(" ")}
+          className="absolute left-0 top-full z-50 mt-2 w-full min-w-48 rounded-xl border border-border bg-surface p-1 shadow-lg"
           id={panelId}
         >
-          <nav aria-label="Pilih area" className="flex flex-col gap-0.5">
-            {areas.map((item) => {
+          <nav
+            aria-label="Pilih ruang kerja"
+            className="flex flex-col gap-0.5"
+          >
+            {workspaces.map((item) => {
               const active = item.key === current;
               return (
                 <Link
@@ -121,10 +118,7 @@ export function AreaDropdown({
                   ].join(" ")}
                   href={item.href}
                   key={item.key}
-                  onClick={() => {
-                    setOpen(false);
-                    onNavigate?.();
-                  }}
+                  onClick={() => setOpen(false)}
                 >
                   {item.label}
                   {active ? (

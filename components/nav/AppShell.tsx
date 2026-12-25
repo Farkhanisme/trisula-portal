@@ -7,22 +7,21 @@ import { logoutAction } from "@/actions/auth";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
-import { AreaDropdown } from "./AreaDropdown";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import type {
-  NavArea,
   NavAreaKey,
   NavIcon,
   NavLink,
   NavSection,
   NavUser,
   Workspace,
+  WorkspaceArea,
 } from "./types";
 
 export type AppShellProps = {
   area: NavAreaKey;
-  areas: NavArea[];
+  workspaces: WorkspaceArea[];
   sections?: NavSection[];
-  publicLinks?: NavLink[];
   workspace?: Workspace;
   user: NavUser | null;
   eventNav?: boolean;
@@ -30,6 +29,11 @@ export type AppShellProps = {
 };
 
 const ROOT_HREFS = new Set(["/", "/akun", "/org", "/platform"]);
+
+const PUBLIC_LINKS: NavLink[] = [
+  { href: "/", label: "Beranda" },
+  { href: "/event", label: "Event" },
+];
 
 function isSectionActive(pathname: string, href: string): boolean {
   if (ROOT_HREFS.has(href)) {
@@ -210,10 +214,7 @@ function SectionNav({
 function WorkspaceBlock({ workspace }: { workspace: Workspace }) {
   return (
     <div className="px-2">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-        {workspace.label}
-      </p>
-      <p className="mt-1 font-display text-sm font-semibold text-foreground">
+      <p className="font-display text-sm font-semibold text-foreground">
         {workspace.name}
       </p>
       {workspace.badge ? (
@@ -227,9 +228,8 @@ function WorkspaceBlock({ workspace }: { workspace: Workspace }) {
 
 export function AppShell({
   area,
-  areas,
+  workspaces,
   sections = [],
-  publicLinks = [],
   workspace,
   user,
   eventNav = false,
@@ -278,37 +278,29 @@ export function AppShell({
           </span>
         </Link>
 
-        <AreaDropdown
-          areas={areas}
-          className="hidden lg:block"
-          current={area}
-        />
-
-        {area === "public" && user === null && publicLinks.length > 0 ? (
-          <nav
-            aria-label="Navigasi publik"
-            className="hidden items-center lg:flex"
-          >
-            {publicLinks.map((link) => {
-              const active = isSectionActive(pathname, link.href);
-              return (
-                <Link
-                  aria-current={active ? "page" : undefined}
-                  className={[
-                    "flex h-16 items-center border-b-2 px-3 text-sm font-medium transition",
-                    active
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted hover:text-foreground",
-                  ].join(" ")}
-                  href={link.href}
-                  key={link.href}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
-        ) : null}
+        <nav
+          aria-label="Navigasi publik"
+          className="hidden items-center lg:flex"
+        >
+          {PUBLIC_LINKS.map((link) => {
+            const active = isSectionActive(pathname, link.href);
+            return (
+              <Link
+                aria-current={active ? "page" : undefined}
+                className={[
+                  "flex h-16 items-center border-b-2 px-3 text-sm font-medium transition",
+                  active
+                    ? "border-primary text-foreground"
+                    : "border-transparent text-muted hover:text-foreground",
+                ].join(" ")}
+                href={link.href}
+                key={link.href}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
 
         <div className="ml-auto flex items-center gap-2">
           {user ? (
@@ -322,6 +314,16 @@ export function AppShell({
                 </p>
               </div>
               <ThemeToggle />
+              {area === "public" ? (
+                <div className="hidden lg:block">
+                  <Link
+                    className={buttonClasses({ size: "sm" })}
+                    href="/akun"
+                  >
+                    Dashboard
+                  </Link>
+                </div>
+              ) : null}
               <form action={logoutAction} className="hidden lg:block">
                 <button
                   className={buttonClasses({
@@ -397,23 +399,20 @@ export function AppShell({
         <main>{children}</main>
       ) : (
         <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <aside className="hidden border-r border-border bg-surface px-3 py-5 lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col lg:gap-4">
-            {workspace ? <WorkspaceBlock workspace={workspace} /> : null}
+          <aside
+            className="hidden border-r border-border bg-surface px-3 py-5 lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col lg:gap-4"
+            data-testid="workspace-sidebar"
+          >
+            <div className="space-y-2">
+              <WorkspaceSwitcher current={area} workspaces={workspaces} />
+              {workspace ? <WorkspaceBlock workspace={workspace} /> : null}
+            </div>
 
             <SectionNav
               eventId={eventId}
               pathname={pathname}
               sections={sections}
             />
-
-            <div className="mt-auto border-t border-border px-2 pt-3">
-              <Link
-                className="text-xs font-medium text-muted transition hover:text-foreground"
-                href="/"
-              >
-                Lihat halaman publik
-              </Link>
-            </div>
           </aside>
 
           <main className="min-w-0">{children}</main>
@@ -440,28 +439,47 @@ export function AppShell({
               Menu
             </p>
 
-            <AreaDropdown
-              areas={areas}
-              className="mt-4"
-              current={area}
-              inline
-              onNavigate={close}
-            />
+            <div className="mt-4">
+              <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Jelajahi
+              </p>
+              <nav
+                aria-label="Navigasi publik"
+                className="mt-1 flex flex-col gap-1"
+              >
+                {PUBLIC_LINKS.map((link) => {
+                  const active = isSectionActive(pathname, link.href);
+                  return (
+                    <Link
+                      aria-current={active ? "page" : undefined}
+                      className={[
+                        "rounded-[10px] px-3 py-2 text-sm font-medium transition",
+                        active
+                          ? "bg-primary-soft text-primary-text"
+                          : "text-muted hover:bg-surface-2 hover:text-foreground",
+                      ].join(" ")}
+                      href={link.href}
+                      key={link.href}
+                      onClick={close}
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
 
-            {workspace ? (
+            {user && workspaces.length > 0 ? (
               <div className="mt-5">
-                <WorkspaceBlock workspace={workspace} />
-              </div>
-            ) : null}
-
-            {area === "public" ? (
-              user === null ? (
+                <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  Ruang kerja
+                </p>
                 <nav
-                  aria-label="Navigasi publik"
-                  className="mt-5 flex flex-col gap-1"
+                  aria-label="Ruang kerja"
+                  className="mt-1 flex flex-col gap-1"
                 >
-                  {publicLinks.map((link) => {
-                    const active = isSectionActive(pathname, link.href);
+                  {workspaces.map((item) => {
+                    const active = item.key === area;
                     return (
                       <Link
                         aria-current={active ? "page" : undefined}
@@ -471,17 +489,24 @@ export function AppShell({
                             ? "bg-primary-soft text-primary-text"
                             : "text-muted hover:bg-surface-2 hover:text-foreground",
                         ].join(" ")}
-                        href={link.href}
-                        key={link.href}
+                        href={item.href}
+                        key={item.key}
                         onClick={close}
                       >
-                        {link.label}
+                        {item.label}
                       </Link>
                     );
                   })}
                 </nav>
-              ) : null
-            ) : (
+                {area !== "public" && workspace ? (
+                  <div className="mt-3 border-t border-border pt-3">
+                    <WorkspaceBlock workspace={workspace} />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {area !== "public" ? (
               <SectionNav
                 className="mt-5"
                 eventId={eventId}
@@ -489,7 +514,7 @@ export function AppShell({
                 pathname={pathname}
                 sections={sections}
               />
-            )}
+            ) : null}
 
             <div className="mt-6 border-t border-border pt-4">
               {user ? (

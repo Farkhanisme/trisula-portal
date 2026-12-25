@@ -1,5 +1,5 @@
 import type { AuthContext } from "@/lib/auth/guards";
-import type { NavArea, NavSection, NavUser } from "./types";
+import type { NavSection, NavUser, WorkspaceArea } from "./types";
 
 export function roleLabel(
   auth: AuthContext,
@@ -20,29 +20,27 @@ export function roleLabel(
   return "Pendaftar";
 }
 
-export function areaLinks(
+export function workspaceLinks(
   auth: AuthContext | null,
   hasOrganizer: boolean,
-): NavArea[] {
-  const areas: NavArea[] = [
-    { href: "/", key: "public", label: "Publik" },
-  ];
-
+): WorkspaceArea[] {
   if (!auth) {
-    return areas;
+    return [];
   }
 
-  areas.push({ href: "/akun", key: "akun", label: "Akun" });
+  const links: WorkspaceArea[] = [
+    { href: "/akun", key: "akun", label: "Akun" },
+  ];
 
   if (hasOrganizer || Boolean(auth.supportAccess)) {
-    areas.push({ href: "/org", key: "org", label: "Organizer" });
+    links.push({ href: "/org", key: "org", label: "Organizer" });
   }
 
   if (auth.user.is_platform_admin === 1 || auth.supportAccess) {
-    areas.push({ href: "/platform", key: "platform", label: "Platform" });
+    links.push({ href: "/platform", key: "platform", label: "Platform" });
   }
 
-  return areas;
+  return links;
 }
 
 export function navUser(
