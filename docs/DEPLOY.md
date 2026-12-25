@@ -33,7 +33,7 @@ Catatan:
   (`ZodError: expected string, received undefined`) bila variabel hanya
   di-scope ke Production.
 - Preview boleh memakai database Turso terpisah, tetapi jalankan migrasi
-  `0001`–`0006` ke database itu bila dipakai.
+  `0001`–`0008` ke database itu bila dipakai.
 
 ## 2. Region
 
@@ -45,14 +45,20 @@ Jalankan migrasi dari mesin dengan secret produksi **sebelum** men-deploy kode:
 
 ```bash
 # drizzle-kit membaca TURSO_DATABASE_URL/TURSO_AUTH_TOKEN dari environment.
-# .env.local tidak dimuat otomatis oleh drizzle-kit, jadi ekspor dulu:
-set -a; . ./.env.local; set +a
+# File env tidak dimuat otomatis, jadi ekspor dulu dari sumber env produksi
+# (mis. .env.production.local dari `vercel env pull`):
+set -a; . ./.env.production.local; set +a
 
 bun run db:migrate
 # sama dengan: bunx drizzle-kit migrate
 ```
 
-Journal migrasi kini memuat tujuh berkas:
+Pastikan environment yang diekspor menunjuk database tujuan, bukan database
+lokal. Jika kode baru sudah ter-deploy sebelum migrasi dijalankan, halaman yang
+membaca kolom baru (mis. `/akun/atlet`) akan gagal dengan
+`SQLITE_ERROR: no such column: kelas_sekolah`; jalankan migrasi lalu cek ulang.
+
+Journal migrasi kini memuat delapan berkas:
 
 - `0001_init.sql` — skema awal.
 - `0002_quota_triggers.sql` — trigger kuota (memakai `CREATE TRIGGER IF NOT EXISTS`
@@ -70,6 +76,9 @@ Journal migrasi kini memuat tujuh berkas:
 - `0007_typical_thunderbird.sql` — kolom `submissions.kontingen`,
   `submissions.pelatih`, dan `submissions.no_pelatih` agar data kontingen dan
   pelatih cukup diisi sekali per pengajuan.
+- `0008_light_invisible_woman.sql` — kolom `athlete_profiles.kelas_sekolah`,
+  `event_age_categories.pool_enabled`, `registrations.snapshot_kelas_sekolah`,
+  serta normalisasi dan pembersihan duplikat `event_athlete_claims.scope_key`.
 
 Jika database sudah pernah dibuat sebelum penambahan journal `0002`, trigger
 tetap akan dibuat saat `drizzle-kit migrate` dijalankan (tidak error karena
@@ -77,13 +86,15 @@ tetap akan dibuat saat `drizzle-kit migrate` dijalankan (tidak error karena
 
 Setelah migrasi, verifikasi:
 
-1. `__drizzle_migrations` bertambah sesuai jumlah berkas baru (total tujuh baris
-   untuk instalasi baru).
+1. `__drizzle_migrations` bertambah sesuai jumlah berkas baru (total delapan
+   baris untuk instalasi baru).
 2. Kolom dan tabel baru tersedia:
 
    ```sql
    SELECT poster_file_id, registration_scope FROM events LIMIT 1;
-   SELECT no_kk, alamat, tanggal_lahir FROM athlete_profiles LIMIT 1;
+   SELECT no_kk, alamat, tanggal_lahir, kelas_sekolah FROM athlete_profiles LIMIT 1;
+   SELECT pool_enabled FROM event_age_categories LIMIT 1;
+   SELECT snapshot_kelas_sekolah FROM registrations LIMIT 1;
    SELECT registrant_name, registrant_username, registrant_phone,
           kontingen, pelatih, no_pelatih
    FROM submissions LIMIT 1;
