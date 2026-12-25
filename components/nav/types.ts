@@ -31,3 +31,7 @@ export type NavUser = {
   username: string;
   roleLabel: string;
 };
+
+export type WorkspaceNavGroup = WorkspaceArea & {
+  sections: NavSection[];
+};

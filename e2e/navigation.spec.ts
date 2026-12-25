@@ -123,24 +123,29 @@ test("user login di halaman publik tetap melihat menu publik dan tombol Dashboar
   await expect(page).toHaveURL(/\/akun$/);
 });
 
-test("pendaftar dengan satu ruang kerja melihat sidebar statis tanpa dropdown", async ({
-  page,
-}) => {
+test("pendaftar melihat blok Akun beserta menunya", async ({ page }) => {
   await login(page, USERS.registrant.username);
 
   const sidebar = page.getByTestId("workspace-sidebar");
-  await expect(sidebar.getByText("Akun", { exact: true })).toBeVisible();
+  const akunGroup = sidebar.getByRole("region", { name: "Akun" });
+  await expect(akunGroup).toBeVisible();
+  await expect(akunGroup.getByRole("link", { name: "Ringkasan" })).toBeVisible();
+  await expect(akunGroup.getByRole("link", { name: "Atlet" })).toBeVisible();
+  await expect(
+    akunGroup.getByRole("link", { name: "Pendaftaran" }),
+  ).toBeVisible();
+  await expect(
+    akunGroup.getByRole("link", { name: "Ganti password" }),
+  ).toBeVisible();
   await expect(
     sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
   ).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Akun" })).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Atlet" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Pendaftaran" })).toBeVisible();
-  await expect(
-    sidebar.getByRole("link", { name: "Ganti password" }),
-  ).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(0);
+  await expect(sidebar.getByRole("region", { name: "Organizer" })).toHaveCount(
+    0,
+  );
+  await expect(sidebar.getByRole("region", { name: "Platform" })).toHaveCount(
+    0,
+  );
   await expect(
     sidebar.getByText("Ruang kerja lain", { exact: true }),
   ).toHaveCount(0);
@@ -155,90 +160,151 @@ test("pendaftar dengan satu ruang kerja melihat sidebar statis tanpa dropdown", 
   await expect(page).toHaveURL(/\/masuk$/);
 });
 
-test("owner berpindah ruang kerja lewat sidebar", async ({ page }) => {
+test("owner melihat blok Akun dan Organizer sekaligus", async ({ page }) => {
   await login(page, USERS.owner.username);
 
   const sidebar = page.getByTestId("workspace-sidebar");
-  await expect(sidebar.getByText("Akun", { exact: true })).toBeVisible();
+  const akunGroup = sidebar.getByRole("region", { name: "Akun" });
+  const organizerGroup = sidebar.getByRole("region", { name: "Organizer" });
+  await expect(akunGroup).toBeVisible();
+  await expect(organizerGroup).toBeVisible();
+  await expect(akunGroup.getByRole("link", { name: "Atlet" })).toBeVisible();
+  await expect(
+    akunGroup.getByRole("link", { name: "Ringkasan" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    organizerGroup.getByRole("link", { name: "Dashboard" }),
+  ).not.toHaveAttribute("aria-current", "page");
+  await expect(
+    organizerGroup.getByRole("link", { name: "Event" }),
+  ).toBeVisible();
+  await expect(organizerGroup.getByRole("link", { name: "Staf" })).toBeVisible();
+  await expect(
+    organizerGroup.getByRole("link", { name: "Profil" }),
+  ).toBeVisible();
+  await expect(sidebar.getByRole("region", { name: "Platform" })).toHaveCount(
+    0,
+  );
   await expect(
     sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
   ).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Akun" })).toHaveCount(0);
   await expect(
     sidebar.getByText("Ruang kerja lain", { exact: true }),
-  ).toBeVisible();
-  const organizerLink = sidebar.getByRole("link", { name: "Organizer" });
-  await expect(organizerLink).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Publik" })).toHaveCount(0);
+  ).toHaveCount(0);
 
-  await organizerLink.click();
+  await organizerGroup.getByRole("link", { name: "Dashboard" }).click();
   await expect(page).toHaveURL(/\/org$/, { timeout: 20_000 });
   await expect(page.getByText("Dashboard organizer")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Organizer Navigasi" }),
   ).toBeVisible();
+  await expect(sidebar.getByRole("region", { name: "Akun" })).toBeVisible();
+  const orgAfter = sidebar.getByRole("region", { name: "Organizer" });
   await expect(
-    sidebar.getByText("Organizer", { exact: true }),
-  ).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Akun" })).toBeVisible();
+    orgAfter.getByRole("link", { name: "Dashboard" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    sidebar
+      .getByRole("region", { name: "Akun" })
+      .getByRole("link", { name: "Ringkasan" }),
+  ).not.toHaveAttribute("aria-current", "page");
 });
 
-test("platform admin melihat Platform di sidebar", async ({ page }) => {
+test("platform admin melihat blok Akun dan Platform", async ({ page }) => {
   await login(page, USERS.admin.username);
 
   const sidebar = page.getByTestId("workspace-sidebar");
-  await expect(sidebar.getByText("Akun", { exact: true })).toBeVisible();
+  const akunGroup = sidebar.getByRole("region", { name: "Akun" });
+  const platformGroup = sidebar.getByRole("region", { name: "Platform" });
+  await expect(akunGroup).toBeVisible();
+  await expect(platformGroup).toBeVisible();
+  await expect(akunGroup.getByRole("link", { name: "Atlet" })).toBeVisible();
+  await expect(
+    platformGroup.getByRole("link", { name: "Ringkasan" }),
+  ).toBeVisible();
+  await expect(
+    platformGroup.getByRole("link", { name: "Penyelenggara" }),
+  ).toBeVisible();
+  await expect(platformGroup.getByRole("link", { name: "Audit" })).toBeVisible();
+  await expect(sidebar.getByRole("region", { name: "Organizer" })).toHaveCount(
+    0,
+  );
   await expect(
     sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
   ).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Platform" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(0);
-  await sidebar.getByRole("link", { name: "Platform" }).click();
+
+  await platformGroup.getByRole("link", { name: "Ringkasan" }).click();
   await expect(page).toHaveURL(/\/platform$/, { timeout: 20_000 });
   await expect(page.getByText("Ringkasan platform")).toBeVisible();
   await expect(
-    sidebar.getByText("Platform", { exact: true }),
-  ).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Akun" })).toBeVisible();
+    sidebar
+      .getByRole("region", { name: "Platform" })
+      .getByRole("link", { name: "Ringkasan" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    sidebar
+      .getByRole("region", { name: "Akun" })
+      .getByRole("link", { name: "Ringkasan" }),
+  ).not.toHaveAttribute("aria-current", "page");
 });
 
-test("pengguna multi-ruang kerja melihat ruang kerja lain tanpa Publik", async ({
+test("pengguna multi-ruang kerja melihat semua blok ruang kerja", async ({
   page,
 }) => {
   await login(page, USERS.dual.username);
 
   const sidebar = page.getByTestId("workspace-sidebar");
-  await expect(sidebar.getByText("Akun", { exact: true })).toBeVisible();
+  const akunGroup = sidebar.getByRole("region", { name: "Akun" });
+  const organizerGroup = sidebar.getByRole("region", { name: "Organizer" });
+  const platformGroup = sidebar.getByRole("region", { name: "Platform" });
+  await expect(akunGroup).toBeVisible();
+  await expect(organizerGroup).toBeVisible();
+  await expect(platformGroup).toBeVisible();
+  await expect(
+    akunGroup.getByRole("link", { name: "Ringkasan" }),
+  ).toBeVisible();
+  await expect(
+    organizerGroup.getByRole("link", { name: "Dashboard" }),
+  ).toBeVisible();
+  await expect(
+    organizerGroup.getByRole("link", { name: "Event" }),
+  ).toBeVisible();
+  await expect(organizerGroup.getByRole("link", { name: "Staf" })).toHaveCount(
+    0,
+  );
+  await expect(
+    platformGroup.getByRole("link", { name: "Penyelenggara" }),
+  ).toBeVisible();
   await expect(
     sidebar.getByRole("button", { name: /Ganti ruang kerja/ }),
   ).toHaveCount(0);
   await expect(
     sidebar.getByText("Ruang kerja lain", { exact: true }),
-  ).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Akun" })).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Organizer" })).toHaveCount(1);
-  await expect(sidebar.getByRole("link", { name: "Platform" })).toHaveCount(1);
+  ).toHaveCount(0);
   await expect(sidebar.getByRole("link", { name: "Publik" })).toHaveCount(0);
 });
 
-test("drawer mobile menampilkan ruang kerja sebagai daftar langsung", async ({
-  page,
-}) => {
+test("drawer mobile menampilkan semua blok ruang kerja", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, USERS.owner.username);
   await page.goto("/");
 
   await page.getByTestId("mobile-nav-toggle").click();
   const panel = page.getByTestId("mobile-nav-panel");
-  await expect(panel.getByRole("link", { name: "Beranda" })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Event" })).toBeVisible();
-  await expect(panel.getByText("Ruang kerja", { exact: true })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Akun" })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Organizer" })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Platform" })).toHaveCount(0);
+  const publicNav = panel.getByRole("navigation", { name: "Navigasi publik" });
+  await expect(publicNav.getByRole("link", { name: "Beranda" })).toBeVisible();
+  await expect(publicNav.getByRole("link", { name: "Event" })).toBeVisible();
+  const akunGroup = panel.getByRole("region", { name: "Akun" });
+  const organizerGroup = panel.getByRole("region", { name: "Organizer" });
+  await expect(akunGroup.getByRole("link", { name: "Atlet" })).toBeVisible();
+  await expect(
+    organizerGroup.getByRole("link", { name: "Dashboard" }),
+  ).toBeVisible();
+  await expect(
+    organizerGroup.getByRole("link", { name: "Event" }),
+  ).toBeVisible();
+  await expect(organizerGroup.getByRole("link", { name: "Staf" })).toBeVisible();
+  await expect(panel.getByRole("region", { name: "Platform" })).toHaveCount(0);
   await expect(
     panel.getByRole("button", { name: /Ganti ruang kerja/ }),
   ).toHaveCount(0);
@@ -246,18 +312,19 @@ test("drawer mobile menampilkan ruang kerja sebagai daftar langsung", async ({
     panel.getByText("Ruang kerja lain", { exact: true }),
   ).toHaveCount(0);
 
-  await panel.getByRole("link", { name: "Organizer" }).click();
+  await organizerGroup.getByRole("link", { name: "Dashboard" }).click();
   await expect(page).toHaveURL(/\/org$/, { timeout: 20_000 });
   await expect(panel).toBeHidden();
 
   await page.getByTestId("mobile-nav-toggle").click();
-  await expect(panel.getByText("Organizer", { exact: true })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Dashboard" })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Organizer" })).toHaveCount(0);
+  const orgDrawer = panel.getByRole("region", { name: "Organizer" });
+  await expect(orgDrawer.getByRole("link", { name: "Staf" })).toBeVisible();
+  await expect(orgDrawer.getByRole("link", { name: "Profil" })).toBeVisible();
   await expect(
-    panel.getByText("Ruang kerja lain", { exact: true }),
+    panel
+      .getByRole("region", { name: "Akun" })
+      .getByRole("link", { name: "Atlet" }),
   ).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Akun" })).toBeVisible();
 });
 
 test("mesh workspace hanya tampil di area workspace", async ({ page }) => {

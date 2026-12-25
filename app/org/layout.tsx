@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/nav/AppShell";
-import { navUser, orgSections, roleLabel, workspaceLinks } from "@/components/nav/roles";
+import { navUser, roleLabel, workspaceGroups, workspaceLinks } from "@/components/nav/roles";
 import {
   ForbiddenError,
   requireOrganizerMember,
@@ -44,14 +44,14 @@ export default async function OrgLayout({
     organizer?.name ?? context.user.display_name,
     context.membership?.role,
   );
-  const workspaces = workspaceLinks(context, true);
+  const workspaces = workspaceGroups(workspaceLinks(context, true), {
+    organizerOwner: isOwner,
+  });
 
   return (
     <AppShell
       area="org"
       workspaces={workspaces}
-      eventNav
-      sections={orgSections(isOwner)}
       user={{ ...user, roleLabel: role }}
     >
       {children}

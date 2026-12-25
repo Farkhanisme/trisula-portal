@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/nav/AppShell";
 import {
   navUser,
-  platformSections,
+  workspaceGroups,
   workspaceLinks,
 } from "@/components/nav/roles";
 import { requirePlatformAdmin, type AuthContext } from "@/lib/auth/guards";
@@ -26,16 +26,15 @@ export default async function PlatformLayout({
 
   const hasOrganizer =
     Boolean(membership) || Boolean(auth.supportAccess);
-  const workspaces = workspaceLinks(auth, hasOrganizer);
+  const organizerOwner =
+    !auth.supportAccess && membership?.role === "owner";
+  const workspaces = workspaceGroups(workspaceLinks(auth, hasOrganizer), {
+    organizerOwner,
+  });
   const user = navUser(auth);
 
   return (
-    <AppShell
-      area="platform"
-      workspaces={workspaces}
-      sections={platformSections}
-      user={user}
-    >
+    <AppShell area="platform" workspaces={workspaces} user={user}>
       {children}
     </AppShell>
   );

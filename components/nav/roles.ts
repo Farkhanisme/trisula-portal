@@ -1,5 +1,10 @@
 import type { AuthContext } from "@/lib/auth/guards";
-import type { NavSection, NavUser, WorkspaceArea } from "./types";
+import type {
+  NavSection,
+  NavUser,
+  WorkspaceArea,
+  WorkspaceNavGroup,
+} from "./types";
 
 export function roleLabel(
   auth: AuthContext,
@@ -85,3 +90,21 @@ export const platformSections: NavSection[] = [
   },
   { href: "/platform/audit", label: "Audit", icon: "audit" },
 ];
+
+export function workspaceGroups(
+  workspaces: WorkspaceArea[],
+  options: { organizerOwner?: boolean } = {},
+): WorkspaceNavGroup[] {
+  return workspaces.map((workspace) => {
+    if (workspace.key === "akun") {
+      return { ...workspace, sections: akunSections };
+    }
+    if (workspace.key === "org") {
+      return {
+        ...workspace,
+        sections: orgSections(Boolean(options.organizerOwner)),
+      };
+    }
+    return { ...workspace, sections: platformSections };
+  });
+}

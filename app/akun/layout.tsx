@@ -5,7 +5,7 @@ import { getAuthContext } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizer_members } from "@/lib/db/schema";
 import { AppShell } from "@/components/nav/AppShell";
-import { akunSections, navUser, workspaceLinks } from "@/components/nav/roles";
+import { navUser, workspaceGroups, workspaceLinks } from "@/components/nav/roles";
 
 export default async function AkunLayout({
   children,
@@ -26,16 +26,15 @@ export default async function AkunLayout({
 
   const hasOrganizer =
     Boolean(membership) || Boolean(auth.supportAccess);
-  const workspaces = workspaceLinks(auth, hasOrganizer);
+  const organizerOwner =
+    !auth.supportAccess && membership?.role === "owner";
+  const workspaces = workspaceGroups(workspaceLinks(auth, hasOrganizer), {
+    organizerOwner,
+  });
   const user = navUser(auth, undefined, membership?.role);
 
   return (
-    <AppShell
-      area="akun"
-      workspaces={workspaces}
-      sections={akunSections}
-      user={user}
-    >
+    <AppShell area="akun" workspaces={workspaces} user={user}>
       {children}
     </AppShell>
   );

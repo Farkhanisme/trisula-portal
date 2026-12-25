@@ -4,8 +4,8 @@ import { getAuthContext } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db/client";
 import { organizer_members } from "@/lib/db/schema";
 import { AppShell } from "@/components/nav/AppShell";
-import { navUser, workspaceLinks } from "@/components/nav/roles";
-import type { NavUser } from "@/components/nav/types";
+import { navUser, workspaceGroups, workspaceLinks } from "@/components/nav/roles";
+import type { NavUser, WorkspaceNavGroup } from "@/components/nav/types";
 
 export default async function PublicLayout({
   children,
@@ -13,7 +13,7 @@ export default async function PublicLayout({
   children: ReactNode;
 }) {
   const auth = await getAuthContext();
-  let workspaces = workspaceLinks(null, false);
+  let workspaces: WorkspaceNavGroup[] = [];
   let user: NavUser | null = null;
 
   if (auth) {
@@ -26,8 +26,12 @@ export default async function PublicLayout({
 
     const hasOrganizer =
       Boolean(membership) || Boolean(auth.supportAccess);
+    const organizerOwner =
+      !auth.supportAccess && membership?.role === "owner";
 
-    workspaces = workspaceLinks(auth, hasOrganizer);
+    workspaces = workspaceGroups(workspaceLinks(auth, hasOrganizer), {
+      organizerOwner,
+    });
     user = navUser(auth, undefined, membership?.role);
   }
 
