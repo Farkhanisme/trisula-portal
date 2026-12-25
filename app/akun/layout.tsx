@@ -35,12 +35,6 @@ export default async function AkunLayout({
       workspaces={workspaces}
       sections={akunSections}
       user={user}
-      workspace={{
-        label: "Akun",
-        name: auth.user.display_name,
-        badge: user.roleLabel,
-        badgeTone: "neutral",
-      }}
     >
       {children}
     </AppShell>

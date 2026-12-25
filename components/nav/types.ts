@@ -31,10 +31,3 @@ export type NavUser = {
   username: string;
   roleLabel: string;
 };
-
-export type Workspace = {
-  label: string;
-  name: string;
-  badge?: string;
-  badgeTone?: "neutral" | "success" | "warning" | "danger" | "info";
-};

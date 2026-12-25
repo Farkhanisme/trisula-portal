@@ -29,7 +29,7 @@ export default async function OrgLayout({
 
   const db = getDb();
   const [organizer] = await db
-    .select({ name: organizers.name, status: organizers.status })
+    .select({ name: organizers.name })
     .from(organizers)
     .where(eq(organizers.id, context.organizerId))
     .limit(1);
@@ -45,8 +45,6 @@ export default async function OrgLayout({
     context.membership?.role,
   );
   const workspaces = workspaceLinks(context, true);
-  const approved = organizer?.status === "approved";
-  const pending = organizer?.status === "pending";
 
   return (
     <AppShell
@@ -55,12 +53,6 @@ export default async function OrgLayout({
       eventNav
       sections={orgSections(isOwner)}
       user={{ ...user, roleLabel: role }}
-      workspace={{
-        label: "Organizer",
-        name: organizer?.name ?? context.user.display_name,
-        badge: approved ? "Approved" : pending ? "Menunggu" : "Ditangguhkan",
-        badgeTone: approved ? "success" : pending ? "warning" : "danger",
-      }}
     >
       {children}
     </AppShell>

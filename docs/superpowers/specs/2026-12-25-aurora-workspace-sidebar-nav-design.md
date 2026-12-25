@@ -4,7 +4,7 @@
 **Status:** Disetujui
 **Cakupan:** seluruh permukaan (publik, akun, org, platform), navigasi, shell, primitif UI, wizard pendaftaran
 **Dokumen terkait:** [Aurora Glass Public](./2026-12-11-aurora-glass-public-design.md), [Mobile Friendly Portal](./2026-12-06-mobile-friendly-portal-design.md), [Restyle UI Dark/Light](./2026-12-04-restyle-ui-dark-light-design.md)
-**Revisi:** 2026-12-25 — dropdown ruang kerja di sidebar desktop diganti daftar tautan langsung agar konsisten dengan drawer mobile.
+**Revisi:** 2026-12-25 — dropdown ruang kerja dihapus: sidebar dan drawer menampilkan label area aktif di atas menu, lalu tautan "Ruang kerja lain" di bawah menu untuk pengguna multi-ruang kerja. Identitas workspace + badge dihapus dari navigasi.
 
 ---
 
@@ -20,9 +20,9 @@ Keputusan: navigasi situs publik pindah ke header untuk semua orang; pengalih ru
 ## 2. Goals
 
 1. Header menampilkan Beranda & Event untuk semua orang (tamu maupun login), tanpa dropdown area.
-2. Sidebar workspace memuat tautan ruang kerja langsung (Akun, Organizer, Platform) tanpa dropdown; satu ruang kerja tampil sebagai blok statis.
+2. Sidebar workspace menampilkan label area aktif di atas menu. Pengguna multi-ruang kerja melihat tautan "Ruang kerja lain" di bagian bawah sidebar (tanpa dropdown).
 3. User login di halaman publik punya satu tombol langsung ke ruang kerja utamanya (`Dashboard` → `/akun`).
-4. Drawer mobile dikelompokkan: Jelajahi (Beranda, Event), Ruang kerja (daftar langsung), identitas workspace + badge, seksi area aktif, lalu akun/keluar.
+4. Drawer mobile dikelompokkan: Jelajahi (Beranda, Event), label area aktif + seksi area, tautan ruang kerja lain (multi-ruang kerja), lalu akun/keluar.
 5. Halaman workspace dan wizard memakai satu bahasa visual dengan halaman publik: `hero-mesh` halus di area konten workspace, glass terukur, kartu data solid, tipografi/ritme/radius konsisten.
 6. Semua warna lewat token; `bun run check:theme` lolos; light/dark sama-sama benar; `data-testid` yang diuji e2e dipertahankan kecuali navigasi yang memang diubah.
 
@@ -77,11 +77,11 @@ Keputusan: navigasi situs publik pindah ke header untuk semua orang; pengalih ru
 
 ### 6.3 Sidebar workspace (desktop `lg` ke atas)
 
-- **Blok atas = `WorkspaceNav`:**
-  - Jika user punya lebih dari satu ruang kerja: grup `Ruang kerja` berisi daftar tautan langsung (Akun, Organizer, Platform sesuai akses), tanpa tombol/dropdown. Tautan aktif memakai `aria-current="page"` dan gaya aktif; tautan lain tetap terlihat dan bisa diklik satu langkah.
-  - Jika hanya satu ruang kerja: blok statis berupa label ruang kerja tanpa tautan/tombol.
-  - Nama workspace (nama akun / nama organizer / nama user) dan badge status tetap tampil di bawah label ruang kerja.
-- **`SectionNav`** tetap: ikon + label, sub-link Event (Ringkasan/Kategori/Verifikasi/Ekspor/Audit).
+- **Judul atas = label area aktif** (`AKUN` / `ORGANIZER` / `PLATFORM`), hanya berupa teks judul tanpa nama workspace atau badge.
+- **`SectionNav`** langsung di bawah label area: ikon + label, sub-link Event (Ringkasan/Kategori/Verifikasi/Ekspor/Audit).
+- **Bagian bawah (hanya jika user punya lebih dari satu ruang kerja):** garis pemisah + label `Ruang kerja lain` + tautan langsung ke ruang kerja selain area aktif (Akun, Organizer, Platform sesuai akses). Tidak ada dropdown dan tidak ada tautan ke area aktif.
+- Jika hanya satu ruang kerja: bagian bawah tidak ditampilkan.
+- `WorkspaceBlock` (nama workspace + badge status) **dihapus** dari sidebar.
 - Tautan "Lihat halaman publik" di bawah sidebar **dihapus** karena Beranda/Event selalu ada di header dan drawer mobile.
 
 ### 6.4 Drawer mobile (`< lg`)
@@ -89,20 +89,21 @@ Keputusan: navigasi situs publik pindah ke header untuk semua orang; pengalih ru
 - Top bar tetap: logo, ThemeToggle, hamburger (`data-testid="mobile-nav-toggle"`, panel `mobile-nav-panel`, fokus/Escape seperti sekarang).
 - Isi drawer, berurutan:
   1. **Jelajahi**: Beranda, Event.
-  2. **Ruang kerja** (hanya user login): daftar langsung — Akun, Organizer, Platform sesuai akses — tanpa dropdown di dalam drawer.
-  3. **Identitas workspace + badge status** untuk ruang kerja aktif (mis. nama organizer + `Approved`), agar status tidak hilang di mobile.
-  4. **Seksi** area aktif (hanya di area workspace), termasuk sub-link Event.
+  2. **Ruang kerja** (hanya di halaman publik untuk user login): daftar langsung — Akun, Organizer, Platform sesuai akses — tanpa dropdown.
+  3. **Label area aktif + seksi area** (hanya di area workspace): label `AKUN`/`ORGANIZER`/`PLATFORM`, langsung diikuti menu area termasuk sub-link Event.
+  4. **Ruang kerja lain** (hanya area workspace dengan >1 ruang kerja): tautan ke area selain area aktif.
   5. **Bawah**: blok akun (nama, peran) + Keluar; atau Masuk/Daftar untuk tamu.
+- `WorkspaceBlock` (nama workspace + badge status) **dihapus** dari drawer.
 
 ### 6.5 Layout
 
 - `app/(public)/layout.tsx`: kirim `area="public"`, `workspaces`, `user`; tetap tanpa sidebar.
-- `app/akun/layout.tsx`, `app/org/layout.tsx`, `app/platform/layout.tsx`: kirim `workspaces` (bukan `areas`), `area`, `sections`, `workspace`, `user`.
+- `app/akun/layout.tsx`, `app/org/layout.tsx`, `app/platform/layout.tsx`: kirim `workspaces` (bukan `areas`), `area`, `sections`, `user` (tanpa prop `workspace`).
 - `AppShell` memuat link publik sebagai konstanta.
 
 ### 6.6 Aksesibilitas
 
-- Daftar ruang kerja: `nav aria-label="Ruang kerja"`, tiap tautan memakai `aria-current="page"` saat aktif; tidak ada tombol switcher/dropdown di sidebar desktop.
+- Judul sidebar memakai teks label area; tautan bawah memakai `nav aria-label="Ruang kerja lain"` (drawer publik: `nav aria-label="Ruang kerja"`); tidak ada tombol switcher/dropdown maupun `aria-current` untuk area aktif.
 - Fokus terlihat, target sentuh ≥44px; perilaku Escape/klik luar tidak lagi diperlukan untuk ruang kerja.
 - Drawer: fokus pindah ke panel saat dibuka, Escape menutup dan mengembalikan fokus ke toggle.
 
@@ -130,7 +131,7 @@ Keputusan: navigasi situs publik pindah ke header untuk semua orang; pengalih ru
 | Risiko | Mitigasi |
 |---|---|
 | E2E lama mengunci perilaku nav lama | Tulis ulang `navigation.spec.ts` (tamu, login di publik, pendaftar 1 ruang kerja, owner 2 ruang kerja, admin, dukungan); jaga testid drawer |
-| Pengalih ruang kerja kurang terlihat di sidebar | Daftar tautan ruang kerja langsung di paling atas sidebar dengan tautan aktif jelas, tombol `Dashboard` di halaman publik untuk masuk |
+| Pengalih ruang kerja kurang terlihat di sidebar | Label area aktif di atas menu; tautan "Ruang kerja lain" di bagian bawah sidebar untuk multi-ruang kerja, tombol `Dashboard` di halaman publik untuk masuk |
 | Glass berlebihan | Batas ≤2 permukaan glass per tampilan; data padat selalu solid |
 | Mesh mengganggu keterbacaan | Opasitas rendah lewat token `--hero-mesh`, mask memudar, kartu solid di atasnya |
 | Kontras light/dark | Token tidak diubah; uji kontras unit + manual light/dark |
@@ -146,15 +147,15 @@ Keputusan: navigasi situs publik pindah ke header untuk semua orang; pengalih ru
 1. Pengalih ruang kerja di sidebar (usulan user), bukan di header.
 2. "Publik" tidak pernah menjadi item dropdown.
 3. User login di halaman publik: tombol langsung `Dashboard` → `/akun`, bukan dropdown.
-4. Multi-ruang kerja ditampilkan sebagai daftar tautan langsung (tanpa dropdown); satu ruang kerja berupa blok statis.
+4. Sidebar menampilkan label area aktif di atas menu; tautan "Ruang kerja lain" di bawah menu hanya untuk multi-ruang kerja. Identitas workspace + badge dihapus dari navigasi.
 5. Drawer mobile menampilkan ruang kerja sebagai daftar langsung, bukan dropdown.
 6. Glass workspace dibatasi ≤2 permukaan per tampilan; tabel/form/kartu data solid.
 7. Tidak ada dependency baru; ikon tetap inline SVG.
 8. Test navigasi lama diubah karena mengunci perilaku yang diganti.
 9. Perubahan primitif bersama berlaku global (termasuk halaman publik/auth) selama tetap berbasis token; layout, hero, dan showcase publik tidak diubah dan tidak ada varian baru kecuali terpaksa.
 10. Semua halaman workspace yang punya judul halaman memakai `PageHeader` tanpa menulis eyebrow/deskripsi baru; halaman error dan sejenisnya tidak dipaksa.
-11. Drawer mobile tetap menampilkan identitas workspace + badge status untuk ruang kerja aktif.
-12. Revisi: dropdown ruang kerja di sidebar desktop dihapus dan diganti daftar tautan langsung; drawer mobile tetap sama.
+11. Drawer mobile disamakan: label area aktif di atas menu, tautan "Ruang kerja lain" di bawah menu; identitas workspace + badge dihapus.
+12. Revisi: dropdown ruang kerja dihapus; sidebar dan drawer memakai label area + menu, lalu tautan ruang kerja lain di bawah.
 
 ## 12. Yang diserahkan ke builder
 

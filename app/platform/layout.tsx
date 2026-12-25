@@ -28,7 +28,6 @@ export default async function PlatformLayout({
     Boolean(membership) || Boolean(auth.supportAccess);
   const workspaces = workspaceLinks(auth, hasOrganizer);
   const user = navUser(auth);
-  const badge = auth.supportAccess ? "Dukungan" : "Platform Admin";
 
   return (
     <AppShell
@@ -36,12 +35,6 @@ export default async function PlatformLayout({
       workspaces={workspaces}
       sections={platformSections}
       user={user}
-      workspace={{
-        label: "Platform",
-        name: auth.user.display_name,
-        badge,
-        badgeTone: auth.supportAccess ? "neutral" : "info",
-      }}
     >
       {children}
     </AppShell>

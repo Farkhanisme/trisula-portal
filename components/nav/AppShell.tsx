@@ -5,16 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { logoutAction } from "@/actions/auth";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
-import { WorkspaceNav } from "./WorkspaceNav";
+import { WorkspaceHeading, WorkspaceLinks } from "./WorkspaceNav";
 import type {
   NavAreaKey,
   NavIcon,
   NavLink,
   NavSection,
   NavUser,
-  Workspace,
   WorkspaceArea,
 } from "./types";
 
@@ -22,7 +20,6 @@ export type AppShellProps = {
   area: NavAreaKey;
   workspaces: WorkspaceArea[];
   sections?: NavSection[];
-  workspace?: Workspace;
   user: NavUser | null;
   eventNav?: boolean;
   children: ReactNode;
@@ -211,26 +208,10 @@ function SectionNav({
   );
 }
 
-function WorkspaceBlock({ workspace }: { workspace: Workspace }) {
-  return (
-    <div className="px-2">
-      <p className="font-display text-sm font-semibold text-foreground">
-        {workspace.name}
-      </p>
-      {workspace.badge ? (
-        <Badge className="mt-2" tone={workspace.badgeTone ?? "neutral"}>
-          {workspace.badge}
-        </Badge>
-      ) : null}
-    </div>
-  );
-}
-
 export function AppShell({
   area,
   workspaces,
   sections = [],
-  workspace,
   user,
   eventNav = false,
   children,
@@ -403,16 +384,22 @@ export function AppShell({
             className="hidden border-r border-border bg-surface px-3 py-5 lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col lg:gap-4"
             data-testid="workspace-sidebar"
           >
-            <div className="space-y-2">
-              <WorkspaceNav current={area} workspaces={workspaces} />
-              {workspace ? <WorkspaceBlock workspace={workspace} /> : null}
-            </div>
+            <WorkspaceHeading current={area} workspaces={workspaces} />
 
             <SectionNav
               eventId={eventId}
               pathname={pathname}
               sections={sections}
             />
+
+            {workspaces.length > 1 ? (
+              <WorkspaceLinks
+                className="mt-auto"
+                exclude={area}
+                heading="Ruang kerja lain"
+                workspaces={workspaces}
+              />
+            ) : null}
           </aside>
 
           <main className="relative min-w-0">
@@ -476,50 +463,34 @@ export function AppShell({
               </nav>
             </div>
 
-            {user && workspaces.length > 0 ? (
-              <div className="mt-5">
-                <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-                  Ruang kerja
-                </p>
-                <nav
-                  aria-label="Ruang kerja"
-                  className="mt-1 flex flex-col gap-1"
-                >
-                  {workspaces.map((item) => {
-                    const active = item.key === area;
-                    return (
-                      <Link
-                        aria-current={active ? "page" : undefined}
-                        className={[
-                          "rounded-[10px] px-3 py-2 text-sm font-medium transition",
-                          active
-                            ? "bg-primary-soft text-primary-text"
-                            : "text-muted hover:bg-surface-2 hover:text-foreground",
-                        ].join(" ")}
-                        href={item.href}
-                        key={item.key}
-                        onClick={close}
-                      >
-                        {item.label}
-                      </Link>
-                    );
-                  })}
-                </nav>
-                {area !== "public" && workspace ? (
-                  <div className="mt-3 border-t border-border pt-3">
-                    <WorkspaceBlock workspace={workspace} />
-                  </div>
-                ) : null}
-              </div>
+            {area === "public" && workspaces.length > 0 ? (
+              <WorkspaceLinks
+                className="mt-5"
+                heading="Ruang kerja"
+                onNavigate={close}
+                workspaces={workspaces}
+              />
             ) : null}
 
             {area !== "public" ? (
-              <SectionNav
+              <div className="mt-5 space-y-3">
+                <WorkspaceHeading current={area} workspaces={workspaces} />
+                <SectionNav
+                  eventId={eventId}
+                  onNavigate={close}
+                  pathname={pathname}
+                  sections={sections}
+                />
+              </div>
+            ) : null}
+
+            {area !== "public" && workspaces.length > 1 ? (
+              <WorkspaceLinks
                 className="mt-5"
-                eventId={eventId}
+                exclude={area}
+                heading="Ruang kerja lain"
                 onNavigate={close}
-                pathname={pathname}
-                sections={sections}
+                workspaces={workspaces}
               />
             ) : null}
 
